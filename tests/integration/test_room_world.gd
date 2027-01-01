@@ -291,8 +291,40 @@ func test_the_summoned_boss_fights_where_he_rose() -> void:
 	assert_gt(witch_at.distance_to(at), 2.5, "she stepped back")
 	await world.frame_fight(boss, 0.0)
 	assert_ne(world.get_fight_variant(), FightFormation.Variant.NONE)
-	assert_almost_eq(boss.get_actors()[0].global_position.distance_to(at), 0.0, 0.05)
+	var actor: PlaceholderBillboard = boss.get_actors()[0]
+	assert_almost_eq((actor.global_position - at).slide(Vector3.UP).length(), 0.0, 0.05)
 	assert_almost_eq(world.get_witch().global_position.distance_to(witch_at), 0.0, 0.05, "already in her place")
+	world.end_fight_staging(true)
+
+
+## Rule: the boss floats for his whole fight, also a resumed one. His shadow and who spawns beside him are on the floor, his
+## badges and the aim follow him, and the camera takes in all of him.
+func test_the_boss_floats_through_his_fight() -> void:
+	var world: RoomWorld = _final_world()
+	var height: float = world.boss_summon.float_height
+	var reach: float = world.boss_summon.bob_height + 0.01
+	# Resumed: she starts at the room's entrance, the corridor's far end.
+	var boss: WorldEnemy = world.begin_fight_now(_first(world, RoomRules.Role.BOSS).get_enemy_id())
+	await world.frame_fight(boss, 0.0)
+	await wait_process_frames(3)
+	var actor: PlaceholderBillboard = boss.get_actors()[0]
+	assert_ne(world.get_fight_variant(), FightFormation.Variant.NONE)
+	assert_almost_eq((actor.global_position - boss.global_position).slide(Vector3.UP).length(), 0.0, 0.05, "over the pentagram")
+	assert_almost_eq(actor.global_position.y, height, reach)
+	assert_almost_eq(GroundShadow.of(actor).global_position.y, GroundShadow.HEIGHT, 0.001)
+	var stage := world.make_combat_stage(boss) as WorldCombatStage
+	var view: Rect2 = world.get_viewport().get_visible_rect()
+	var camera: Camera3D = world.get_camera()
+	for point: Vector2 in [stage.get_screen_anchor(0), stage.get_feet_anchor(0), stage.get_screen_point(0)]:
+		assert_true(view.has_point(point), "in the picture: %s" % point)
+	assert_lt(stage.get_feet_anchor(0).y, camera.unproject_position(actor.global_position * Vector3(1, 0, 1)).y, "his feet badges are up with him")
+	for in_front: bool in [true, false]:
+		stage.add_enemy_actor(stage._enemies.size(), 0, boss.encounter.enemies[0], in_front)
+		assert_almost_eq(stage.get_actor(stage._enemies.size() - 1).global_position.y, world.get_witch().global_position.y, 0.01)
+	stage.play_death(0, 0.0)
+	stage.free_spawned()
+	world.finish_fight(boss, false)
+	assert_almost_eq(actor.global_position.y, height, reach, "a lost fight leaves him up there")
 	world.end_fight_staging(true)
 
 

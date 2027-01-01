@@ -15,17 +15,29 @@ extends Resource
 @export_range(0.05, 3.0, 0.05) var circle_seconds: float = 0.7
 ## The boss floats up out of it.
 @export_range(0.0, 5.0, 0.05) var rise_at: float = 1.2
-@export_range(0.05, 5.0, 0.05) var rise_seconds: float = 1.7
+@export_range(0.05, 5.0, 0.05) var rise_seconds: float = 3.4
 ## The dark closes in round him ([BossGloom]).
 @export_range(0.0, 5.0, 0.05) var dark_at: float = 1.4
-@export_range(0.05, 5.0, 0.05) var dark_seconds: float = 1.5
+@export_range(0.05, 5.0, 0.05) var dark_seconds: float = 3.2
+
+@export_group("Floating")
+## He never touches the floor: how high his lower edge floats above it, from the rise until he is beaten, in metres.
+@export_range(0.0, 6.0, 0.05) var float_height: float = 3.0
+## He drifts this far up and down round that height, once in so many seconds.
+@export_range(0.0, 1.0, 0.01) var bob_height: float = 0.12
+@export_range(0.5, 20.0, 0.1) var bob_seconds: float = 4.0
 
 @export_group("Shake")
 ## Once he is up the view shakes and the boss track starts: how far the camera moves, in metres (the UI never moves), for
 ## how long, and how often it goes to and fro.
 @export_range(0.0, 1.0, 0.01) var shake_size: float = 0.3
-@export_range(0.0, 2.0, 0.05) var shake_seconds: float = 0.7
-@export_range(1.0, 20.0, 0.5) var shake_cycles: float = 7.0
+@export_range(0.0, 2.0, 0.05) var shake_seconds: float = 1.2
+@export_range(1.0, 20.0, 0.5) var shake_cycles: float = 12.0
+
+@export_group("Scream")
+## His scream, played once as the shake begins (empty: none). A placeholder built by `tools/sfx/generate_boss_sfx.py`.
+@export var scream: AudioStream
+@export_range(-40.0, 12.0, 0.5, "suffix:dB") var scream_volume_db: float = 0.0
 
 @export_group("Dark circle")
 ## Its frames side by side, each a square: first the ones it grows through, the smallest first, then the ones it lives in.

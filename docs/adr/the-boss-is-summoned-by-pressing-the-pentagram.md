@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: The boss is summoned by pressing the pentagram
-description: The final arena is empty and silent and its pentagram looks like the way home; pressing it the first time summons the boss out of a dark circle, in the state of the room only, never in the save; he fights where he rose, and the same press goes home once he is beaten
+description: The final arena is empty and silent and its pentagram looks like the way home; pressing it the first time summons the boss out of a dark circle, in the state of the room only, never in the save; he fights floating where he rose, and the same press goes home once he is beaten
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -40,12 +40,21 @@ music start.
   Rejected: a clip shader, which every future drawing and its outline and flash would have to know.
 - **The dark comes with him.** No dark before the summon; the red growths stay, they are the place's. Nothing of the
   parasite lies under the pentagram: the mass that lay under him is gone, the ring farther out stays.
-- **The camera shakes, never the UI** (`FightCameraRig.kick`). His music starts with the shake.
-- All times, the shake and the circle's frames are in `data/dungeon/boss_summon.tres` (`BossSummonSettings`).
+- **He never lands** (owner's choice, 2027-01-01). He rises slowly (3.4 s) until he floats about 3 m above the floor, and stays up there with a
+  slow bob for the whole fight, a resumed one too; beaten, he falls as he fades. The actor itself is raised
+  (`WorldEnemy.set_floating`), so badges, aim, hits, casts and the camera follow him with no rule of their own; only his shadow, his
+  solid body and whoever spawns beside him stay on the floor. Rejected: lifting only the drawing, which every one of those would have to know.
+- **The formation does not push him away.** With the camera farther back the badges need more room: round an enemy who stays
+  put the formation widens only side by side, never in depth, and a widening that would move him is dropped.
+- **The camera shakes, never the UI** (`FightCameraRig.kick`). He screams and his music starts with the shake; the fight opens after it.
+  The scream is a placeholder from `tools/sfx/generate_boss_sfx.py`, on the SFX bus.
+- All times, the height, the bob, the shake, the scream and the circle's frames are in `data/dungeon/boss_summon.tres` (`BossSummonSettings`).
 
 ## Consequences
 
 - A test or probe that wants the boss's fight uses `RoomWorld.use_pentagram()`; `trigger_encounter(boss)` does nothing while he waits.
 - "Remove all enemies" of the debug menu beats a waiting boss too: the pentagram then leads home at once.
 - A boss section must place the boss on its pentagram (checked by `test_section_library`), with room for the fight round it.
-- A new boss drawing needs nothing for the summon but its feet on the bottom row.
+- A new boss drawing needs nothing for the summon but its lowest pixels on the bottom row.
+- To show all of him up there the fight camera stands farther back: he and the witch look about a third smaller than when he stood on
+  the floor. `float_height` is the one number to lower if that is too small.

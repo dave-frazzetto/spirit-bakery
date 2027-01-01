@@ -58,6 +58,11 @@ var _shape: BoxShape3D
 var _query: PhysicsShapeQueryParameters3D
 var _clock: float = 0.0
 var _phase: float = 0.0
+## Floating ([method set_floating]): metres above the floor, and the slow bob round that height.
+var _float_height: float = 0.0
+var _bob_height: float = 0.0
+var _bob_seconds: float = 1.0
+var _bob_clock: float = 0.0
 
 
 ## Every exit door slot this GUARD blocks: its [member door_slot] and [member also_blocks].
@@ -69,7 +74,27 @@ func blocked_slots() -> Array[int]:
 	return slots
 
 func _ready() -> void:
+	set_process(false)
 	_rebuild()
+
+
+## The slow bob of a floating group; runs only while it floats and is there.
+func _process(delta: float) -> void:
+	_bob_clock += delta
+	# It grows from nothing, so the end of the rise runs on into it.
+	var size: float = _bob_height * minf(_bob_clock / _bob_seconds, 1.0)
+	for actor: PlaceholderBillboard in _actors:
+		actor.position.y = _float_height + sin(_bob_clock * TAU / _bob_seconds) * size
+
+
+## The group floats [param height] metres above the floor instead of standing on it, and drifts [param bob_height] metres
+## up and down once in [param bob_seconds]. Its actors themselves are up there, so badges, aim and camera follow them;
+## their shadows, its body and its trigger stay on the floor.
+func set_floating(height: float, bob_height: float, bob_seconds: float) -> void:
+	_float_height = height
+	_bob_height = bob_height
+	_bob_seconds = maxf(bob_seconds, 0.1)
+	return_actors()
 
 
 ## What [member behavior] comes to for this group.
@@ -188,6 +213,7 @@ func get_actor_positions() -> Array[Vector3]:
 func vanish() -> void:
 	_defeated = true
 	visible = false
+	set_process(false)
 	if _body != null:
 		_body.set_deferred(&"collision_layer", 0)
 	if _trigger != null:
@@ -198,6 +224,7 @@ func vanish() -> void:
 ## until [method reveal].
 func hide_for_ambush() -> void:
 	visible = false
+	set_process(false)
 	if _body != null:
 		_body.set_deferred(&"collision_layer", 0)
 	if _trigger != null:
@@ -231,7 +258,7 @@ func rise(seconds: float) -> void:
 		return
 	visible = true
 	for actor: PlaceholderBillboard in _actors:
-		actor.play_float_up(seconds)
+		actor.play_float_up(seconds, _float_height)
 	await get_tree().create_timer(seconds, false).timeout
 	if is_inside_tree():
 		_enable_contact()
@@ -240,6 +267,8 @@ func rise(seconds: float) -> void:
 func _enable_contact() -> void:
 	if _defeated:
 		return
+	_bob_clock = 0.0
+	set_process(_float_height > 0.0 and _bob_height > 0.0)
 	if _body != null:
 		_body.set_deferred(&"collision_layer", WorldLayers.SOLID)
 	if _trigger != null:
@@ -273,7 +302,7 @@ func _home_offset(index: int) -> Vector3:
 	var offset: float = (index - (count - 1) * 0.5) * spacing * size_scale
 	# Small depth stagger so a row of actors does not read as one wall.
 	var stagger: float = 0.12 * (index % 2)
-	return Vector3(0, 0, offset) if body_size.z > body_size.x else Vector3(offset, 0, stagger)
+	return Vector3(0, _float_height, offset) if body_size.z > body_size.x else Vector3(offset, _float_height, stagger)
 
 
 ## Distance factor between this group's actors in a fight line-up (a boss is drawn larger, a miniboss a little).

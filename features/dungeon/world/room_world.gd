@@ -133,6 +133,7 @@ var _touch_counter: int = 0
 var _inside_door: int = -1
 ## The dark circle under the pentagram (made with [member boss_summon]) and the scene of the summon while it plays.
 var _summon_circle: SummonCircle
+var _boss_scream: AudioStreamPlayer
 var _summon_tween: Tween
 var _pending_load: Array = []
 ## The fight camera (home shot, release); built in [method _ready].
@@ -211,6 +212,10 @@ func _ready() -> void:
 	if boss_summon != null:
 		_summon_circle = SummonCircle.new(boss_summon)
 		add_child(_summon_circle)
+		_boss_scream = AudioStreamPlayer.new()
+		_boss_scream.name = &"BossScream"
+		_boss_scream.bus = &"SFX"
+		add_child(_boss_scream)
 	_pillar_sight = PillarSight.new(self)
 	FightFader.prewarm(_camera)
 	_camera.target = _witch
@@ -807,6 +812,8 @@ func begin_fight_now(enemy_id: StringName) -> WorldEnemy:
 			if enemy.role == RoomRules.Role.BOSS:
 				_boss_gloom.close_in(0.0)
 				_refresh_gates()
+				# A resumed witch is at the room's entrance, a long corridor away: too far for any formation or picture.
+				teleport_witch(enemy.global_position + Vector3(0, 0, STEP_BACK))
 			_witch.stop()
 			return enemy
 	return null
@@ -1102,6 +1109,8 @@ func _hide_boss() -> void:
 	for enemy: WorldEnemy in _enemies:
 		if enemy.role == RoomRules.Role.BOSS:
 			_rules.hide_boss(enemy.get_enemy_id())
+			if boss_summon != null:
+				enemy.set_floating(boss_summon.float_height, boss_summon.bob_height, boss_summon.bob_seconds)
 			enemy.hide_for_ambush()
 
 
@@ -1127,7 +1136,7 @@ func begin_summon() -> WorldEnemy:
 
 ## The dark circle opens under the pentagram, the witch and Obi hop back to where they will fight
 ## while the camera takes in the whole scene, [param boss] floats up out
-## of the circle and the dark closes in round him ([member boss_summon]). Awaitable; it ends when he is up, before the
+## of the circle to where he floats for the whole fight and the dark closes in round him ([member boss_summon]). Awaitable; it ends when he is up, before the
 ## shake ([method shake_for_summon]). [param instant]: he is simply there.
 func play_summon(boss: WorldEnemy, instant: bool) -> void:
 	_stop_summon()
@@ -1146,10 +1155,14 @@ func play_summon(boss: WorldEnemy, instant: bool) -> void:
 	await tween.finished
 
 
-## The whole view shakes, never the UI. The dark circle closes with it. Awaitable.
+## He screams and the whole view shakes, never the UI. The dark circle closes with it. Awaitable.
 func shake_for_summon() -> void:
 	if boss_summon == null or not is_inside_tree():
 		return
+	if boss_summon.scream != null:
+		_boss_scream.stream = boss_summon.scream
+		_boss_scream.volume_db = boss_summon.scream_volume_db
+		_boss_scream.play()
 	_fight_rig.kick(boss_summon.shake_size, boss_summon.shake_seconds, boss_summon.shake_cycles)
 	_summon_tween = create_tween()
 	_summon_tween.tween_interval(boss_summon.shake_seconds)
@@ -1178,6 +1191,7 @@ func _stop_summon() -> void:
 	_summon_tween = null
 	if _summon_circle != null:
 		_summon_circle.vanish()
+		_boss_scream.stop()
 #endregion
 
 
@@ -1199,12 +1213,18 @@ func _frame_points(actors: Array[PlaceholderBillboard], targets: Array[Vector3],
 	for i: int in mini(actors.size(), targets.size()):
 		if actors[i] == null:
 			continue
-		points.append(targets[i])
-		var head: Vector3 = targets[i] + (actors[i].get_top_global() - actors[i].global_position)
+		var feet: Vector3 = _feet_at(actors[i], targets[i])
+		points.append(feet)
+		var head: Vector3 = feet + (actors[i].get_top_global() - actors[i].global_position)
 		points.append(head)
 		if lift > 0.0 and i >= FightFormation.FIRST_ENEMY_INDEX and targets[i].z < back_z:
 			points.append(head + Vector3(0, lift, 0))
 	return points
+
+
+## Where the feet of [param actor] are once it has its place [param target] on the floor: a floating boss keeps his height.
+static func _feet_at(actor: PlaceholderBillboard, target: Vector3) -> Vector3:
+	return Vector3(target.x, maxf(target.y, actor.global_position.y), target.z)
 
 
 ## The z halfway between the front and the back enemy row of [param targets]; -INF when they share one row.
@@ -1238,13 +1258,13 @@ func _badge_spread(variant: int, offsets: Array[Vector2], centre: Vector2, actor
 	for i: int in mini(actors.size(), targets.size()):
 		if actors[i] == null:
 			continue
-		var point: Vector3 = targets[i]
+		var point: Vector3 = _feet_at(actors[i], targets[i])
 		var band: int = 0
 		if i >= FightFormation.FIRST_ENEMY_INDEX:
 			band = 1 + FightFormation.enemy_row(i - FightFormation.FIRST_ENEMY_INDEX) if depth else 1
 			# Enemy badges stand on their heads, except in a depth formation that hangs them below the feet.
 			if not depth or s.enemy_badges_above:
-				point = targets[i] + (actors[i].get_top_global() - actors[i].global_position)
+				point += actors[i].get_top_global() - actors[i].global_position
 		var x: float = _fight_rig.screen_point(pose, point).x if depth else _camera.screen_point_from(cam, point).x
 		if not bands.has(band):
 			bands[band] = [] as Array[float]
@@ -1381,7 +1401,7 @@ func _apply_fades(enemy: WorldEnemy, actors: Array[PlaceholderBillboard], target
 	var boxes: Array[FightOcclusion.ActorBox] = []
 	for i: int in mini(actors.size(), targets.size()):
 		if is_instance_valid(actors[i]):
-			boxes.append(FightOcclusion.ActorBox.make(targets[i], actors[i].get_block_height(), actors[i].block_size.x * 0.5))
+			boxes.append(FightOcclusion.ActorBox.make(_feet_at(actors[i], targets[i]), actors[i].get_block_height(), actors[i].block_size.x * 0.5))
 	# Pillars turn see-through in every formation; walls and gates only in a depth fight.
 	var cameras: Array[Vector3] = _fight_cameras(home, boxes) if home != null else ([] as Array[Vector3])
 	_pillar_sight.watch_fight(cameras, boxes,

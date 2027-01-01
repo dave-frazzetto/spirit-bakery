@@ -280,16 +280,22 @@ func add_enemy_actor(slot: int, near_slot: int, enemy: EnemyData, in_front: bool
 	parent.add_child(actor)
 	GroundShadow.attach(actor)
 	if in_front:
-		actor.global_position = _position_in_front(near, actor)
+		actor.global_position = _on_floor(_position_in_front(near, actor))
 		_register_spawn(actor, slot)
 		return
 	var place: int = _free_place_index()
 	if place >= 0:
 		# World position: the actor's parent is the enemy group's node, not the world. Nobody else moves.
-		actor.global_position = Vector3(spawn_places[place].x, near.global_position.y, spawn_places[place].z)
+		actor.global_position = _on_floor(spawn_places[place])
 	else:
-		actor.global_position = _fallback_position(near, actor.block_size.x)
+		actor.global_position = _on_floor(_fallback_position(near, actor.block_size.x))
 	_register_spawn(actor, slot)
+
+
+## [param at] on the floor the witch stands on: who spawns beside a floating boss does not float.
+func _on_floor(at: Vector3) -> Vector3:
+	var witch: PlaceholderBillboard = get_actor(WITCH)
+	return Vector3(at.x, witch.global_position.y if witch != null else 0.0, at.z)
 
 
 func _register_spawn(actor: PlaceholderBillboard, slot: int) -> void:
