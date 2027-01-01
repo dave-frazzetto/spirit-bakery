@@ -19,6 +19,7 @@ Accepted. Amends `card-colours-show-utility-halves-and-linkers-are-their-own-pin
 colours leave the Dreams cards), `card-faces-are-drawn-by-one-shader-with-foil-by-rarity` (now the older face, for cards
 of a school without a page) and `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s`
 (red no longer marks attack cards; the parasite's red and the brew's green stay).
+Amended 2027-01-01 (Trello #196): the ribbon wears the kind's colour.
 
 ## Context
 
@@ -28,12 +29,17 @@ kind, right under the mana on a ribbon at the top left, and every card of the Dr
 
 ## Decision
 
-- **Nothing in combat is told by colour alone.** A shape, a number, a word or a weight says it too. The kind colours
-  leave the art rules.
-- **Eight symbols** (`CardKindSymbols`, `data/ui/card_kind_symbols.tres`), white on dark blue, by
-  `CardKindPalette.role_of`: Attack sword, Defense shield, Utility five-pointed star, Spender crescent, Linker two chain
+- **Nothing in combat is told by colour alone.** A shape, a number, a word or a weight says it too. A colour may
+  repeat what the symbol says, never say it alone.
+- **Eight symbols** (`CardKindSymbols`, `data/ui/card_kind_symbols.tres`), white, see-through where
+  a double kind is cut out, by `CardKindPalette.role_of`: Attack sword, Defense shield, Utility five-pointed star, Spender crescent, Linker two chain
   links, Attack + Defense shield with a sword cut in, Attack + Utility sword and star, Defense + Utility shield with a
   star cut in. The Spore has none.
+- **The ribbon wears the kind's colour** (owner's choice, `CardPageLook.ribbon_colors_of`) under the white symbol: Attack
+  Bakery warm shadow, Defense Obi blue shadow, Utility Witch purple shadow, Spender Moonlight yellow dark, Linker Link pink
+  shadow. A double kind splits the ribbon in the middle, in the order its symbol shows. Never Parasite red: that is the
+  parasite. `ribbon.png` is the ribbon's inside in white; the shader lays the colours over it. The strips of the sequence
+  column, the cards in flight and the plate of `CardKindLine` wear the same colours.
 - **The face belongs to the school.** `CardFaceLook.pages` maps a school to a `CardPageLook`; `CardView` then draws the
   page with `card_page.gdshader` and its own labels (`Page` in the scene). A school without one keeps the older face:
   today Oni and the Spore, restyled in a later slice.
@@ -51,7 +57,7 @@ kind, right under the mana on a ribbon at the top left, and every card of the Dr
   outline moon.
 
 - **Every other place follows.** An entry of the sequence column is a strip of the page: ribbon with cost and symbol, name in
-  ink, rules on blue. A spender's crescent there tells its gate: white, then filled yellow when paid or a pale outline when
+  ink, rules on blue. The crescent of a spender there tells its gate: white, then filled yellow when paid or a pale outline when
   not (any card with a gate shows the crescent once it has resolved). A flying card is a small white and blue page. The
   tooltip, the touch inspector and the Grimoire name the kind beside its symbol (`CardKindLine`); the Grimoire filters by
   these kinds and the cauldron speaks of kinds, never colours. Enemy entries stay dark red, marked "E".

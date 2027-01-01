@@ -1002,7 +1002,7 @@ func _launch_flight(event: CombatEvent, plan: CardFlightPlan) -> void:
 	if colors.is_empty():
 		colors = [_flight_settings.kind_color(event.entry.kind())]
 	var tier: int = _obi_juice.tier if _obi_juice != null else 0
-	_flight_layer.launch(plan, from, colors, tier, page)
+	_flight_layer.launch(plan, from, colors, tier, page, CardKindPalette.role_of(event.entry.card))
 
 
 func _cast_settings() -> CastSettings:

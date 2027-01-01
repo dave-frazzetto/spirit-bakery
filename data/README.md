@@ -22,7 +22,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 ### Obi's cards
 
 - Every card of Obi's witch is a Dreams card in `data/cards/`.
-- There are 57 reward and starter cards, the Sweet Dream token and three hidden prologue cards.
+- There are 55 active reward and starter cards, the Sweet Dream token and three hidden prologue cards.
 - The builds are Moonburst, Glacier (Recoil, damage equal to block) and Tempt (Craving).
 - The builds are tagged in `tools/card_lab/design.csv` (PRDs `new-moonlight-meter` and `card-archetypes`).
 - Cuddle Up (uncommon, Shield 1) is in the reward pool.
@@ -104,7 +104,8 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 - `dungeon/biomes/` has one `DungeonBiome` per depth (`forest`, `caves`, `sunlit`, `boss`; listed in `biome_library.tres`): which look, floor, walls, gates
   and dressing it uses. The other files there belong to them: `*_look.tres`, `pale_edge_fog.tres`,
   `boss_room.tres` (the boss's dark and where his growths stand).
-- `dungeon/infection.tres` is how infected the rooms are, from the first map level to the last and on towards the boss.
+- `dungeon/infection.tres` is how infected the rooms are, from the first map level to the last and on towards the boss;
+  `infection_multiplier` on a biome shows only a part of it (0.5 in the forest and the caves).
 - `dungeon/abyss_look.tres` is the dark look of the caves; the forest's is `dungeon/biomes/forest_look.tres`.
 - `dungeon/scenery/` holds the dungeon's drawings, one `SceneryArt` per piece (clean and infected; `usable` ones, which the witch can use, only clean), and the sets a biome
   names: `floor/tiles_*.tres` (tiles, patches, edge, light shafts), `*/*_walls.tres`, `*/*_clusters.tres`, `forest/forest_tall_grass.tres`, `gates/`, `glows/`.

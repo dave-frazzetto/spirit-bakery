@@ -79,15 +79,10 @@ static func shop_available() -> bool:
 	return GameState.shop_open and not GameState.shop_session_done_today
 
 
-## True when guests could order anything today: a pastry in stock (plain or jinxed) or an unlocked drink.
+## True when guests would come to the shop today: a pastry they want is in stock, plain or jinxed. Drinks alone bring
+## nobody ([method Popularity.guests_with_stock]).
 static func has_something_to_sell() -> bool:
-	if not unlocked_drinks().is_empty():
-		return true
-	for stock: Dictionary[StringName, int] in [GameState.crafted_goods, GameState.jinxed_goods]:
-		for id: StringName in stock:
-			if stock[id] > 0:
-				return true
-	return false
+	return book().count_sellable(GameState.crafted_goods) + book().count_sellable(GameState.jinxed_goods) > 0
 
 
 ## True when tonight's bake could still make something: the pantry covers one pastry of a recipe

@@ -172,6 +172,61 @@ func test_hits_stopped_count_the_last_enemy_turn() -> void:
 	e.hand.clear()
 	e.end_turn()
 	assert_eq(e.hits_stopped, 2, "recounted on every enemy turn: 4 block stop two hits of 2 again")
+
+
+## The count runs from the end of the witch's turn until she ends the next one: a dying enemy's hit in her turn joins it.
+func test_hits_stopped_count_on_into_the_witch_s_turn() -> void:
+	var puff: EnemyData = _attacker(2, 1)
+	puff.on_death_effects = [K.dmg(1)] as Array[CardEffect]
+	var e: CombatEngine = _engine([puff, _attacker(2)], [K.card(0, [K.blk(9)], R.SELF)])
+	e.play_card(0)
+	e.end_turn()
+	assert_eq(e.hits_stopped, 2, "one hit from each")
+	e.hand = [K.card(0, [K.blk(5)], R.SELF), K.card(1, [K.dmg(1)])]
+	e.play_card(0)
+	e.play_card(0)
+	assert_eq(e.hits_stopped, 3, "the burst met block too")
+	assert_eq(e.clone().hits_stopped, 3, "previews and bots see it")
+
+
+## Payback Pillow's shape: damage that grows with the stopped hits; the preview knows it before the play.
+func test_damage_per_hit_stopped() -> void:
+	var payback: CardData = K.card(0, [K.dmg(3)])
+	(payback.effects[0] as DamageEffect).bonus_per = N.HITS_STOPPED
+	(payback.effects[0] as DamageEffect).bonus_amount = 4
+	var e: CombatEngine = _engine([_attacker(2, 50, 3)], [K.card(0, [K.blk(3)], R.SELF)])
+	e.play_card(0)
+	e.end_turn()
+	e.hand = [payback]
+	assert_eq(e.preview_play_outcome(0).enemies[0].health_lost, 3 + 4 * 2)
+	e.play_card(0)
+	assert_eq(e.enemies[0].health, 50 - 3 - 4 * 2)
+	assert_string_contains(payback.get_rules_text(), "+4 damage per hit your block stopped last turn")
+
+
+## Pillow Shove's shape: as much damage as block, up to a maximum.
+func test_damage_per_block_has_a_maximum() -> void:
+	var shove: CardData = K.card(0, [K.dmg(1)])
+	(shove.effects[0] as DamageEffect).multiplier = N.BLOCK
+	(shove.effects[0] as DamageEffect).max_total = 10
+	for block: int in [0, 4, 30]:
+		var e: CombatEngine = _engine([_attacker(1)], [shove])
+		e.witch.block = block
+		e.play_card(0)
+		assert_eq(e.enemies[0].health, 50 - mini(block, 10), "%d block" % block)
+	assert_string_contains(shove.get_rules_text(), "1 damage per block, max 10")
+
+
+## Porcupine Dream's shape: block always, Recoil only when the Moonlight is there.
+func test_recoil_behind_a_spend_gate() -> void:
+	var dream: CardData = K.card(0, [K.spend(4), K.blk(10), K.paid(_recoil(6))], R.SELF)
+	for paid: bool in [false, true]:
+		var e: CombatEngine = _engine([_attacker(1)], [dream])
+		if paid:
+			e.gain_moonlight(4)
+		e.play_card(0)
+		assert_eq(e.witch.block, 10)
+		assert_eq(e.witch.find_status_of(RecoilStatus) != null, paid, "paid: %s" % paid)
 #endregion
 
 

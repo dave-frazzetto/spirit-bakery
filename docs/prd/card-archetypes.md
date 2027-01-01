@@ -44,6 +44,11 @@ Three builds, each with enablers, conditional generators, a finisher and an all-
 - FR-9 Moonfall has a maximum per enemy, and Slumber Party is uncommon.
 - FR-10 A card whose cost depends on the previous card says so on the card.
 
+- FR-11 A blocker deck has enough Recoil to live on (Trello #195, 2027-01-01): Weighted Blanket, Bristle Up, Pillow Shove,
+  Payback Pillow and Porcupine Dream came in for Midnight Snack, Night Watch, Moonlight Crystal, Deep Sleep and Beauty Sleep;
+  Dream Shield pays for Recoil instead of more block, and Crusty Loaf, better than it in every way, is out. The cards that
+  left are inactive, not deleted.
+
 | Card | Build | Role |
 | --- | --- | --- |
 | Hush | moonburst | conditional generator |
@@ -53,7 +58,11 @@ Three builds, each with enablers, conditional generators, a finisher and an all-
 | Rooster Call | moonburst | finisher |
 | Rude Awakening | moonburst | all or nothing |
 | Pinfeather Pillow | glacier | enabler |
-| Night Watch | glacier | conditional generator |
+| Weighted Blanket | glacier | enabler |
+| Bristle Up | glacier | conditional generator |
+| Pillow Shove | glacier | scaler |
+| Payback Pillow | glacier | scaler |
+| Porcupine Dream | glacier | finisher |
 | Blanket Fort | glacier | filler |
 | Snow Angel | glacier | conditional generator |
 | Featherfall | glacier | finisher |
@@ -66,10 +75,8 @@ Three builds, each with enablers, conditional generators, a finisher and an all-
 | Pond Reflection | tempt | answer |
 | Jealous Spark | tempt | finisher |
 | Masquerade | tempt | all or nothing |
-| Crusty Loaf | shared | filler |
 | Broom Swat | shared | filler |
 | Shooting Star | shared | conditional generator |
-| Midnight Snack | shared | conditional generator |
 | Moonstep | shared | link |
 | Full Moon | shared | all or nothing |
 

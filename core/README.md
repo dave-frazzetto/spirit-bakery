@@ -118,7 +118,7 @@ The bakery's day, as node-free rules.
 - Each part has one story flag (PRD `cafe-and-popularity` FR-32).
 - `SleepHint` rules the Go to sleep moon's quiet ring after the first time.
 - `day_is_spent()` means the expedition is used, the cauldron is cold, and the shop was held or there is nothing to sell
-  (`DayCycle.has_something_to_sell()`).
+  (`DayCycle.has_something_to_sell()`: no pastry; drinks alone do not count).
 - `ring_due(idle)` is true past `BakerySettings.sleep_hint_idle_seconds`.
 - The idle count is `SleepIdleRing` inside `DayHud`, and it is transient.
 - ADR `go-to-sleep-is-taught-once-after-the-first-cafe-then-only-a-quiet-ring-when-the-day-is-spent-and-idle`.
@@ -126,7 +126,8 @@ The bakery's day, as node-free rules.
 ### Popularity and upgrades
 
 - `Popularity` is the shop-wide score over `GameState.popularity`: change, clamp and `EventBus` `popularity_changed`.
-- `Popularity` also sets the guests and the pace of those at the cafe's counter.
+- `Popularity` also sets the guests and the pace of those at the cafe's counter; `guests_with_stock` caps the guests at the
+  pastries on sale.
 - `Popularity` never limits what guests order.
 - `BakeryModifiers` sums the effects of owned upgrades.
 - `UpgradeShop` handles which upgrades are visible, buying, and debug grant and remove.
@@ -226,7 +227,7 @@ Shared 2.5D room pieces.
   `usable-things-carry-one-white-star-that-flashes-now-and-then`).
 - Put it under a `PlaceholderBillboard`, or anywhere at the thing's upper right corner, and set `usable`.
 - `nudge_px` moves one star. Its look, place and timing are `data/world/interaction_star.tres` (`InteractionStarSettings`).
-- A `WorldDoor` has its own star: out while locked, never there with `shows_star` off.
+- Only the dungeon uses it: the bakery and the cafe have no stars, doors included.
 - `GlowSprite` is the halo and optional floor pool of a glowing thing.
 - Its look is a `GlowLook` in `data/dungeon/scenery/glows/`: stepped pixel strips, flicker or pulse, and no light.
 - ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`.

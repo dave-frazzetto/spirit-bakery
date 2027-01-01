@@ -60,8 +60,9 @@ collision and the sims must not notice.
   completely.
 - **Infected versions.** A `SceneryArt` holds a clean, a light and a heavy drawing of one size. `InfectionPick` chooses by place,
   seed and the shares there; a missing version shows the clean one. The shares are one function of depth and distance to the
-  boss, `InfectionSettings`, no longer the biome's, and a drawing ticked `usable` (what the witch can use, gates) is always
-  clean (both amended 2026-12-30, owner).
+  boss, `InfectionSettings`, times the biome's `infection_multiplier` (0.5 in the forest and the caves, 1 elsewhere; amended
+  2027-01-01, owner; the floor's squares keep their own share), and a drawing ticked `usable` (what the witch can use, gates) is always
+  clean (amended 2026-12-30, owner).
 - **Decorations leave in fights.** Whatever is in the group `fight_decor` fades to nothing with its shadow and glow, in every
   formation, and comes back. A new decoration only joins the group; collision stays, walk-in finds excepted.
 - **Fog, not a painted background.** Forest and caves keep the dark 3D abyss, each with its own

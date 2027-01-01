@@ -30,6 +30,8 @@ Amended 2026-12-19 (ADR `popularity-only-scales-cafe-guests-it-never-gates-what-
 recipe cost tiers are removed. FR-2, FR-7, FR-8 and the tier parts of FR-6 and FR-16 no longer apply: guests order
 any pastry in stock and any unlocked drink; popularity only scales guest count and pace.
 
+Amended 2027-01-02: never more guests come than there are pastries on sale (FR-12, FR-14, FR-16).
+
 ## Problem
 
 The shop front is a spectacle: every customer is resolved the moment Pastry Time ends and Go to sleep settles whoever
@@ -91,7 +93,9 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 - FR-13 **Removed.** Order spirits come first, at the counter, automatically (today's sale, bubble and coin shower), at the
   arrival pace. Their pastries are reserved at session start. Without the cafe a session is only the order spirits.
 - FR-14 From day one guests come (no upgrade): `round(lerp(customers_per_session_base, customers_per_session_max,
-  popularity / 100))` of them. Those with a chair all come at opening; those at the counter one every
+  popularity / 100))` of them, but never more than the pastries on sale: drink-only guests count too, and of the
+  jinxed pastries at most one per chair; the counter never gets more guests than the plain ones the tables
+  left over. Without a pastry the shop does not open. The chairs fill first. Those with a chair all come at opening; those at the counter one every
   `lerp(arrival_interval_seconds_low, _high, popularity / 100)` seconds. The linear scaling may later become a curve without gameplay code changes.
 - FR-15 One guest per chair of every placed `CafeTable` (seat markers in the table scene; 6 seats today). A chair
   that becomes free is not taken again. All other guests buy at the counter, where the witch's familiar stands during
@@ -102,8 +106,8 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
 - FR-16 A guest's bubbles are rolled when they sit: pastry candidates are recipes in stock, not promised to a seated
   guest, with a cost tier at or below the popularity tier, picked by `demand_weight`; drink candidates (stage 5) are
   drinks whose `requires_upgrade` is owned, with the same tier rule. The mix is weighted pastry only / drink only /
-  both (placeholder 45 / 25 / 30) among the possible options. When no option is possible the guest does not come in,
-  and the session ends once no further guest could be served, without penalty.
+  both (placeholder 45 / 25 / 30) among the possible options. There is a pastry for every guest who sits (FR-14), and the
+  session ends once no further guest could be served, without penalty.
 - FR-17 Each bubble shows the item's icon (the same icon as its counter tray) and its own patience clock
   (`pastry_patience_seconds` 60, `drink_patience_seconds` 75). The bubble pops up and its clock starts when the guest
   sits down at its chair (at the latest `guest_walk_max_seconds` after getting it); a guest still walking there cannot

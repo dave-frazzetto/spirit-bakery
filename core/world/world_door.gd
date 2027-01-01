@@ -5,7 +5,8 @@ extends WorldSpot
 ## the Abyss): a panel in a timber frame with a sign above it. The witch uses it with the interact action when she
 ## stands within [member WorldSpot.reach]; the room's host decides what using it means. A door may glow (a soft light
 ## and a bright plate round the panel), carry a small note over its sign ("Come back tomorrow") and be locked
-## (dimmed, no glow). An open door carries the [InteractionStar] unless [member shows_star] is off. Presentation only.
+## (dimmed, no glow). It has no [InteractionStar]: the bakery and
+## the cafe have none. Presentation only.
 
 ## The word on the sign over the door ("" hides the sign).
 @export var sign_text: String = "Kitchen":
@@ -40,12 +41,6 @@ extends WorldSpot
 		glow_range = value
 		_refresh()
 
-## Shows the "you can use this" star while the door is open.
-@export var shows_star: bool = true:
-	set(value):
-		shows_star = value
-		_refresh()
-
 @export_group("Hint")
 ## Colour of the plate and the light while the door is hinted ([method set_hint]).
 @export var hint_color: Color = Color(1.0, 0.82, 0.35)
@@ -68,7 +63,6 @@ var _note_text: String = ""
 @onready var _sign: Label3D = $Sign
 @onready var _note: Label3D = $Note
 @onready var _light: OmniLight3D = $Light
-@onready var _star: InteractionStar = $Star
 
 
 func _ready() -> void:
@@ -145,7 +139,6 @@ func _refresh() -> void:
 	(_panel.material_override as StandardMaterial3D).emission_enabled = hinted
 	(_panel.material_override as StandardMaterial3D).emission = hint_color
 	set_process(hinted)
-	_star.usable = shows_star and not _locked
 	_sign.visible = not sign_text.is_empty()
 	_sign.text = sign_text
 	_sign.modulate = sign_color * tone

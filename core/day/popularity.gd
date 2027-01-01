@@ -2,7 +2,7 @@ class_name Popularity
 extends RefCounted
 ## The shop-wide popularity score (PRD cafe-and-popularity FR-1, FR-2, FR-4, FR-14): node-free static rules over
 ## [member GameState.popularity] with the numbers of [BakerySettings] ([method DayCycle.bakery_settings]).
-## Popularity only scales how many cafe guests come and how fast; it never limits what they order (ADR
+## Popularity only scales how many cafe guests come (never more than the pastries on sale) and how fast; it never limits what they order (ADR
 ## popularity-only-scales-cafe-guests-it-never-gates-what-they-order, which retires the recipe cost tiers).
 ##
 ## Every change goes through [method change] (or [method set_value] for the debug menu): it clamps and emits
@@ -86,11 +86,23 @@ static func progress(popularity_value: int, settings: BakerySettings = null) -> 
 	return clampf(inverse_lerp(float(s.popularity_min), float(s.popularity_max), float(popularity_value)), 0.0, 1.0)
 
 
-## Guests a session brings: base to max, linear in popularity, rounded.
+## Guests popularity alone would bring: base to max, linear in popularity, rounded. Who really comes also depends on
+## the pastries: [method guests_with_stock].
 static func guests_for(popularity_value: int, settings: BakerySettings = null) -> int:
 	var s: BakerySettings = settings_or_default(settings)
 	return maxi(roundi(lerpf(s.customers_per_session_base, s.customers_per_session_max,
 			progress(popularity_value, s))), 0)
+
+
+## Guests a session really brings: the smaller of [method guests_for] and the pastries on sale, drink-only guests
+## counted like the others. Jinxed pastries are only served at the tables, so at most one per chair counts
+## ([param seats]). Nobody comes to a room without chairs. An upper bound: [CafeSession] lowers the counter's share when the
+## tables ask for plain pastries while jinxed ones are left.
+static func guests_with_stock(popularity_value: int, plain: int, jinxed: int, seats: int,
+		settings: BakerySettings = null) -> int:
+	if seats <= 0:
+		return 0
+	return mini(guests_for(popularity_value, settings), maxi(plain, 0) + clampi(jinxed, 0, seats))
 
 
 ## Seconds between arrivals: the low-popularity interval to the high-popularity one, linear in popularity.

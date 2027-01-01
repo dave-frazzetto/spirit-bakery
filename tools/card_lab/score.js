@@ -106,10 +106,10 @@
   const START = [...rep("moonlight_beam", 2), ...rep("pillow_punch", 2), ...rep("dreamcatcher", 2)];
   const DECKS = {
     starter: { label: "Starter deck", cards: [...rep("moonlight_beam", 2), ...rep("pillow_punch", 4), ...rep("dreamcatcher", 4)] },
-    mixed: { label: "Mixed deck", cards: [...START, ...rep("moonlight_crystal", 2), "comet_shower", "pillow_flurry", "goodnight_kiss", "lucid_glimpse", "crusty_loaf", "dream_bridge"] },
+    mixed: { label: "Mixed deck", cards: [...START, ...rep("pillow_shove", 2), "comet_shower", "pillow_flurry", "goodnight_kiss", "lucid_glimpse", "broom_swat", "dream_bridge"] },
     // The meter fills by chaining, so the builds bring cheap chain cards and spenders, no Moonlight makers.
     moonburst: { label: "Moonburst deck", cards: [...START, "hush", "counting_breaths", ...rep("channel", 2), "alarm_clock", "goodnight_kiss", "rooster_call", "moonfall"] },
-    glacier: { label: "Glacier deck", cards: [...START, ...rep("night_watch", 2), ...rep("pinfeather_pillow", 2), "dream_shield", "cuddle_up", "snow_angel", "featherfall"] },
+    glacier: { label: "Glacier deck", cards: [...START, ...rep("bristle_up", 2), ...rep("pinfeather_pillow", 2), "dream_shield", "cuddle_up", "snow_angel", "featherfall"] },
     tempt: { label: "Tempt deck", cards: [...START, "puppy_eyes", ...rep("heart_shaped_cookie", 2), ...rep("moonstruck_glance", 2), "sweet_talk", "serenade", "jealous_spark"] },
   };
   // hp and the attack of each turn in its loop, from data/enemies (second loop: the Abyss Devourer below half health).
@@ -306,7 +306,7 @@
   function chainCost(pool, s, c) {
     const card = pool[c], prev = s.seq[s.seq.length - 1];
     if (card.fits) return 0;
-    return card.dynamic ? (prev ? prev.chain + 1 : 1) : card.cost;
+    return card.dynamic ? (prev ? prev.chain + 1 : 0) : card.cost;
   }
 
   function play(pool, s, handIndex, led, log) {

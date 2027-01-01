@@ -4,8 +4,6 @@
 [ext_resource type="Resource" uid="uid://bubqkxnncbu4d" path="res://data/encounters/abyss_devourer.tres" id="devourer"]
 [ext_resource type="PackedScene" path="res://features/dungeon/world/world_enemy.tscn" id="en"]
 [ext_resource type="Script" uid="uid://d133mdl5c0hay" path="res://core/world/ground_patch.gd" id="gp"]
-[ext_resource type="Resource" path="res://data/dungeon/props/dead_bird_1.tres" id="bird1"]
-[ext_resource type="Resource" path="res://data/dungeon/props/dead_bird_2.tres" id="bird2"]
 [ext_resource type="Resource" path="res://data/dungeon/props/bone_pile.tres" id="bones"]
 [ext_resource type="Resource" path="res://data/dungeon/props/white_flowers.tres" id="flowers"]
 [ext_resource type="Resource" path="res://data/dungeon/scenery/boss/boss_growth_1.tres" id="growth1"]
@@ -117,11 +115,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, 51.8)
 prop = ExtResource("flowers")
 parasite = 3
 
-[node name="DeadBird" parent="Decorations/CorridorMiddle" unique_id=1130645623 instance=ExtResource("piece")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0, 48.3)
-prop = ExtResource("bird2")
-parasite = 1
-
 [node name="HangingBones" parent="Decorations/CorridorMiddle" unique_id=173534435 instance=ExtResource("piece")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, 44.6)
 prop = ExtResource("hanging")
@@ -139,11 +132,6 @@ art = ExtResource("growth1")
 [node name="BonesGrownOver" parent="Decorations/CorridorMiddle" unique_id=1676496972 instance=ExtResource("piece")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.95, 0, 37.6)
 prop = ExtResource("bones")
-parasite = 2
-
-[node name="DeadBirdRotten" parent="Decorations/CorridorMiddle" unique_id=1133045009 instance=ExtResource("piece")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, 0, 36)
-prop = ExtResource("bird1")
 parasite = 2
 
 [node name="CorridorEnd" type="Node3D" parent="Decorations" unique_id=1146983463]
@@ -167,11 +155,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.95, 0, 28.6)
 prop = ExtResource("bones")
 parasite = 2
 
-[node name="DeadBird" parent="Decorations/CorridorEnd" unique_id=225980792 instance=ExtResource("piece")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.55, 0, 27)
-prop = ExtResource("bird2")
-parasite = 3
-
 [node name="GrowthBigEye" parent="Decorations/CorridorEnd" unique_id=1127435409 instance=ExtResource("piece")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.75, 0, 25.9)
 art = ExtResource("growth3")
@@ -189,11 +172,6 @@ art = ExtResource("growth1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 22.2)
 prop = ExtResource("bones")
 parasite = 2
-
-[node name="DeadBirdEast" parent="Decorations/CorridorEnd" unique_id=1384701416 instance=ExtResource("piece")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, 20)
-prop = ExtResource("bird1")
-parasite = 3
 
 [node name="GrowthEyeEast" parent="Decorations/CorridorEnd" unique_id=1117854609 instance=ExtResource("piece")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.15, 0, 18.8)
@@ -248,11 +226,6 @@ parasite = 1
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 0, -9.7)
 prop = ExtResource("bones")
 parasite = 1
-
-[node name="DeadBird" parent="Decorations/ArenaNorth" unique_id=1551430477 instance=ExtResource("piece")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.7, 0, -8.7)
-prop = ExtResource("bird1")
-parasite = 3
 
 [node name="ArenaWest" type="Node3D" parent="Decorations" unique_id=963658921]
 

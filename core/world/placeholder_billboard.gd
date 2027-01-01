@@ -202,7 +202,7 @@ func turn_idle_animation(anim: StringName) -> void:
 
 
 #region Fight movements
-## Slides towards [param target] (world position) and back. No target: a hop in place.
+## Slides towards [param target] (world position; down to it for one that floats) and back. No target: a hop in place.
 func play_lunge(target: Variant, duration: float) -> void:
 	if _face == null:
 		return
@@ -212,7 +212,6 @@ func play_lunge(target: Variant, duration: float) -> void:
 	var offset := Vector3(0, 0.35, 0)
 	if target is Vector3:
 		var to: Vector3 = (target as Vector3) - global_position
-		to.y = 0.0
 		if to.length() > 0.05:
 			offset = to.normalized() * minf(to.length() * 0.45, 1.2)
 	_play_anim(ANIM_ATTACK)
@@ -272,7 +271,7 @@ func play_hit(duration: float) -> void:
 	_tween.parallel().tween_property(_sprite, ^"modulate", Color.WHITE, step)
 
 
-## Fades out and sinks a little. The world hides the whole group after the fight.
+## Fades out and sinks a little; one that floats falls to the floor. The world hides the whole group after the fight.
 func play_death(duration: float) -> void:
 	if _face == null:
 		return
@@ -282,30 +281,31 @@ func play_death(duration: float) -> void:
 	if duration <= 0.0:
 		_face.visible = false
 		return
+	var height: float = maxf(global_position.y, 0.0)
 	var melt: float = _anim_length(ANIM_DEATH)
 	if melt > 0.0:
 		# Animated art melts by its own frames, then fades where it lies.
 		_play_anim(ANIM_DEATH)
 		_label.modulate.a = 0.0
 		_tween = create_tween()
-		_tween.tween_interval(melt)
+		_tween.tween_property(_face, ^"position", Vector3(0, -height, 0), melt).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_tween.tween_property(_sprite, ^"modulate:a", 0.0, maxf(duration, 0.3))
 		return
 	_tween = create_tween().set_parallel()
 	_tween.tween_property(_sprite, ^"modulate:a", 0.0, duration)
 	_tween.tween_property(_label, ^"modulate:a", 0.0, duration)
-	_tween.tween_property(_face, ^"position", Vector3(0, -0.25, 0), duration)
+	_tween.tween_property(_face, ^"position", Vector3(0, -maxf(height, 0.25), 0), duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 ## Comes up out of the ground in [param duration] seconds, whatever it is drawn as: it starts wholly under the floor, which
-## hides what is still below it.
-func play_float_up(duration: float) -> void:
+## hides what is still below it. [param height]: metres its place is above the floor (it goes on floating there).
+func play_float_up(duration: float, height: float = 0.0) -> void:
 	if _face == null:
 		return
 	_reset_motion()
 	if duration <= 0.0:
 		return
-	_face.position = Vector3(0.0, -_image_height_m - 0.1, 0.0)
+	_face.position = Vector3(0.0, -_image_height_m - 0.1 - height, 0.0)
 	_tween = create_tween()
 	_tween.tween_property(_face, ^"position", Vector3.ZERO, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 

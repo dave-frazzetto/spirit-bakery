@@ -95,13 +95,23 @@ func _one_seated_bun_guest(stock: Dictionary = {&"bun": 3}) -> CafeSession:
 
 
 func test_guest_count_and_pace_follow_the_starting_popularity() -> void:
-	var low: CafeSession = _session({&"bun": 1}, 0)
+	var low: CafeSession = _session({&"bun": 50}, 0)
 	assert_eq(low.guests_total(), _settings.customers_per_session_base)
-	var high: CafeSession = _session({&"bun": 1}, 100)
+	var high: CafeSession = _session({&"bun": 50}, 100)
 	assert_eq(high.guests_total(), _settings.customers_per_session_max)
-	var mid: CafeSession = _session({&"bun": 1}, 50)
+	var mid: CafeSession = _session({&"bun": 50}, 50)
 	assert_eq(mid.guests_total(), Popularity.guests_for(50, _settings))
-	assert_eq(_session({&"bun": 1}, 50, 0).guests_total(), 0, "no chairs, no guests")
+	assert_eq(_session({&"bun": 50}, 50, 0).guests_total(), 0, "no chairs, no guests")
+
+
+func test_never_more_guests_than_pastries_on_sale() -> void:
+	var few: CafeSession = _session({&"bun": 2, &"cake": 1}, 100, 2)
+	assert_eq(few.guests_total(), 3, "one per pastry")
+	assert_eq(few.table_guests_total(), 2, "the chairs fill first")
+	assert_eq(few.counter_guests_total(), 1)
+	assert_eq(_session({&"bun": 1}, 100, 2).counter_guests_total(), 0, "nobody at the counter while a chair is free")
+	_tart.demand_weight = 0.0
+	assert_eq(_session({&"bun": 1, &"tart": 5, &"gone": 5}, 100).guests_total(), 1, "only pastries guests want count")
 
 
 func test_one_guest_per_chair_sits_at_once_and_a_freed_chair_stays_free() -> void:
@@ -136,18 +146,14 @@ func test_guests_order_any_pastry_in_stock_whatever_its_price_but_never_at_deman
 	assert_true(seen.has(_cake.id), "the lowest popularity still orders the dearest pastry")
 
 
-func test_promised_pastries_are_not_asked_for_twice_and_the_rest_are_turned_away() -> void:
+func test_promised_pastries_are_not_asked_for_twice() -> void:
 	_settings.pastry_patience_seconds = 1000.0
 	var session: CafeSession = _session({&"bun": 2}, 0, 6)
 	var events: Array[CafeSession.Event] = _run(session, 1.0 * 2)
+	assert_eq(_of(events, E.GUEST_ARRIVED).size(), 2, "no third guest: there is no third bun")
 	assert_eq(_of(events, E.GUEST_SAT).size(), 2)
 	assert_eq(session.promised(&"bun"), 2)
 	assert_eq(session.available(&"bun"), 0)
-	var away: CafeSession.Event = _first(events, E.GUEST_TURNED_AWAY)
-	assert_not_null(away, "the third guest has nothing to ask for")
-	assert_eq(session.summary().guests_turned_away, session.guests_total() - 2)
-	assert_eq(session.summary().bubbles_failed, 0, "turning away is not a failure")
-	assert_eq(session.popularity(), 0)
 
 
 func test_nothing_possible_ends_the_session_on_its_own() -> void:
@@ -157,7 +163,7 @@ func test_nothing_possible_ends_the_session_on_its_own() -> void:
 	assert_eq(empty.end_reason(), CafeSession.EndReason.NATURAL)
 	assert_null(_first(events, E.GUEST_ARRIVED), "no guest comes")
 	assert_not_null(_first(events, E.SESSION_ENDED))
-	# One bun: the first guest sits, the next is turned away; once the first leaves nobody else could be served.
+	# One bun: one guest comes; once it has left the session is over.
 	var session: CafeSession = _session({&"bun": 1}, 0, 6)
 	_run(session, 1.0)
 	assert_false(session.is_ended(), "a guest is still seated")

@@ -37,8 +37,6 @@ extends Node3D
 
 ## The spirit prefab (guests).
 @export var shopper_scene: PackedScene
-## The speech bubble prefab (guests turned away).
-@export var bubble_scene: PackedScene
 ## The seated guest's order bubble prefab.
 @export var guest_bubble_scene: PackedScene
 ## Guests who arrive in the same moment (the chairs fill at once) wait in single file outside the door, this far apart.
@@ -104,7 +102,7 @@ extends Node3D
 ## Shown at the sign (keyboard and touch) when the shop cannot open.
 @export var bake_first_text: String = "Bake tonight's pastries first"
 @export var closed_today_text: String = "Closed for today"
-## Shown at the sign when today's session is still available but there are no pastries and no drinks to sell.
+## Shown at the sign when today's session is still available but there are no pastries to sell.
 @export var nothing_to_sell_text: String = "Nothing to sell: no pastries left"
 ## At an empty tray with a hand free.
 @export var tray_empty_text: String = "Nothing left on this tray"
@@ -137,7 +135,6 @@ extends Node3D
 @export var expired_line: String = "Too slow..."
 ## Nothing the witch holds is what the guest asked for (it shakes its head).
 @export var refused_line: String = "That's not mine..."
-@export var turned_away_line: String = "Nothing for me today..."
 
 
 ## A cafe guest in the room.
@@ -174,8 +171,6 @@ class BubbleAnchor:
 @onready var _tables_root: Node3D = %CafeTables
 @onready var _espresso_machine: Node3D = %EspressoMachine
 @onready var _espresso_spot: WorldSpot = %EspressoSpot
-@onready var _sign_star: InteractionStar = %SignStar
-@onready var _espresso_star: InteractionStar = %EspressoStar
 @onready var _espresso: EspressoGame = %EspressoGame
 @onready var _tour: GuidedTour = %GuidedTour
 
@@ -204,8 +199,6 @@ var _left: bool = false
 var _rail_bubbles: Array[CafeSession.Bubble] = []
 ## The guest the serving tour talks about, -1 for none.
 var _tour_guest: int = -1
-## [method has_something_to_sell], kept for the checks of every frame; it changes only with the stock and the upgrades.
-var _something_to_sell: bool = false
 
 
 func _ready() -> void:
@@ -227,9 +220,6 @@ func _ready() -> void:
 	_tour.ended.connect(func(_skipped: bool) -> void: _freeze_guests(false))
 	_tour.target_pressed.connect(_on_tour_target_pressed)
 	EventBus.bakery_upgrades_changed.connect(_refresh_cafe)
-	EventBus.bakery_upgrades_changed.connect(_refresh_something_to_sell)
-	EventBus.crafted_goods_changed.connect(_refresh_something_to_sell)
-	_refresh_something_to_sell()
 	# Before the shop opens the trays follow GameState (a debug change shows at once); a session lays them out anew.
 	EventBus.crafted_goods_changed.connect(func() -> void:
 		if session == null:
@@ -250,7 +240,6 @@ func _process(delta: float) -> void:
 	_place_bubbles()
 	_place_hands()
 	_check_interactions()
-	_refresh_stars()
 
 
 ## A click (or a tap) on a tray the witch can reach uses it, like the interact key there.
@@ -286,13 +275,12 @@ func _exit_tree() -> void:
 
 #region Host / test API
 ## True when the witch can open the shop at the sign now (today's session not held yet, Pastry Time done) and there
-## is something to sell (a pastry, or a drink the espresso machine brews): an empty shop would close at once and
-## lose today's session.
+## is a pastry to sell: without one no guest comes, so the shop would close at once and lose today's session.
 func can_open() -> bool:
 	return session == null and DayCycle.shop_available() and has_something_to_sell()
 
 
-## True when guests could order anything today: a pastry in stock or an unlocked drink.
+## True when guests would come today: a pastry in stock, plain or jinxed.
 func has_something_to_sell() -> bool:
 	return DayCycle.has_something_to_sell()
 
@@ -672,8 +660,6 @@ func _animate_guest_event(event: CafeSession.Event) -> void:
 		CafeSession.EventKind.GUEST_SETTLED:
 			var g: CafeSession.Guest = session.guest(event.guest_id)
 			_show_guest_bubble(event.guest_id, g.seat if g != null else event.seat)
-		CafeSession.EventKind.GUEST_TURNED_AWAY:
-			_on_guest_turned_away(event)
 		CafeSession.EventKind.BUBBLE_SERVED, CafeSession.EventKind.BUBBLE_FAILED, \
 				CafeSession.EventKind.BUBBLE_EXPIRED:
 			_on_bubble_resolved(event)
@@ -803,19 +789,6 @@ func _show_guest_bubble(guest_id: int, seat: int) -> void:
 	_anchor(bubble, view.shopper)
 	bubble.point_at(_screen_point(view.shopper.top(bubble_height)))
 	_refresh_guest_bubble(guest_id, view)
-
-
-func _on_guest_turned_away(event: CafeSession.Event) -> void:
-	var view: GuestView = _guests.get(event.guest_id, null)
-	if view == null:
-		return
-	_guests.erase(event.guest_id)
-	var bubble: SpeechBubble = _say(view.shopper, turned_away_line, SpeechBubble.Mood.SAD)
-	if bubble != null:
-		var tween: Tween = bubble.create_tween()
-		tween.tween_interval(leaving_bubble_seconds)
-		tween.tween_callback(bubble.dismiss)
-	_walk_out(view.shopper)
 
 
 func _on_bubble_resolved(event: CafeSession.Event) -> void:
@@ -978,18 +951,6 @@ func _walk_out(shopper: Shopper) -> void:
 	shopper.walk([_entrance_inside.global_position, _entrance_outside.global_position] as Array[Vector3])
 	if not shopper.arrived.is_connected(shopper.vanish):
 		shopper.arrived.connect(shopper.vanish, CONNECT_ONE_SHOT)
-
-
-func _say(shopper: Shopper, text: String, mood: SpeechBubble.Mood) -> SpeechBubble:
-	if bubble_scene == null or shopper == null:
-		return null
-	_drop_bubbles_of(shopper)
-	var bubble := bubble_scene.instantiate() as SpeechBubble
-	_hud.add_bubble(bubble)
-	_anchor(bubble, shopper)
-	bubble.say(text, mood)
-	bubble.point_at(_screen_point(shopper.top(bubble_height)))
-	return bubble
 
 
 func _anchor(bubble: SpeechBubble, shopper: Shopper) -> void:
@@ -1188,22 +1149,6 @@ func _set_interaction(choice: WorldInteraction) -> void:
 	var shown: bool = choice != null and not choice.text.is_empty() \
 			and (choice.verb.is_empty() or not InputMode.is_touch()) and not _camera.is_position_behind(choice.at)
 	_hud.show_prompt(choice.text if shown else "", _camera.unproject_position(choice.at) if shown else Vector2.ZERO)
-
-
-## The cafe's only stars: the sign while the shop can open, and in the shift each tray and the espresso machine while the
-## witch's hands could use it. Guests and tables have none, their bubbles say what they want.
-func _refresh_stars() -> void:
-	var running: bool = is_session_running()
-	_sign_star.usable = session == null and _something_to_sell and DayCycle.shop_available()
-	var can_take: bool = running and session.can_take()
-	_espresso_star.usable = can_take or running and session.holds_drink()
-	for tray: PastryTray in _trays.trays():
-		# As _tray_option: one to take with a hand free, else one of hers to put back.
-		tray.set_usable(_left_on(tray) > 0 if can_take else running and session.holds_pastry(tray.recipe_id, tray.jinxed))
-
-
-func _refresh_something_to_sell() -> void:
-	_something_to_sell = has_something_to_sell()
 
 
 ## Pastries the running session still has on [param tray].

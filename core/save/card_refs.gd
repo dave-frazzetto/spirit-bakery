@@ -4,13 +4,16 @@ extends RefCounted
 ## a pure function of its two sources, so it is saved as the recipe `{"first": ref, "second": ref}` (refs nest: a merged
 ## card may be merged again). Node-free and static.
 ##
-## Decoding is strict (null when anything is gone or malformed) and bounded, so a hand-edited file cannot make it loop
+## A hexed card whose file is gone (only the starter deck's cards have one since 2027-01-01) loads as its plain card.
+## Decoding is otherwise strict (null when anything is gone or malformed) and bounded, so a hand-edited file cannot make it loop
 ## or build an exponential card.
 
 ## Deepest merged-of-merged nesting accepted.
 const MAX_DEPTH := 8
 ## Most refs (paths and recipes) one card may contain.
 const MAX_REFS := 64
+const CARDS_DIR := "res://data/cards"
+const HEXED_SUFFIX := "_hexed.tres"
 
 
 ## The saved form of [param card]: its path, the merge recipe, or null when it cannot be saved. A fight-local spored
@@ -46,7 +49,7 @@ static func _decode(raw: Variant, depth: int, budget: Array[int]) -> CardData:
 	if depth > MAX_DEPTH or budget[0] < 0:
 		return null
 	if typeof(raw) == TYPE_STRING:
-		var path: String = raw
+		var path: String = plain_if_gone(raw)
 		if not path.begins_with("res://") or not ResourceLoader.exists(path):
 			return null
 		return load(path) as CardData
@@ -62,3 +65,10 @@ static func _decode(raw: Variant, depth: int, budget: Array[int]) -> CardData:
 	if second_card == null:
 		return null
 	return CardMerger.merge(first_card, second_card)
+
+
+## [param path], or the path of its plain card when it names a hexed card that no longer exists.
+static func plain_if_gone(path: String) -> String:
+	if not path.begins_with(CardHexes.HEXED_DIR + "/") or not path.ends_with(HEXED_SUFFIX) or ResourceLoader.exists(path):
+		return path
+	return CARDS_DIR.path_join(path.get_file().trim_suffix(HEXED_SUFFIX) + ".tres")

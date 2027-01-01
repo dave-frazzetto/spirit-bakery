@@ -229,13 +229,12 @@ func _land(target: Combatant, amount: int, status: StatusEffect = null) -> bool:
 
 
 ## A hit of [member source] was stopped, even partly, by the block or shield of [param target]. On the witch it counts for
-## Snow Angel (enemy turn only), and her Recoil hurts the attacker: a plain hit of its stacks, with none of her bonuses,
-## that never causes another Recoil.
+## the cards that read [member CombatEngine.hits_stopped] (Snow Angel, Payback Pillow), and her Recoil hurts the
+## attacker: a plain hit of its stacks, with none of her bonuses, that never causes another Recoil.
 func _hit_was_stopped(target: Combatant) -> void:
 	if not target.is_witch or source.is_witch:
 		return
-	if engine.phase == CombatEngine.Phase.ENEMY_TURN:
-		engine.hits_stopped += 1
+	engine.hits_stopped += 1
 	var recoil: StatusEffect = target.find_status_of(RecoilStatus)
 	if recoil == null or not source.is_alive() or engine.outcome != CombatEngine.Outcome.ONGOING:
 		return

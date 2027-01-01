@@ -278,10 +278,12 @@ func test_an_enemy_that_stays_keeps_its_place_and_the_others_line_up_round_it() 
 	var floors: Array[Rect2] = [Rect2(-20, -20, 40, 40)]
 	var request: FightPlanRequest = _request(1, floors)
 	request.enemy_stays_at = Vector2(3.0, -2.0)
-	for spread: float in [1.0, 1.3]:
+	for spread: float in [1.0, 1.3, 4.0]:
 		var plan: FightPlan = FightFormation.plan(request, func(_v: int, _o: Array[Vector2], _c: Vector2) -> float: return spread)
 		assert_ne(plan.variant, FightFormation.Variant.NONE)
 		assert_almost_eq((plan.centre + plan.offsets[FightFormation.FIRST_ENEMY_INDEX]).distance_to(request.enemy_stays_at), 0.0, 0.001)
+		var gap: float = plan.offsets[FightFormation.WITCH_INDEX].y - plan.offsets[FightFormation.FIRST_ENEMY_INDEX].y
+		assert_almost_eq(gap, request.settings.depth_party_gap * request.size_scale, 0.001, "a wider formation does not push him away")
 
 
 func test_the_spread_callable_widens_and_the_last_fitting_widening_is_kept() -> void:

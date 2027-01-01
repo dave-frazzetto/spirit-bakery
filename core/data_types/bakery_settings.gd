@@ -43,7 +43,8 @@ extends Resource
 @export_range(0.5, 30.0, 0.5) var guest_walk_max_seconds: float = 8.0
 ## Seconds a served guest eats before leaving the chair.
 @export_range(0.0, 60.0, 0.5) var eating_seconds: float = 4.0
-## Guests per session at popularity 0 (the count rises linearly up to the max at popularity 100).
+## Guests per session at popularity 0 (the count rises linearly up to the max at popularity 100). Never more than the
+## pastries on sale come.
 @export_range(0, 100) var customers_per_session_base: int = 8
 ## Guests per session at popularity 100.
 @export_range(0, 100) var customers_per_session_max: int = 16

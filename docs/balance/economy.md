@@ -14,6 +14,10 @@ and enemies are not changed here. ADR: `the-bakery-economy-is-tuned-by-a-day-by-
 > `guests-without-a-chair-buy-at-the-counter-from-the-familiar`). The sim plays it, but nothing was retuned and
 > "Results" was not re-run: it still shows the cafe where a freed chair was taken again.
 
+> Since 2027-01-02 never more guests come than there are pastries on sale, and the bot bakes one pastry for every guest popularity
+> can bring, also with drinks on the menu. Nothing was retuned and "Results" was not re-run: days with a small bake now
+> bring fewer guests, and a drinks-only shift is no longer possible.
+
 ## The sim
 
 `tests/support/economy_sim.gd` (`EconomySim`) and its runner `tests/support/run_economy_sim.gd`. A campaign is one
@@ -34,7 +38,8 @@ day by day:
    abyss edge's recipe supply always comes. Each won enemy gives Substance by its role (`IngredientDrops.substance_for`).
    Recipes unlock as in the game: once the pantry covers one pastry.
 4. **Bake plan.** An exhaustive search over the known recipes and the plan's slots (3, plus 1 with the Second Oven).
-   It maximises the worth of the pastries the cafe can sell (about `guests_for(popularity)` + 2), priciest first.
+   It maximises the worth of one pastry for each guest popularity can bring (`guests_for(popularity)`, + 2 spares), priciest
+   first.
    Every plan is checked against the real `BakePlanner`. Then the leftovers spoil, and Substance is kept.
 5. **Pastry Time.** `BakeBot` (`tests/support/bake_bot.gd`) plays the real `CauldronBake` of each slot's recipe with
    the profile's hands: it sees the gauges late (reaction), presses early or late (jitter), stirs a little off speed

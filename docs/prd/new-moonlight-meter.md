@@ -89,15 +89,17 @@ the owner tunes after playing. A spender's cost follows the meter it sees in a c
 card 5, 4th card 9.
 
 - FR-13 Starter deck: Moonlight Beam x2, Pillow Punch x3, Dreamcatcher x3, Daydreaming x2 (10 cards), all plain.
-- FR-14 Plain cards (hexed version in brackets where one exists; keyword flags stay):
+- FR-14 Plain cards (hexed version in brackets, only for the starter deck's cards; keyword flags stay). Since 2027-01-01
+  (Trello #195) Moonlight Crystal, Night Watch, Midnight Snack, Deep Sleep and Beauty Sleep are inactive, replaced by the
+  Recoil cards of PRD `card-archetypes`:
 
 | id | kind | effect |
 |---|---|---|
 | moonlight_beam | attack | Deal 2 damage (hexed 3) |
 | pillow_punch | attack | Deal 4 damage (hexed 6) |
 | dreamcatcher | defense | Gain 3 block (hexed 5) |
-| moon_protection | defense | Gain 2 block (hexed 3) |
-| moonlight_crystal | attack | Deal 1 damage. Gain 1 block (hexed 2 and 2) |
+| moon_protection | defense | Gain 2 block |
+| moonlight_crystal | attack | Deal 1 damage. Gain 1 block |
 | sweet_dream (token) | attack | Deal 2 damage |
 | hush | defense | Gain 1 block. With 3+ cards in the sequence, gain 4 instead |
 | night_watch | defense | Gain 1 block. With 5+ block, gain 4 instead |
@@ -107,7 +109,7 @@ card 5, 4th card 9.
 | moon_pool | attack | Deal 2 damage per other card in your hand |
 | counting_breaths | defense | Moon-phase (1). Gain 2 block |
 | spiritual_instinct | utility | Wildcard. Ethereal. Draw 1 card |
-| firefly_jar | attack | Deal 2 damage to every enemy (hexed 3) |
+| firefly_jar | attack | Deal 2 damage to every enemy |
 | daydreaming | utility | Draw 1 card (hexed 2) |
 | lucid_glimpse | utility | Draw 2 cards |
 | deep_sleep | defense | Gain 2 block, +1 per card in the sequence |
@@ -115,7 +117,7 @@ card 5, 4th card 9.
 | snow_angel | defense | Gain 2 block, +2 per hit you stopped last turn |
 | broom_swat | attack | Deal 5 damage |
 | story_time | defense | Gain 5 block. Draw 1 card |
-| moonrise | utility | Your next card costs 2 less. Draw 1 card (hexed: draw 2) |
+| moonrise | utility | Your next card costs 2 less. Draw 1 card |
 | channel | utility | The previous card in the sequence resolves once more (nothing when there is none) |
 
 - FR-15 Redesigned spenders (prices and numbers since changed: a spender asks 1 / 3 / 6 by its card cost by default,
@@ -133,9 +135,8 @@ card 5, 4th card 9.
 
 - FR-16 The other spenders keep their effects and ask: 2 alarm_clock, counting_sheep, lavender_tea, starlight_needle,
   moonstruck_glance; 4 comet_shower, dream_shield, pillow_flurry, rem, wake_up; 5 cuddle_up, pond_reflection, serenade;
-  6 slumber_party; 7 beauty_sleep, pillow_avalanche; 8 masquerade; 9 eclipse, full_moon. A hexed spender keeps its hexed
-  effects and asks 1 less than the normal one.
-  Counting Sheep since 2026-12-30 (Trello #169): draw 1, Spend 1: draw 1 more (hexed: draw 2, Spend 1: draw 1 more).
+  6 slumber_party; 7 beauty_sleep (inactive now), pillow_avalanche; 8 masquerade; 9 eclipse, full_moon.
+  Counting Sheep since 2026-12-30 (Trello #169): draw 1, Spend 1: draw 1 more.
 - FR-17 At least a third of the reward pool are spenders.
 
 ### Colours

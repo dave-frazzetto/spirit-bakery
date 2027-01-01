@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_hd13b"]
+[ext_resource type="Script" path="res://features/combat/effects/damage_effect.gd" id="2_m21kl"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="3_u4agw"]
+
+[sub_resource type="Resource" id="Resource_oe4ly"]
+script = ExtResource("2_m21kl")
+amount = 1
+multiplier = 9
+max_total = 10
+
+[resource]
+script = ExtResource("3_u4agw")
+display_name = "Pillow Shove"
+description = "The bigger the pillow the better the push."
+school = 1
+cost = 1
+effects = Array[ExtResource("1_hd13b")]([SubResource("Resource_oe4ly")])

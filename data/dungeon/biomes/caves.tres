@@ -22,3 +22,4 @@ inner_walls = ExtResource("inner_walls")
 gates = ExtResource("gates")
 clusters = ExtResource("clusters")
 wall_brightness = 0.8
+infection_multiplier = 0.5

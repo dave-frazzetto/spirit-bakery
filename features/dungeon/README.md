@@ -85,8 +85,8 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
 
 - **Infected drawings.** A `SceneryArt` holds three textures: clean, `infected_1` (light) and `infected_2` (heavy); a missing one
   shows the clean drawing. `logic/InfectionPick` decides which from the place, the room's seed and the shares there. The
-  shares are one function of depth, `InfectionSettings` (`data/dungeon/infection.tres`): from the first map level to the last,
-  whatever the biome, and in the boss section on from there to the shares beside the boss, over `boss_radius`, reached at `boss_full_radius` (his whole
+  shares are one function of depth, `InfectionSettings` (`data/dungeon/infection.tres`), times the biome's `infection_multiplier`
+  (0.5 in the forest and the caves, 1 elsewhere; eyes follow, the floor's squares do not: `SceneryContext.floor_infection_at`): from the first map level to the last, and in the boss section on from there to the shares beside the boss, over `boss_radius`, reached at `boss_full_radius` (his whole
   arena); the floor's squares climb with it (`floor_beside_boss`), generated rooms beside the corridor do not, and no square under the pentagram shows any (`SceneryContext.PENTAGRAM_FLOOR_CLEAR`). The prologue is level
   1; its boss does not count. Use `SceneryContext.infection_at(point)`, then `SceneryArt.texture_at(infection)`.
 - **Never infected:** what the witch can use, and every gate. `SceneryArt.usable` is the one switch: such a drawing always shows clean
@@ -102,18 +102,18 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
 - **Clusters** (`ClusterSet`, `logic/ClusterPlan`, `world/ClusterField`): grass, mushrooms, ferns, pebbles and roots at most
   12 px high, in seeded groups (more beside walls and the floor's edge), clear of doors, spawn, spots, enemies, props and
   features; no collision. One MultiMesh per drawing (its three infections side by side on one sheet) and one for the
-  shadows (only under drawings at least `MIN_SHADOW_WIDTH` px wide). `cluster_sway.gdshader` sways the tips by whole pixels and bends them away from the witch; stones lie still.
+  shadows (only under drawings at least `MIN_SHADOW_WIDTH` px wide). `cluster_sway.gdshader` sways the tips by whole pixels and bends them away from the witch within `push_radius` of her; everything else stands still, stones always. `ClusterField` tells the shaders where she is only while she moves or a rustle dies away.
   Density and movement: `data/dungeon/scenery/{forest,caves,sunlit,boss}/*_clusters.tres` (the boss room draws the sunlit set, thinner).
   They leave in a fight. A drawing over the height is left out with a warning.
 - **Tall grass** (`TallGrassSet`, `logic/TallGrassPlan`, drawn by `ClusterField`; only a biome with `tall_grass`, the sunken
-  forest, the edge room too; a room switches it off with `RoomLayout.tall_grass`, as the prologue does): thick patches of blades up to `MAX_TALL_HEIGHT` px (about 70% of the witch) with
-  thicker low grass round them. Blades in front of the witch cover her up to the hat by plain depth, and bend away from her.
+  forest, the edge room too; a room switches it off with `RoomLayout.tall_grass`, as the prologue does): patches of blades (about 1.9 in a square metre) up to `MAX_TALL_HEIGHT` px (about 70% of the witch) with
+  low grass round them. Blades in front of the witch cover about half of her body, never the hat, by plain depth, and bend away from her.
   No collision, and enemies see her in it as before. Patches keep `clear` metres (`clear_camera_side` where the blades would
   stand in front) from posts, spots, doors, features, finds and props, on top of a low cluster's distance; roaming enemies and
   Obi may still pass through. `RoomWorld.get_tall_grass()` gives a room's patches (`center`, always free ground; `contains(point)`,
   `bounds()`, `blades`), the same every time the room is built, so not different per run: what hides there is rolled from the run's seed
   (next point).
-  Cost: up to 8 patches and about 230 blades in a room, in 4 draw calls (one mesh per drawing, one for the shadows). Tuning:
+  Cost: up to 8 patches and about 120 blades in a room, in 4 draw calls (one mesh per drawing, one for the shadows). Tuning:
   `data/dungeon/scenery/forest/forest_tall_grass.tres` (a drawing listed twice comes up twice as often). Look at it:
   `dungeon_scenery_probe.gd "?part=grass&level=1"` (1-3).
 - **The hidden ingredient** (`logic/HiddenIngredientPlan`, node-free; `world/HiddenIngredient`): in about half of the rooms with tall grass
@@ -139,7 +139,7 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
   they are no flat boxes against the fog.
 - **Boss room** (`world/boss_gloom.gd`, `data/dungeon/biomes/boss_room.tres`, only the biome with `boss_room`): from the
   start a mass lies round his place with long roots over the floor (`growths_flat`: the mass first, then the roots, each
-  with its cut end at `SceneryArt.anchor_px`; cut to the floor, they stay in fights), growths and dead birds stand round
+  with its cut end at `SceneryArt.anchor_px`; cut to the floor, they stay in fights), growths stand round
   him (`growths_standing` at `standing_at`; fight decoration), each root once more farther out under a mass of its own (`outer_distance`) and from the summon on the dark closes in: hard ragged steps over floor, lip,
   gates (`world/gloom.gdshaderinc`) and walls (vertex colours, a step per drawing), and round the platform the dark abyss
   against the pale fog (`boss_void.gdshader` on a sphere, ending `void_beyond` metres north of him, past his floor;
@@ -232,7 +232,7 @@ behind that edge, or it seems to float. `attach` also takes a shadow drawing of 
 
 **The star** (`core/world/InteractionStar`, ADR `usable-things-carry-one-white-star-that-flashes-now-and-then`): gathering spots,
 centrepieces and the well carry one until they are used up, the pentagram while it is yellow. Gates have none. A new usable
-thing gets one too. It is a child of its thing, so it leaves for a fight with it; the pentagram's is in `fight_decor` itself.
+thing of the dungeon gets one too (the bakery and the cafe have none). It is a child of its thing, so it leaves for a fight with it; the pentagram's is in `fight_decor` itself.
 
 **Low walls and giant columns:** every drawing is a flat cut-out facing the camera
 (`world/InnerWalls`), laid out by the node-free `logic/InnerWallPlan`. A wall inside the room is a row of pieces along x
@@ -331,15 +331,18 @@ the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` ke
 
 ADR `the-boss-is-summoned-by-pressing-the-pentagram`. The arena is silent and empty, the pentagram is yellow with its star and says
 "E: go home". It is pressed, never stepped on (`Pentagram.is_in_reach`). The first press is a trap (`DungeonRun._summon_boss`,
-state `SUMMON`, input locked, about 3.5 s): it turns red, the witch and Obi hop back to their fight places and the camera
+state `SUMMON`, input locked, about 6 s): it turns red, the witch and Obi hop back to their fight places and the camera
 takes in the whole scene below the HUD, `SummonCircle` opens under it, the boss floats up out of the floor (`WorldEnemy.rise`; the ground hides what is still below, so it works for any
-drawing), `BossGloom.close_in` brings the dark, the view shakes (camera only), his music starts and the fight opens like any other.
-He fights where he rose (`FightPlanRequest.enemy_stays_at`). Beaten, the pentagram is yellow again and the same press goes home.
+drawing) until he floats about 3 m above it, `BossGloom.close_in` brings the dark, then he screams, the view shakes (camera only), his music starts and the fight opens like any other.
+He fights where he rose (`FightPlanRequest.enemy_stays_at`: the formation never widens in depth round him) and floats the whole time with a slow bob
+(`WorldEnemy.set_floating`, set as the room loads, so a resumed fight has it too): his actor is up there, so badges, aim, hits and camera follow; shadow, body and spawned allies stay on
+the floor. He dives at the witch when he attacks and falls as he fades. Beaten, the pentagram is yellow again and the same press goes home.
 
 - **Rule:** `RoomRules.hide_boss` / `is_boss_waiting` / `summon_boss`, node-free. A waiting boss is alive and not beaten; he cannot be touched.
-- **Numbers and drawing:** `data/dungeon/boss_summon.tres` (`BossSummonSettings`: every time, the shake's size, the circle's frames).
+- **Numbers and drawing:** `data/dungeon/boss_summon.tres` (`BossSummonSettings`: every time, `float_height` and the bob, the shake's size, the scream and its volume, the circle's frames).
+- **Scream:** `assets/audio/sfx/boss_scream.wav`, a placeholder from `tools/sfx/generate_boss_sfx.py`, on the SFX bus.
 - **Saves:** nothing about the summon is saved. Quit before or during it: back at the entrance, not summoned. Quit in the fight: the
-  fight goes on at once, him there, in his dark.
+  fight goes on at once, him up there, in his dark, the witch before him (`begin_fight_now` brings her from the entrance).
 - Pictures: `dungeon_scenery_probe.gd "?part=summon"`, and `"?part=summonbutton&touch=1"` for the touch button.
 
 ## The edge of the abyss (start node)

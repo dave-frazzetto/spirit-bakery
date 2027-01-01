@@ -83,7 +83,7 @@ Art ownership and swapping a drawing: [art/README.md](art/README.md).
 - See [art/character_frames/README.md](art/character_frames/README.md) (ADR
   `enemies-are-hand-drawn-frames-with-one-tag-per-animation`).
 - `music/` builds song stems, the chart and jingles with the Python stdlib; see its README.
-- `sfx/` generates the combat SFX, bone chime, level-up reveal, gathering and bake sounds.
+- `sfx/` generates the combat SFX, bone chime, level-up reveal, gathering and bake sounds and the boss's placeholder scream.
 
 ## Placeholder icons and storyboards
 
