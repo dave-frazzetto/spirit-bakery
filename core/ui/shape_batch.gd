@@ -1,3 +1,4 @@
+@tool
 class_name ShapeBatch
 extends RefCounted
 ## Collects flat shapes that change every frame and hands them over as one draw: each draw_circle, draw_arc or

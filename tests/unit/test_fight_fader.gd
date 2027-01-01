@@ -217,3 +217,19 @@ func test_a_node_freed_while_faded_does_not_keep_the_others_hidden() -> void:
 	sprites[1].free()
 	fader.restore_all(0.0)
 	assert_eq([sprites[0].layers, sprites[2].layers], [1, 3])
+
+
+func test_a_unit_freed_while_faded_does_not_keep_the_others_hidden() -> void:
+	var sprites: Array[Sprite3D] = []
+	var fader := _fader()
+	for i: int in 3:
+		var sprite := Sprite3D.new()
+		add_child(sprite)
+		sprites.append(sprite)
+		fader.fade_to(sprite, 0.0, 0.0)
+	sprites[1].free()
+	assert_eq(fader.faded_units(), [sprites[0], sprites[2]] as Array[Node])
+	fader.restore_all(0.0)
+	assert_eq([sprites[0].layers, sprites[2].layers], [1, 1])
+	sprites[0].free()
+	sprites[2].free()

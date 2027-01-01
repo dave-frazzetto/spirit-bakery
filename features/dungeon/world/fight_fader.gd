@@ -85,7 +85,8 @@ class _Unit extends RefCounted:
 
 
 var _owner: Node
-var _units: Dictionary[Node, _Unit] = {}
+## By the instance id of the unit: a freed node cannot be a key that is looped over.
+var _units: Dictionary[int, _Unit] = {}
 var _camera_at: Vector3 = Vector3.INF
 
 
@@ -102,14 +103,14 @@ func set_camera_position(at: Vector3) -> void:
 func fade_to(unit: Node, alpha: float, seconds: float) -> void:
 	if unit == null or not is_instance_valid(unit):
 		return
-	var u: _Unit = _units.get(unit)
+	var u: _Unit = _units.get(unit.get_instance_id())
 	if u == null:
 		if alpha >= 1.0:
 			return
 		u = _capture(unit)
 		if not u.can_fade() and (alpha > 0.0 or u.layers.is_empty()):
 			return
-		_units[unit] = u
+		_units[unit.get_instance_id()] = u
 	_kill_tween(u)
 	if seconds <= 0.0 or _owner == null or not _owner.is_inside_tree():
 		# Fading to 1 only puts the originals back (a value changed by someone else since is left alone).
@@ -117,47 +118,52 @@ func fade_to(unit: Node, alpha: float, seconds: float) -> void:
 			_apply(u, alpha)
 		else:
 			u.alpha = 1.0
-		_finish(unit, u)
+		_finish(unit.get_instance_id(), u)
 		return
 	var tween: Tween = _owner.create_tween()
 	u.tween = tween
 	tween.tween_method(_apply_alpha.bind(u), u.alpha, alpha, seconds)
-	tween.finished.connect(_finish.bind(unit, u))
+	tween.finished.connect(_finish.bind(unit.get_instance_id(), u))
 
 
 ## Brings every faded unit back over [param seconds] (<= 0: at once); the originals are restored at the end.
 func restore_all(seconds: float) -> void:
-	for unit: Node in _units.keys():
+	for unit: Node in faded_units():
 		fade_to(unit, 1.0, seconds)
 
 
 ## Restores one unit as [method restore_all] does.
 func restore(unit: Node, seconds: float) -> void:
-	if _units.has(unit):
+	if is_faded(unit):
 		fade_to(unit, 1.0, seconds)
 
 
 func is_faded(unit: Node) -> bool:
-	return _units.has(unit)
+	return _units.has(unit.get_instance_id())
 
 
 ## The unit's current alpha (1 when it is not faded).
 func alpha_of(unit: Node) -> float:
-	var u: _Unit = _units.get(unit)
+	var u: _Unit = _units.get(unit.get_instance_id())
 	return u.alpha if u != null else 1.0
 
 
+## Units freed meanwhile are dropped.
 func faded_units() -> Array[Node]:
 	var list: Array[Node] = []
-	for unit: Node in _units:
-		list.append(unit)
+	for id: int in _units.keys():
+		var unit := instance_from_id(id) as Node
+		if unit != null:
+			list.append(unit)
+		else:
+			_kill_tween(_units[id])
+			_units.erase(id)
 	return list
 
 
 ## Drops every unit at once with its originals back (a room change, an abnormal exit). Idempotent.
 func forget() -> void:
-	for unit: Node in _units.keys():
-		var u: _Unit = _units[unit]
+	for u: _Unit in _units.values():
 		_kill_tween(u)
 		_restore_originals(u)
 	_units.clear()
@@ -167,12 +173,12 @@ func _apply_alpha(alpha: float, u: _Unit) -> void:
 	_apply(u, alpha)
 
 
-func _finish(unit: Node, u: _Unit) -> void:
+func _finish(id: int, u: _Unit) -> void:
 	u.tween = null
 	if u.alpha >= 1.0 - 0.0001:
 		_restore_originals(u)
-		if _units.get(unit) == u:
-			_units.erase(unit)
+		if _units.get(id) == u:
+			_units.erase(id)
 
 
 func _kill_tween(u: _Unit) -> void:
