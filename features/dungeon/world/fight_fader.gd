@@ -61,14 +61,20 @@ class _Light extends RefCounted:
 	var set_energy: float
 
 
+## Something 3D that is drawn, with its render layers.
+class _Layers extends RefCounted:
+	var node: VisualInstance3D
+	var orig_layers: int
+
+
 class _Unit extends RefCounted:
 	var root: Node
 	var meshes: Array[_Mesh] = []
 	var flats: Array[_Flat] = []
 	var shaded: Array[_Shaded] = []
 	var lights: Array[_Light] = []
-	## Everything 3D that is drawn -> its render layers.
-	var layers: Dictionary[VisualInstance3D, int] = {}
+	## A list, not a Dictionary by node: a loop over its keys ends at the first freed node.
+	var layers: Array[_Layers] = []
 	var gone: bool = false
 
 	func can_fade() -> bool:
@@ -193,7 +199,10 @@ func _collect(node: Node, u: _Unit, depth: int) -> void:
 		light.set_energy = light.orig_energy
 		u.lights.append(light)
 	elif node is VisualInstance3D:
-		u.layers[node as VisualInstance3D] = (node as VisualInstance3D).layers
+		var entry := _Layers.new()
+		entry.node = node as VisualInstance3D
+		entry.orig_layers = entry.node.layers
+		u.layers.append(entry)
 	var mesh := node as MeshInstance3D
 	var multi := node as MultiMeshInstance3D
 	if mesh != null and mesh.mesh != null or multi != null and multi.multimesh != null and multi.multimesh.mesh != null:
@@ -334,9 +343,9 @@ func _show_layers(u: _Unit, shown: bool) -> void:
 	if u.gone != shown:
 		return
 	u.gone = not shown
-	for node: Variant in u.layers:
-		if is_instance_valid(node):
-			(node as VisualInstance3D).layers = u.layers[node] if shown else 0
+	for entry: _Layers in u.layers:
+		if is_instance_valid(entry.node):
+			entry.node.layers = entry.orig_layers if shown else 0
 
 
 ## Puts every original back; a value someone else changed since is left as it is.

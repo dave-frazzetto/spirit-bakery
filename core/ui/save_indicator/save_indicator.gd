@@ -11,6 +11,9 @@ extends CanvasLayer
 ## How red the pot turns when the save failed ([member Cauldron.jinx_mix]; a red tint over the green brew would go brown).
 @export_range(0.0, 1.0, 0.05) var failed_red: float = 1.0
 
+## Steps the cauldron is run through before it first shows.
+const SETTLE_STEPS := 20
+
 @onready var _root: Control = %Root
 @onready var _cauldron: Cauldron = %Cauldron
 
@@ -21,6 +24,10 @@ var _failed: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_root.modulate.a = 0.0
+	_rest()
+	# It first shows with its bubbles already up: long enough for the first one to reach the top.
+	for i: int in SETTLE_STEPS:
+		_cauldron.advance(_cauldron.bubble_rise / _cauldron.bubble_speed / SETTLE_STEPS)
 	SaveGame.saving_started.connect(_on_saving_started)
 
 
@@ -41,7 +48,16 @@ func _on_saving_started(_reason: StringName, show_icon: bool, ok: bool) -> void:
 	_cauldron.jinx_mix = failed_red if _failed else 0.0
 	if _tween != null:
 		_tween.kill()
+	_root.visible = true
+	_cauldron.stepped = false
 	_tween = create_tween()
 	_tween.tween_property(_root, "modulate:a", 1.0, fade_sec)
 	_tween.tween_interval(display_sec)
 	_tween.tween_property(_root, "modulate:a", 0.0, fade_sec)
+	_tween.tween_callback(_rest)
+
+
+## Off screen the cauldron stands still and is not drawn: hiding it alone would not stop its animation.
+func _rest() -> void:
+	_root.visible = false
+	_cauldron.stepped = true

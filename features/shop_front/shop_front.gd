@@ -204,6 +204,8 @@ var _left: bool = false
 var _rail_bubbles: Array[CafeSession.Bubble] = []
 ## The guest the serving tour talks about, -1 for none.
 var _tour_guest: int = -1
+## [method has_something_to_sell], kept for the checks of every frame; it changes only with the stock and the upgrades.
+var _something_to_sell: bool = false
 
 
 func _ready() -> void:
@@ -225,6 +227,9 @@ func _ready() -> void:
 	_tour.ended.connect(func(_skipped: bool) -> void: _freeze_guests(false))
 	_tour.target_pressed.connect(_on_tour_target_pressed)
 	EventBus.bakery_upgrades_changed.connect(_refresh_cafe)
+	EventBus.bakery_upgrades_changed.connect(_refresh_something_to_sell)
+	EventBus.crafted_goods_changed.connect(_refresh_something_to_sell)
+	_refresh_something_to_sell()
 	# Before the shop opens the trays follow GameState (a debug change shows at once); a session lays them out anew.
 	EventBus.crafted_goods_changed.connect(func() -> void:
 		if session == null:
@@ -1030,7 +1035,7 @@ func _check_onboarding() -> void:
 	_hud.get_day_hud().set_sleep_hint_blocked(_left or _panel_open())
 	if _left or _panel_open() or SceneRouter.is_changing():
 		return
-	if session == null and can_open() and ShopOnboarding.open_tour_due():
+	if session == null and ShopOnboarding.open_tour_due() and can_open():
 		_tour.play(open_tour, _tour_area, ShopOnboarding.OPEN_FLAG)
 	elif is_session_running() and ShopOnboarding.counter_tour_due() and _counter_guest_waits():
 		if _tour.play(counter_tour, _tour_area, ShopOnboarding.COUNTER_FLAG):
@@ -1189,10 +1194,21 @@ func _set_interaction(choice: WorldInteraction) -> void:
 ## witch's hands could use it. Guests and tables have none, their bubbles say what they want.
 func _refresh_stars() -> void:
 	var running: bool = is_session_running()
-	_sign_star.usable = can_open()
-	_espresso_star.usable = running and (session.can_take() or session.holds_drink())
+	_sign_star.usable = session == null and _something_to_sell and DayCycle.shop_available()
+	var can_take: bool = running and session.can_take()
+	_espresso_star.usable = can_take or running and session.holds_drink()
 	for tray: PastryTray in _trays.trays():
-		tray.set_usable(running and _tray_option(tray).action.is_valid())
+		# As _tray_option: one to take with a hand free, else one of hers to put back.
+		tray.set_usable(_left_on(tray) > 0 if can_take else running and session.holds_pastry(tray.recipe_id, tray.jinxed))
+
+
+func _refresh_something_to_sell() -> void:
+	_something_to_sell = has_something_to_sell()
+
+
+## Pastries the running session still has on [param tray].
+func _left_on(tray: PastryTray) -> int:
+	return session.jinxed_of(tray.recipe_id) if tray.jinxed else session.stock_of(tray.recipe_id)
 
 
 ## The nearest thing the witch can use (or read) where she stands.
@@ -1247,8 +1263,7 @@ func _tray_option(tray: PastryTray) -> WorldInteraction:
 	var distance: float = tray.ground_distance(_witch)
 	var at: Vector3 = tray.prompt_position()
 	if session.can_take():
-		var left: int = session.jinxed_of(tray.recipe_id) if tray.jinxed else session.stock_of(tray.recipe_id)
-		if left > 0:
+		if _left_on(tray) > 0:
 			return _option(take_verb, take_prompt, use_tray.bind(tray), at, distance)
 		return _option("", tray_empty_text, Callable(), at, distance)
 	if session.holds_pastry(tray.recipe_id, tray.jinxed):

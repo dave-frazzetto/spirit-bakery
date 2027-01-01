@@ -204,7 +204,7 @@ func _stage_fight4() -> void:
 	var foes: Array[EnemyData] = []
 	for id: String in FOES:
 		foes.append(load("res://data/enemies/%s.tres" % id) as EnemyData)
-	# All of them before the first plan: planning notes the nodes to fade, and a new encounter frees its enemy's.
+	# All of them a moment before the fight: its fade notes the nodes of every enemy, and a new encounter frees the old ones.
 	for enemy: WorldEnemy in world.get_enemies():
 		var encounter := EncounterData.new()
 		encounter.enemies = foes

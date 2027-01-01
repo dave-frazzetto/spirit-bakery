@@ -94,7 +94,9 @@ func _follow() -> void:
 	var billboard := thing as PlaceholderBillboard
 	visible = billboard == null or not billboard.is_dead()
 	var at: Vector3 = thing.global_position
-	global_position = Vector3(at.x, HEIGHT, at.z - _back)
+	var under := Vector3(at.x, HEIGHT, at.z - _back)
+	if global_position != under:
+		global_position = under
 
 
 static func _mesh_of(texture: Texture2D) -> QuadMesh:

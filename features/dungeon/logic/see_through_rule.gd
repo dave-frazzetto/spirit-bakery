@@ -47,6 +47,14 @@ func see_through() -> Array[int]:
 	return list
 
 
+## True when looking again at the same things would change nothing: no see-through pillar is waiting to come back.
+func is_settled() -> bool:
+	for index: int in _left:
+		if _left[index] < _settings.hold_seconds:
+			return false
+	return true
+
+
 ## A thing in the room matters only while the witch is near it.
 static func is_near(witch: Vector3, thing: Vector3, metres: float) -> bool:
 	return Vector2(thing.x - witch.x, thing.z - witch.z).length() <= metres

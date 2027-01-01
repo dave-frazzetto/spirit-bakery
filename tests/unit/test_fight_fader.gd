@@ -202,3 +202,18 @@ func test_a_multimesh_with_a_plain_material_on_its_mesh_fades() -> void:
 	assert_almost_eq((multi.material_override as StandardMaterial3D).albedo_color.a, 0.4, 0.001)
 	fader.forget()
 	assert_null(multi.material_override, "no override again")
+
+
+func test_a_node_freed_while_faded_does_not_keep_the_others_hidden() -> void:
+	var root: Node3D = add_child_autofree(Node3D.new())
+	var sprites: Array[Sprite3D] = []
+	for i: int in 3:
+		var sprite := Sprite3D.new()
+		sprite.layers = i + 1
+		root.add_child(sprite)
+		sprites.append(sprite)
+	var fader := _fader()
+	fader.fade_to(root, 0.0, 0.0)
+	sprites[1].free()
+	fader.restore_all(0.0)
+	assert_eq([sprites[0].layers, sprites[2].layers], [1, 3])

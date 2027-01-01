@@ -204,7 +204,7 @@ giant columns" below. Doors are **gates**
 (`world/GateView`): each biome names a `GateSet` (closed, open, glow, `data/dungeon/scenery/gates/`; the boss room takes the
 sunlit depths'), never infected. An open drawing whose opening is off its middle is
 moved back with `open_shift_px` (the caves' rolled boulder). The next room's icon sits in the opening on a dark plate
-(`ExitDoor.icon_height`, up the drawing; `icon_width`), with no caption (only the overview map labels its nodes). On a closed gate it has no plate and is dimmed
+(`ExitDoor.icon_height`, up the drawing; `icon_width`), with no caption (only the overview map labels its nodes). Its viewport draws one picture each time `ExitDoor._refresh` runs, never by itself: an icon that moves would need more. On a closed gate it has no plate and is dimmed
 (`closed_icon_tint`); in a fight it leaves with the decoration. Every door stands on the far wall and faces the camera, so there is
 one view (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; the section lint, the plan check and the layout
 check reject any other).
@@ -247,7 +247,7 @@ trunk is its own mesh and is hidden while the column is see-through (two drawing
 A set's `jitter_side`,
 `jitter_depth`, `sink_px`, `low_wall_brightness` and `shade_jitter` keep a row of low walls uneven. Stretches of
 wall (about 2 m) and whole columns turn see-through while they hide the witch, a fighter, or a near enemy, gathering spot,
-feature or door (`logic/SeeThroughRule`, `world/PillarSight`, `data/dungeon/see_through_settings.tres`). A gathering spot
+feature or door (`logic/SeeThroughRule`, `world/PillarSight`, `data/dungeon/see_through_settings.tres`); the look is skipped while the camera and all of them stand still. A gathering spot
 standing in front of the witch fades to `spot_alpha` while it covers her (`spot_reach`). Each biome names
 its drawings and placement numbers in an `InnerWallSet` (`data/dungeon/scenery/*/*_walls.tres`).
 `tools/rooms/inner_walls_probe.gd` photographs them (`?part=rooms`, `walls`, `sight`, `fights`, `one`, `short`, `other`).

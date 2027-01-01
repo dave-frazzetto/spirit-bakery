@@ -78,7 +78,8 @@ func _ready() -> void:
 	_viewport.size = Vector2i(150, 190)
 	_viewport.transparent_bg = true
 	_viewport.disable_3d = true
-	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# Drawn only when the icon changes (see _refresh).
+	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_viewport, false, Node.INTERNAL_MODE_FRONT)
 	_view = MAP_NODE_VIEW.instantiate() as MapNodeView
 	_viewport.add_child(_view)
@@ -190,3 +191,4 @@ func _refresh() -> void:
 			plate.visible = _open
 		if not _open:
 			_view.modulate = closed_icon_tint
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if _icon.visible else SubViewport.UPDATE_DISABLED

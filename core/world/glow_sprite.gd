@@ -37,6 +37,10 @@ var _pool: MeshInstance3D
 var _materials: Array[StandardMaterial3D] = []
 var _time: float = 0.0
 var _hold: float = 0.0
+## What it was last placed for ([method _place]): the camera, itself, [member height] and [member lean] (INF: place it again).
+var _seen_camera: Transform3D
+var _seen_own: Transform3D
+var _seen_shape: Vector2 = Vector2.INF
 ## Its own generator: the game's seeded randomness is untouched.
 var _rng := RandomNumberGenerator.new()
 
@@ -73,6 +77,7 @@ func _rebuild() -> void:
 	_halo = null
 	_pool = null
 	_materials.clear()
+	_seen_shape = Vector2.INF
 	if look == null:
 		return
 	if look.halo != null:
@@ -139,15 +144,21 @@ func _show_frame(frame: int) -> void:
 
 ## The pool lies under the thing. The halo is moved from its thing straight towards the camera, and made smaller to
 ## match, until its lowest row is above the ground: it looks the same on screen and the floor does not cut it off.
+## Does nothing while neither it nor the camera has moved since the last time.
 func _place() -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var shape := Vector2(height, lean)
+	if camera != null and shape == _seen_shape and camera.global_transform == _seen_camera and global_transform == _seen_own:
+		return
+	_seen_shape = shape if camera != null else Vector2.INF
+	_seen_camera = camera.global_transform if camera != null else Transform3D.IDENTITY
+	_seen_own = global_transform
 	if _pool != null:
 		_pool.global_transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * POOL_LIFT)
 	if _halo == null:
 		return
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	var facing := Basis(Vector3.RIGHT, -deg_to_rad(CameraSettings.load_default().pitch_degrees))
-	if camera != null:
-		facing = camera.global_basis.orthonormalized()
+	var facing: Basis = camera.global_basis.orthonormalized() if camera != null \
+			else Basis(Vector3.RIGHT, -deg_to_rad(CameraSettings.load_default().pitch_degrees))
 	var euler: Vector3 = facing.get_euler(EULER_ORDER_YXZ)
 	var upright := Basis(Vector3.UP, euler.y) * Basis(Vector3.RIGHT, euler.x * lean)
 	var middle: Vector3 = global_position + upright * Vector3(0.0, height, 0.0)
