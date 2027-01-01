@@ -1,12 +1,15 @@
 class_name EdgeFog
 extends Node3D
 ## The fog a room's edges sink into: one flat mesh over every place the fog can reach, drawn a few times one above the
-## other by one shader. Each point of the mesh knows how far it is from the fogged borders ([EdgeFogPlan]); the shader
-## makes the drifting fog from that. One draw call, no per-frame work here. World coordinates.
+## other by one shader. Only the lowest layer has a mesh over the floor: the others would be clear there. Each point of
+## the mesh knows how far it is from the fogged borders ([EdgeFogPlan]); the shader makes the drifting fog from that. Two
+## draw calls, no per-frame work here. World coordinates.
 
 const SHADER: Shader = preload("res://features/dungeon/world/edge_fog.gdshader")
 ## Above the floor's own overlays, so the lowest layer never flickers against them.
 const LIFT := 0.04
+## Draws the upper layers after the lowest one, wherever the camera is: farther than any room is wide, in metres.
+const UPPER_AFTER := 1000.0
 const NOISE_PIXELS := 128
 
 static var _noise: Texture2D
@@ -23,20 +26,11 @@ func build(borders: Array[FloorEdgePlan.Run], floors: Array[Rect2], gates: Array
 	clear()
 	if settings == null or settings.density <= 0.0 or (borders.is_empty() and rounds.is_empty()):
 		return
-	var mesh: ArrayMesh = _mesh_of(EdgeFogPlan.field(borders, floors, settings.reach() + EdgeFogPlan.STEP * 1.5, gates, rounds), settings)
-	if mesh == null:
+	var meshes: Array[ArrayMesh] = _meshes_of(
+			EdgeFogPlan.field(borders, floors, settings.reach() + EdgeFogPlan.STEP * 1.5, gates, rounds), settings)
+	if meshes[0] == null:
 		return
 	var layers: int = maxi(1, settings.layers_touch if InputMode.is_touch() else settings.layers)
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	multi.use_custom_data = true
-	multi.mesh = mesh
-	multi.instance_count = layers
-	for layer: int in layers:
-		multi.set_instance_transform(layer, Transform3D(Basis.IDENTITY, Vector3(0.0, LIFT + layer * settings.layer_height, 0.0)))
-		# Which layer, how much less it reaches, how thick it is.
-		multi.set_instance_custom_data(layer, Color(layer, layer * settings.layer_step_back,
-				settings.density * (1.0 if layer == 0 else settings.layer_density), 0.0))
 	var material := ShaderMaterial.new()
 	material.shader = SHADER
 	# Under every other see-through thing (dust, wards, names).
@@ -51,12 +45,9 @@ func build(borders: Array[FloorEdgePlan.Run], floors: Array[Rect2], gates: Array
 	material.set_shader_parameter(&"wisp_metres", settings.wisp_metres)
 	material.set_shader_parameter(&"drift_speed", settings.drift_speed)
 	material.set_shader_parameter(&"noise", _noise_texture())
-	var sheets := MultiMeshInstance3D.new()
-	sheets.name = &"Layers"
-	sheets.multimesh = multi
-	sheets.material_override = material
-	sheets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(sheets)
+	_add_layers(&"Lowest", meshes[0], 0, 1, settings, material)
+	if layers > 1 and meshes[1] != null:
+		_add_layers(&"Upper", meshes[1], 1, layers, settings, material).sorting_offset = UPPER_AFTER
 
 
 func clear() -> void:
@@ -69,13 +60,38 @@ func is_clear() -> bool:
 	return get_child_count() == 0
 
 
-## The squares of [param field] the fog can be in, their points carrying (metres to the border, metres off the floor).
-static func _mesh_of(field: EdgeFogPlan.Field, settings: EdgeFogSettings) -> ArrayMesh:
+## Draws [param mesh] as the layers [param from] up to [param to] (not itself) in one draw call.
+func _add_layers(layers_name: StringName, mesh: ArrayMesh, from: int, to: int, settings: EdgeFogSettings,
+		material: ShaderMaterial) -> MultiMeshInstance3D:
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.use_custom_data = true
+	multi.mesh = mesh
+	multi.instance_count = to - from
+	for layer: int in range(from, to):
+		multi.set_instance_transform(layer - from,
+				Transform3D(Basis.IDENTITY, Vector3(0.0, LIFT + layer * settings.layer_height, 0.0)))
+		# Which layer, how much less it reaches, how thick it is.
+		multi.set_instance_custom_data(layer - from, Color(layer, layer * settings.layer_step_back,
+				settings.density * (1.0 if layer == 0 else settings.layer_density), 0.0))
+	var sheets := MultiMeshInstance3D.new()
+	sheets.name = layers_name
+	sheets.multimesh = multi
+	sheets.material_override = material
+	sheets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sheets)
+	return sheets
+
+
+## The squares of [param field] the fog can be in, their points carrying (metres to the border, metres off the floor):
+## the lowest layer's mesh, then the upper ones', without the squares wholly on the floor. Null for one with no squares.
+static func _meshes_of(field: EdgeFogPlan.Field, settings: EdgeFogSettings) -> Array[ArrayMesh]:
 	var on_floor: float = settings.floor_solid + settings.floor_fade * (1.0 + settings.wisp_amount * 0.5)
 	var anywhere: float = settings.reach()
 	var points := PackedVector3Array()
 	var distances := PackedVector2Array()
 	var indices := PackedInt32Array()
+	var beyond := PackedInt32Array()
 	# Point of the field -> its place in the mesh.
 	var used := PackedInt32Array()
 	used.resize(field.to_border.size())
@@ -93,7 +109,8 @@ static func _mesh_of(field: EdgeFogPlan.Field, settings: EdgeFogSettings) -> Arr
 			var c: int = b + wide
 			var d: int = a + wide
 			var nearest: float = minf(minf(near[a], near[b]), minf(near[c], near[d]))
-			if nearest >= anywhere or (nearest >= on_floor and off[a] + off[b] + off[c] + off[d] <= 0.0):
+			var all_on_floor: bool = off[a] + off[b] + off[c] + off[d] <= 0.0
+			if nearest >= anywhere or (nearest >= on_floor and all_on_floor):
 				continue
 			for at: int in [a, b, c, d]:
 				if used[at] < 0:
@@ -101,7 +118,14 @@ static func _mesh_of(field: EdgeFogPlan.Field, settings: EdgeFogSettings) -> Arr
 					var point: Vector2 = field.point(at % wide, at / wide)
 					points.append(Vector3(point.x, 0.0, point.y))
 					distances.append(Vector2(near[at], off[at]))
-			indices.append_array([used[a], used[b], used[c], used[a], used[c], used[d]])
+			var square := PackedInt32Array([used[a], used[b], used[c], used[a], used[c], used[d]])
+			indices.append_array(square)
+			if not all_on_floor and nearest + settings.layer_step_back < anywhere:
+				beyond.append_array(square)
+	return [_mesh_of(points, distances, indices), _mesh_of(points, distances, beyond)]
+
+
+static func _mesh_of(points: PackedVector3Array, distances: PackedVector2Array, indices: PackedInt32Array) -> ArrayMesh:
 	if indices.is_empty():
 		return null
 	var arrays: Array = []

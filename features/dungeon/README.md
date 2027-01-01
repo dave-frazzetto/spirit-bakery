@@ -133,7 +133,8 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
   edge with rocks dark against them, and spires in its gaps (`logic/AbyssPlan`; group "Round the platform" of `AbyssLook`:
   `glow_every`, `glow_depth`, `glow_off`, `glow_rocks`). They stay below and beside the floor. **Sunlit depths and boss room** are the same 3D
   cave wrapped in pale fog (`data/dungeon/biomes/{sunlit,boss}_look.tres`, `pale_edge_fog.tres`): `cave_haze` 1 draws the rock
-  unlit, as vague flat shapes; no bloom, eyes, pit glows or motes; the fight mist takes the void's colour as everywhere.
+  unlit, as vague flat shapes, with a cheaper shader of its own (`cave_rock_flat.gdshader`);
+  no bloom, eyes, pit glows or motes; the fight mist takes the void's colour as everywhere.
   No painted background. `cliff_fade_depth` above 0 draws their cliffs in the void's colour with that short fade, so
   they are no flat boxes against the fog.
 - **Boss room** (`world/boss_gloom.gd`, `data/dungeon/biomes/boss_room.tres`, only the biome with `boss_room`): from the
@@ -176,8 +177,9 @@ floor's edge is not drawn (`drawn = false`): the far, left and right edges sink 
 the forest and the caves (`data/dungeon/scenery/edge_fog_settings.tres`), pale in the sunlit depths and the boss room
 (`pale_edge_fog.tres`); on the near side the floor ends at the drop. `logic/EdgeFogPlan` works out, for a grid of points,
 how far each is from the nearest fogged border and from the floor; `world/EdgeFog` makes one mesh of the points in reach
-and draws it as a few layers above each other (4, in touch mode 2) in one draw call. The shader turns the distances into
-drifting wisps, so the fog has no corners or ends: it thins out over the floor and melts away over the pit and the near
+and draws it as a few layers above each other (4, in touch mode 2) in two draw calls: the lowest layer, and the upper ones,
+which have no mesh over the floor (they would be clear there, and clear fog costs as much as thick fog). The shader turns the
+distances into drifting wisps, so the fog has no corners or ends: it thins out over the floor and melts away over the pit and the near
 corners. Only the lowest layer lies over the floor, and a gate's opening stays clear.
 Where an edge wall runs on into the room, floor on both sides, that stretch is drawn like an inner wall
 (`EdgeFogPlan.parts_on_floor`). `at_sides = false` gives a biome its drawn side drops back.
@@ -479,7 +481,8 @@ are drawn at launch behind the boot notice (`BootWarmUp` in `core/ui/boot_notice
 The Compatibility renderer also compiles a second shader for a thing an `OmniLight3D` reaches, and another for every
 thing when glow is off (the sunlit depths and the boss room), so the 3D warm-up is drawn four ways: room lamps off and
 one warm-up lamp on, glow on and off (`RoomWorld.vary_warm_up`). The cave's eye, mote and pit glow materials are kept
-too (`CaveBackdrop.warm_up`): the looks without pit glows would free their shader.
+too (`CaveBackdrop.warm_up`): the looks without pit glows would free their shader. So is the flat rock of the bright fog,
+which no room before the sunlit depths draws.
 
 **Adding an effect that first appears in the middle of play?** Draw it in one of those two methods, with the real
 effect's own node or material, and return its material: Godot frees a generated shader with its last material, so one of

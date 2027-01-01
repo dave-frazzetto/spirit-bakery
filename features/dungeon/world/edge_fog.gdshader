@@ -1,8 +1,8 @@
 // The fog a dungeon room's edges sink into ([EdgeFog]): the void's colour, thickest on the border, thinning out over the
 // floor and melting away over the pit, its border pushed in and out by drifting wisps. The same mesh is drawn as several
 // layers one above the other, each with wisps of its own, so the fog has depth when the camera moves.
-// UV = metres to the nearest fogged border, metres off the floor. Per layer (MultiMesh custom data): x = which one,
-// y = how much less it reaches in metres, z = how thick it is.
+// UV = metres to the nearest fogged border, metres off the floor. Per layer (MultiMesh custom data): x = which one, y = how much less it reaches
+// in metres, z = how thick it is.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 #include "res://features/dungeon/world/gloom.gdshaderinc"
@@ -33,6 +33,12 @@ void vertex() {
 }
 
 void fragment() {
+	vec2 reach = mix(floor_reach, pit_reach, smoothstep(0.0, turn, UV.y));
+	float away = (UV.x + v_layer.y - reach.x) / reach.y;
+	// Farther out than the thickest wisp brings the fog.
+	if (away - 0.5 * wisp_amount >= 1.0) {
+		discard;
+	}
 	// In the art's pixels, 32 to a metre.
 	vec2 at = (floor(v_world * 32.0) + 0.5) / 32.0 / (wisp_metres * WISPS);
 	float drift = TIME * drift_speed / (wisp_metres * WISPS);
@@ -41,14 +47,12 @@ void fragment() {
 	float quick = texture(noise, at * 2.7 - own + vec2(-drift * 1.9, drift * 1.3) + slow * 0.12).r;
 	float wisps = slow * 0.65 + quick * 0.35;
 
-	vec2 reach = mix(floor_reach, pit_reach, smoothstep(0.0, turn, UV.y));
-	float away = (UV.x + v_layer.y - reach.x) / reach.y;
 	away += (0.5 - wisps) * wisp_amount * smoothstep(-0.2, 0.3, away);
 	float thick = 1.0 - smoothstep(0.0, 1.0, away);
 
 	vec3 colour = mix(void_color.rgb, wisp_color.rgb, wisp_light * smoothstep(0.45, 0.8, wisps));
-	ALBEDO = mix(colour, gloom_color.rgb, gloom_level(v_world));
-	// The upper layers are torn, only their thick wisps show, and they rise beyond the floor: over it they would cut a
+	ALBEDO = mix(colour, gloom_color.rgb, gloom_level_soft(v_world));
+	// The upper layers are torn, only their thick wisps show, and they rise beyond the floor (EdgeFog gives them no mesh over it): over it they would cut a
 	// straight line across everything standing there.
 	float torn = v_layer.x < 0.5 ? 1.0 : smoothstep(0.3, 0.65, wisps) * smoothstep(0.0, 0.8, UV.y);
 	ALPHA = clamp(thick * thick * torn * v_layer.z, 0.0, 1.0);
