@@ -29,7 +29,7 @@ resumed room is rebuilt from one seed with a single try.
   offering bowl, candles. Walk through: mushrooms, soul flames, hanging bones, grass and other clusters. It is data:
   `CosmeticProp.foot` (width and depth in metres, 0 = walk through), `foot_offset`, `blocks_sight`.
   Since 2026-12-31 also solid: fallen log, dead trees, rocks, rope and pickaxe, bedroll, snail shell, sundial; walk through:
-  white flowers, dead birds.
+  white flowers.
 - **Small.** The box covers what touches the ground, so nobody snags on the drawing (`SolidFoot`, under the billboard).
 - **Sight.** Only a prop with `blocks_sight` (about a metre and taller: lantern, grave post, idol, shrine) reaches the line
   enemies look along; a low one stops their feet only.
