@@ -134,7 +134,7 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
   `glow_every`, `glow_depth`, `glow_off`, `glow_rocks`). They stay below and beside the floor. **Sunlit depths and boss room** are the same 3D
   cave wrapped in pale fog (`data/dungeon/biomes/{sunlit,boss}_look.tres`, `pale_edge_fog.tres`): `cave_haze` 1 draws the rock
   unlit, as vague flat shapes, with a cheaper shader of its own (`cave_rock_flat.gdshader`);
-  no bloom, eyes, pit glows or motes; the fight mist takes the void's colour as everywhere.
+  no eyes, pit glows or motes; the fight mist takes the void's colour as everywhere.
   No painted background. `cliff_fade_depth` above 0 draws their cliffs in the void's colour with that short fade, so
   they are no flat boxes against the fog.
 - **Boss room** (`world/boss_gloom.gd`, `data/dungeon/biomes/boss_room.tres`, only the biome with `boss_room`): from the
@@ -479,8 +479,9 @@ is built and before its music, lines and walking: one of every effect in the rea
 are drawn at launch behind the boot notice (`BootWarmUp` in `core/ui/boot_notice/`). Skipped when instant or headless.
 
 The Compatibility renderer also compiles a second shader for a thing an `OmniLight3D` reaches, and another for every
-thing when glow is off (the sunlit depths and the boss room), so the 3D warm-up is drawn four ways: room lamps off and
-one warm-up lamp on, glow on and off (`RoomWorld.vary_warm_up`). The cave's eye, mote and pit glow materials are kept
+thing when bloom (`AbyssLook.glow_enabled`) is the other way, so the 3D warm-up is drawn with the room lamps off and with
+one warm-up lamp on, and both again with the other bloom if the biomes differ in it (`RoomWorld.vary_warm_up`,
+`glow_varies`; today no biome has bloom). The cave's eye, mote and pit glow materials are kept
 too (`CaveBackdrop.warm_up`): the looks without pit glows would free their shader. So is the flat rock of the bright fog,
 which no room before the sunlit depths draws.
 

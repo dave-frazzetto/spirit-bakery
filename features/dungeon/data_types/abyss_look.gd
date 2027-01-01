@@ -21,8 +21,9 @@ extends Resource
 @export_range(1.0, 200.0, 0.5) var fog_end: float = 75.0
 ## How thick the fog gets at [member fog_end] (1 = everything beyond is the void colour).
 @export_range(0.0, 1.0, 0.01) var fog_density: float = 1.0
-## Bloom of bright lights and glowing eyes.
-@export var glow_enabled: bool = true
+## Bloom over the whole screen. Off in every biome: about 6 ms a frame on a sharp laptop screen, and the lamps' glows are
+## drawings of their own ([GlowSprite]). Ticked in one look only, its shaders are warmed up by themselves.
+@export var glow_enabled: bool = false
 @export_range(0.0, 4.0, 0.05) var glow_intensity: float = 0.9
 @export_range(0.0, 1.0, 0.01) var glow_bloom: float = 0.05
 

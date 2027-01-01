@@ -14,6 +14,7 @@ Decisions are ADRs in `docs/adr/` (run `arkouda list -l`); the prototype scope i
 - Dungeon rooms, map, fights in the world: [features/dungeon/README.md](features/dungeon/README.md).
 - A room section: [data/dungeon/sections/README.md](data/dungeon/sections/README.md). A story beat: [data/story/README.md](data/story/README.md).
 - A drawing: [.claude/rules/art.md](.claude/rules/art.md) (what it looks like), [tools/art/README.md](tools/art/README.md) (whose it is). Balance numbers: [docs/balance/README.md](docs/balance/README.md).
+- Anything that draws, moves or runs each frame: [.claude/rules/performance.md](.claude/rules/performance.md) (rules and budget), [docs/performance/README.md](docs/performance/README.md) (numbers, how to measure).
 
 ## Layout
 
@@ -33,7 +34,7 @@ Decisions are ADRs in `docs/adr/` (run `arkouda list -l`); the prototype scope i
 | `tools/` | Probes, offline builders, Card Lab, the Pixelorama connector | [tools](tools/README.md) |
 | `tests/` | `unit/` (pure rules), `integration/` (scenes through SceneRouter), `support/` (test kits and sims: combat_sim, combat_run_sim, route_sim, economy_sim with its bake_bot) | |
 | `.github/workflows/`, `web/` | Web build and Pages deploy; the mobile web page shell | [tools](tools/README.md) |
-| `docs/` | `adr/`, `prd/`, `balance/`, `game-loop.md` | |
+| `docs/` | `adr/`, `prd/`, `balance/`, `performance/`, `game-loop.md` | |
 
 ## Feature modules
 
@@ -149,6 +150,7 @@ tests/run_tests.sh -gselect=test_room_layouts   # every room of the map through 
 $GODOT --headless --path . -s tests/support/run_route_sim.gd -- 100 pick=rarest optional=0.5 day=6   # difficulty yardstick: full runs on the real map, greedy bot, the stars of day N (day=1..8, one process per day in parallel; stars=id:rank,...; no day = Obi's Heart only; parallel by seed offset, then `-- merge <outputs>`, see the script header)
 $GODOT --headless --path . -s tests/support/run_economy_sim.gd -- 8 0 profiles=good runs_out=/tmp/runs_good.json   # economy sim: campaigns of days 1-8 per profile (`-- bakes` alone: jinx rate and seconds per recipe; one process per profile and seed offset, then `-- merge <outputs>`; `runs_in=<saved runs>` replays the bakery only in seconds, `force=<upgrade>` A/Bs an upgrade; see the script header)
 $GODOT --headless --path . -s tests/support/run_combat_sim.gd -- 100 300   # combat balance sim: bots x fights (default fight mite_pair, the first ramp fight)
+node tools/perf/web_bench.mjs <out> --scenes explore1,fight4   # frame time of the web build per scene, and what one thing costs (--switches); sizes and budget in docs/performance/README.md
 $GODOT --always-on-top --path . res://tools/perf/explore_bench.tscn -- 8 abyss_edge_room prologue_room   # windowed exploring benchmark (frame times, hitches, jerk)
 $GODOT --headless --path . -s addons/card_importer/import_cards.gd -- cards.csv   # card import dry run (--apply, --catalog, --export=cards.json)
 scripts/build_desktop.sh                  # macOS (universal) and Windows (x86_64) zips into ../spirit-bakery-builds, tagged; one only: `build_desktop.sh macos`. Needs both platforms' export templates; not signed with a developer certificate
