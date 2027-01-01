@@ -31,7 +31,8 @@ A timed one-minute cafe (PR #64) was rejected before: no new countdown.
 
 - **How many come** (amended 2027-01-02). The smaller of what popularity brings and the pastries on sale at opening, so nobody
   comes to an empty counter. A guest who only wants a drink counts like the others. A jinxed pastry is never sold at the
-  counter, so at most one per chair counts. Without any pastry the shop does not open, even with drinks unlocked.
+  counter, so at most one per chair counts. Once the tables have ordered, the counter gets no more guests than the plain
+  pastries they left over; the guest count shown is this final number. Without any pastry the shop does not open, even with drinks unlocked.
 - **Who sits.** The chairs fill before anyone is sent to the counter. As many as there are chairs (counted in the room)
   sit, all when the shop opens. A chair that becomes free is not taken again. All others go to the counter.
 - **Who sells.** The witch's familiar sits on the counter's left end for the whole shift instead of following her, and
@@ -41,8 +42,7 @@ A timed one-minute cafe (PR #64) was rejected before: no new countdown.
   covers an order too).
 - **What he sells next.** The kind with the most left to sell, so the rare ones stay for the tables; between equals the
   cheaper one, then the order of the book.
-- **Nothing left.** Rare now: the tables reserved every plain pastry while jinxed ones are left, or the witch carries the
-  last ones. The guest leaves without buying, with a greyed pastry "x0" and a cross. No penalty.
+- **Nothing left.** Only when the witch carries the last plain ones at that moment. The guest leaves without buying, with a greyed pastry "x0" and a cross. No penalty.
 - **Pace.** Counter guests come `arrival_interval_seconds_low` / `_high` apart (the numbers were there, unused since the
   chairs fill at once), the first at opening; each takes `counter_serving_seconds` (6). With 12 at the counter that is
   72 s, inside the 120 s shift.
@@ -58,7 +58,8 @@ random counter orders (they would buy the pastries the tables may still want).
 
 ## Consequences
 
-- (2027-01-02) A small bake brings a small shift, whatever the popularity. A drink-only guest may leave a pastry unsold.
+- (2027-01-02) A small bake brings a small shift, whatever the popularity. A drink-only guest may leave a pastry unsold,
+  and so may a table that gets a jinxed pastry instead of the plain one reserved for it.
 - At most as many guests as chairs give popularity and table money in a shift, so popularity grows more slowly in a full
   shop and each guest at the counter pays a third less than at a table. No price or number was retuned here.
 - With drinks and many guests a shift earns more than before, because the counter sells while the witch brews.

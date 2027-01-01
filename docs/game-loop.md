@@ -57,7 +57,8 @@ fights in [features/combat/README.md](../features/combat/README.md).
 - There is one live `CafeSession` a day (ADR `live-cafe-session-replaces-the-pre-resolved-shop-opening`).
 - `Popularity.guests_with_stock()` guests come, from day one: the smaller of what popularity brings (`guests_for()`) and the
   pastries on sale. Guests who only want a drink count too, so drinks alone bring nobody.
-- A jinxed pastry is only served at a table, so at most one jinxed pastry per chair counts.
+- A jinxed pastry is only served at a table, so at most one jinxed pastry per chair counts. The counter never gets more
+  guests than the plain pastries the tables left over.
 - One guest per chair sits, all when the shop opens; a chair that becomes free is not taken again.
 - The chairs fill first; all other guests buy at the counter ("The counter" below).
 - A seated guest asks for a pastry only, a drink only, or both.

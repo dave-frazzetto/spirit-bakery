@@ -94,7 +94,8 @@ session and cafe pastries, (3) espresso mini game, espresso only, (4) milk drink
   arrival pace. Their pastries are reserved at session start. Without the cafe a session is only the order spirits.
 - FR-14 From day one guests come (no upgrade): `round(lerp(customers_per_session_base, customers_per_session_max,
   popularity / 100))` of them, but never more than the pastries on sale: drink-only guests count too, and of the
-  jinxed pastries at most one per chair. Without a pastry the shop does not open. The chairs fill first. Those with a chair all come at opening; those at the counter one every
+  jinxed pastries at most one per chair; the counter never gets more guests than the plain ones the tables
+  left over. Without a pastry the shop does not open. The chairs fill first. Those with a chair all come at opening; those at the counter one every
   `lerp(arrival_interval_seconds_low, _high, popularity / 100)` seconds. The linear scaling may later become a curve without gameplay code changes.
 - FR-15 One guest per chair of every placed `CafeTable` (seat markers in the table scene; 6 seats today). A chair
   that becomes free is not taken again. All other guests buy at the counter, where the witch's familiar stands during

@@ -96,7 +96,8 @@ static func guests_for(popularity_value: int, settings: BakerySettings = null) -
 
 ## Guests a session really brings: the smaller of [method guests_for] and the pastries on sale, drink-only guests
 ## counted like the others. Jinxed pastries are only served at the tables, so at most one per chair counts
-## ([param seats]). Nobody comes to a room without chairs.
+## ([param seats]). Nobody comes to a room without chairs. An upper bound: [CafeSession] lowers the counter's share when the
+## tables ask for plain pastries while jinxed ones are left.
 static func guests_with_stock(popularity_value: int, plain: int, jinxed: int, seats: int,
 		settings: BakerySettings = null) -> int:
 	if seats <= 0:

@@ -26,10 +26,10 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 ### Guests
 
 - It handles the seated guests, the counter's line, and bubbles with patience clocks.
-- The number of guests (`guests_total`) is fixed at opening: the smaller of what popularity brings and the pastries on sale
+- The number of guests (`guests_total`) is fixed at opening, once the tables have ordered: the smaller of what popularity brings and the pastries on sale
   (`Popularity.guests_with_stock`). Guests who only want a drink count too.
-- A jinxed pastry can only be served at a table, so at most one per chair counts. With plain and jinxed ones mixed a
-  counter guest may still find every plain one reserved by the tables, and leaves without buying.
+- A jinxed pastry can only be served at a table, so at most one per chair counts. The counter never gets
+  more guests than the plain pastries the tables left over.
 - The HUD's guest count shows this number.
 - The chairs fill first. One guest per chair sits, all at opening, and a freed chair stays free (`table_guests_total`).
 - The others buy at the counter (`counter_guests_total`).
@@ -41,7 +41,8 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 
 - ADR `guests-without-a-chair-buy-at-the-counter-from-the-familiar`.
 - The guests join a line (`counter_line`, `COUNTER_QUEUED`) as fast as `Popularity.arrival_interval_for` says.
-- The front one is served after `counter_serving_seconds`: `COUNTER_SOLD`, or `COUNTER_UNSOLD` with nothing left.
+- The front one is served after `counter_serving_seconds`: `COUNTER_SOLD`, or `COUNTER_UNSOLD` when the witch
+  carries the last ones.
 - `counter_sellable` leaves out jinxed pastries and those a seated guest asked for.
 - `counter_choice` takes the kind with the most left; between equals the cheaper one, then book order.
 - A sale pays the walk-in price and moves no popularity.
