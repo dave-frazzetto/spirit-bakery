@@ -2,22 +2,6 @@
 
 [ext_resource type="Script" path="res://core/ui/touch/card_inspector.gd" id="1"]
 
-[sub_resource type="StyleBoxFlat" id="KeywordPanel"]
-content_margin_left = 28.0
-content_margin_top = 24.0
-content_margin_right = 28.0
-content_margin_bottom = 24.0
-bg_color = Color(0.08, 0.06, 0.11, 0.96)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.55, 0.45, 0.7, 0.9)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-
 [node name="CardInspector" type="CanvasLayer"]
 layer = 120
 script = ExtResource("1")
@@ -57,7 +41,6 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-theme_override_styles/panel = SubResource("KeywordPanel")
 
 [node name="Keywords" type="VBoxContainer" parent="Center/Row/KeywordPanel"]
 unique_name_in_owner = true

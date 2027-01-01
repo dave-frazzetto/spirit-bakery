@@ -15,7 +15,8 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. Amended by `one-pause-button-at-one-place-top-right`: there is no top bar any more, the counters stand bottom right and the
+meters bottom left; the icons are drawings of the UI set and the "(I)" is only in the tooltip.
 
 ## Context
 

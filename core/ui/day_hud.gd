@@ -1,7 +1,7 @@
 class_name DayHud
 extends PanelContainer
-## Top-right day HUD for the kitchen and the shop front (PRD bakery-day-loop FR-9): "Day N", the Obols counter
-## (a placeholder coin), the Go to sleep moon and, under them, the shop's popularity and a bar
+## Top-left day HUD for the kitchen and the shop front (PRD bakery-day-loop FR-9): "Day N", the Obols counter
+## (a coin), the Go to sleep moon and, under them, the shop's popularity and a bar
 ## (PRD cafe-and-popularity FR-6); a "+N" / "-N" floats under it when popularity moves. Reads GameState and follows
 ## EventBus.obols_changed and popularity_changed; no logic. Hosts may fly coins to [method coin_global_center].
 ## Its [SleepIdleRing] child lights the moon's ring when the day is spent and the player idles (ADR
@@ -29,7 +29,7 @@ extends PanelContainer
 
 @onready var _day_label: Label = %DayLabel
 @onready var _obols_label: Label = %ObolsLabel
-@onready var _coin: CoinIcon = %Coin
+@onready var _coin: TextureRect = %Coin
 @onready var _sleep_button: SleepButton = %SleepButton
 @onready var _popularity_box: Control = %PopularityBox
 @onready var _popularity_label: Label = %PopularityLabel

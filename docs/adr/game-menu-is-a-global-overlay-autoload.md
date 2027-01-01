@@ -15,7 +15,8 @@ deciders: [owner]
 
 ## Status
 
-Accepted
+Accepted. Amended by `one-pause-button-at-one-place-top-right`: the corner button no longer has a position per scene, there is no
+`corner_position_by_scene`, and `is_over_corner_button()` is now `is_over_pause_button()`.
 
 ## Context
 

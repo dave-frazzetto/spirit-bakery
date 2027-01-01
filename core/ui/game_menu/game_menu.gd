@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## GameMenu autoload (ADR game-menu-is-a-global-overlay-autoload): the in-game menu, reachable from every gameplay
-## scene with Esc or the corner button. It pauses the tree while open and offers Resume, Main menu and Debug, plus
+## scene with Esc or the pause button ([PauseButton], the same place in every scene). It pauses the tree while open and offers Resume, Main menu and Debug, plus
 ## the actions the current scene adds ([method add_scene_action], dropped when another scene becomes current).
 ## Scenes that use Esc themselves (closing a panel) consume it first; the menu only gets the Esc nobody used.
 ## Contract: [signal EventBus.game_menu_opened] / [signal EventBus.game_menu_closed] (resumed = Resume or Esc, not a
@@ -10,22 +10,10 @@ extends CanvasLayer
 
 ## Scene id of the debug menu, shown as an overlay over the paused scene.
 @export var debug_scene_id: StringName = &"debug_menu"
-## Scenes with no menu (they are menus themselves): no corner button, Esc is theirs.
+## Scenes with no menu (they are menus themselves): no pause button, Esc is theirs.
 @export var hidden_in_scenes: Array[StringName] = [&"studio_logo", &"boot_notice", &"main_menu", &"debug_menu", &"grimoire"]
-## Top-left position of the corner button, in pixels of the 1920x1080 design view. A position in the right half keeps
-## its distance to the right edge on wider screens.
-@export var corner_position: Vector2 = Vector2(12, 12)
-## Per scene id: where the corner button goes instead, so it stays clear of that scene's own HUD (the dungeon spot is
-## the right slot of its HUD bar, and stays clear of the combat overlay's Speed button, since a fight there keeps the
-## scene id).
-@export var corner_position_by_scene: Dictionary[StringName, Vector2] = {
-	&"shop_front": Vector2(576, 14),
-	&"dungeon": Vector2(1810, 28),
-	&"prologue": Vector2(1810, 28),
-	&"combat": Vector2(276, 14),
-}
 
-@onready var _corner_button: Button = %CornerButton
+@onready var _pause_button: PauseButton = %PauseButton
 @onready var _overlay: Control = %Overlay
 @onready var _actions_box: VBoxContainer = %SceneActions
 @onready var _resume_button: Button = %ResumeButton
@@ -51,7 +39,7 @@ var _settings_overlay: Node = null
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_overlay.hide()
-	_corner_button.pressed.connect(open)
+	_pause_button.pressed.connect(_toggle)
 	_resume_button.pressed.connect(close)
 	_save_button.pressed.connect(_on_save_pressed)
 	_main_menu_button.pressed.connect(func() -> void: _leave_to(&"main_menu"))
@@ -82,9 +70,14 @@ func is_available() -> bool:
 	return not hidden_in_scenes.has(SceneRouter.current_scene_id)
 
 
-## True when [param screen_position] is over the corner button (scenes that read raw touches skip it).
-func is_over_corner_button(screen_position: Vector2) -> bool:
-	return _corner_button.visible and _corner_button.get_global_rect().has_point(screen_position)
+## True when a press at [param screen_position] belongs to the pause button (scenes that read raw touches skip it).
+func is_over_pause_button(screen_position: Vector2) -> bool:
+	return _pause_button.visible and _pause_button.tap_rect().has_point(screen_position - _pause_button.global_position)
+
+
+## The pause button itself (tests, screenshots).
+func pause_button() -> PauseButton:
+	return _pause_button
 
 
 ## Adds an action for the current scene, listed under Resume; [param action] must be a method of the scene's root
@@ -125,11 +118,18 @@ func open() -> void:
 	if is_open() or not is_available():
 		return
 	_overlay.show()
-	_corner_button.hide()
 	_refresh_save_button()
 	get_tree().paused = true
 	EventBus.game_menu_opened.emit()
 	_resume_button.grab_focus()
+
+
+## The pause button opens the menu and closes it again, also from the Settings panel over it.
+func _toggle() -> void:
+	if is_open() or is_settings_open():
+		close()
+	else:
+		open()
 
 
 ## True while the debug menu is shown over the paused scene.
@@ -146,6 +146,7 @@ func open_debug() -> void:
 		return
 	InputMode.hide_tooltip()
 	_overlay.hide()
+	_pause_button.hide()
 	_debug_overlay.connect(&"back_requested", close_debug)
 	add_child(_debug_overlay)
 
@@ -166,6 +167,7 @@ func _free_debug_overlay() -> void:
 		# Not remove_child: Back calls this from inside the overlay's own signal.
 		_debug_overlay.queue_free()
 	_debug_overlay = null
+	_pause_button.visible = is_available()
 
 
 ## True while the Settings panel is shown over the paused scene.
@@ -182,6 +184,8 @@ func open_settings() -> void:
 	_overlay.hide()
 	_settings_overlay.connect(&"back_requested", close_settings)
 	add_child(_settings_overlay)
+	# The pause button stays on top of the dimmed screen.
+	move_child(_pause_button, -1)
 
 
 ## Closes the Settings panel and shows this menu again.
@@ -213,7 +217,7 @@ func _close(resumed: bool) -> void:
 	_disarm()
 	_overlay.hide()
 	get_tree().paused = false
-	_corner_button.visible = is_available()
+	_pause_button.visible = is_available()
 	EventBus.game_menu_closed.emit(resumed)
 
 
@@ -242,7 +246,7 @@ func _on_scene_action_pressed(label: String) -> void:
 	if _confirm_labels.has(label) and _armed_action != label:
 		_disarm()
 		_armed_action = label
-		_relabel(label, _confirm_labels[label])
+		_relabel(label, _confirm_labels[label], &"ButtonWarning")
 		return
 	var action: Callable = _scene_actions[label]
 	_close(false)
@@ -254,13 +258,14 @@ func _disarm() -> void:
 		return
 	var label: String = _armed_action
 	_armed_action = ""
-	_relabel(label, label)
+	_relabel(label, label, _resume_button.theme_type_variation)
 
 
-func _relabel(label: String, text: String) -> void:
+func _relabel(label: String, text: String, kind: StringName) -> void:
 	for child: Node in _actions_box.get_children():
 		if child.get_meta(&"action_label", "") == label:
 			(child as Button).text = text
+			(child as Button).theme_type_variation = kind
 
 
 func _on_scene_changed(_scene_id: StringName) -> void:
@@ -277,20 +282,7 @@ func _on_scene_changed(_scene_id: StringName) -> void:
 			_scene_actions.erase(label)
 			_confirm_labels.erase(label)
 	_rebuild_scene_actions()
-	_corner_button.visible = is_available()
-	_place_corner_button(corner_position_by_scene.get(SceneRouter.current_scene_id, corner_position))
-
-
-func _place_corner_button(design_position: Vector2) -> void:
-	var button_size: Vector2 = _corner_button.size
-	var design_width: float = ProjectSettings.get_setting("display/window/size/viewport_width")
-	var side: float = 1.0 if design_position.x > design_width * 0.5 else 0.0
-	_corner_button.anchor_left = side
-	_corner_button.anchor_right = side
-	_corner_button.offset_left = design_position.x - side * design_width
-	_corner_button.offset_right = _corner_button.offset_left + button_size.x
-	_corner_button.offset_top = design_position.y
-	_corner_button.offset_bottom = design_position.y + button_size.y
+	_pause_button.visible = is_available()
 
 
 func _rebuild_scene_actions() -> void:

@@ -237,9 +237,15 @@ Shared 2.5D room pieces.
 
 ## `core/ui/`
 
+### The pixel-art UI set
+
+- Frames, buttons, slots, bars and small icons are baked into the project theme: plain controls wear them, other looks are theme type
+  variations (`PanelSmall`, `ButtonWarning`, `BarHealth`...). How to use and change it: [ui/UI_SET.md](ui/UI_SET.md).
+- A fight takes the colours of its familiar from `FamiliarColours` (`data/ui/familiar_colours/<id>.tres`).
+
 ### `game_menu/`
 
-- The `GameMenu` autoload is the in-game menu: Esc or a corner button opens it, and it pauses the tree.
+- The `GameMenu` autoload is the in-game menu: Esc or the pause button opens it, and it pauses the tree.
 - It offers Resume and the live scene's own actions.
 - Save game is hidden where the live scene cannot be saved.
 - Main menu saves first.
@@ -247,8 +253,9 @@ Shared 2.5D room pieces.
 - Settings opens the `SettingsPanel` overlay with the Graphics switch "Disable camera movements".
 - `open_settings` and `close_settings` drive that overlay, which in game is reached from the game menu only.
 - `add_scene_action(label, action, confirm_label)` adds an action; a confirm label makes it a two-press action.
-- In the dungeon the corner button sits in the HUD bar's right slot.
-- ADR `game-menu-is-a-global-overlay-autoload`.
+- `pause_button/` is its `PauseButton`: always 80x72 at the same place top right, in every scene. Nothing may stand under it:
+  neighbours end at `PauseButton.NEIGHBOUR_RIGHT`. Pressing it again closes the menu.
+- ADRs `game-menu-is-a-global-overlay-autoload`, `one-pause-button-at-one-place-top-right`.
 
 ### `ArtView` and `CardView`
 
@@ -287,7 +294,7 @@ Shared 2.5D room pieces.
 - `SleepButton` is the Go to sleep moon.
 - Its ring is lit by Obi's first sleep line, and later by `SleepIdleRing` when the day is spent and the player idles.
 - Hosts call `set_sleep_hint_blocked` while a panel covers the room.
-- `CoinIcon` is the coin drawing.
+- `CoinIcon` is the older code-drawn coin (coin shower, star chart, end of the shift); the HUD uses the set's `coin` icon.
 - `GuidedTour` is the dimmed spotlight tour with Obi's lines: `play(tour, area_rect, seen_flag)`.
 - It runs the recipe tour, the shop front's tours and the Go to sleep tour.
 

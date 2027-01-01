@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/ui/pause_button/pause_button.gd" id="1"]
+[ext_resource type="Texture2D" path="res://data/ui/ui_set/icons/pause.tres" id="2"]
+
+[node name="PauseButton" type="Button"]
+custom_minimum_size = Vector2(80, 72)
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -116.0
+offset_top = 24.0
+offset_right = -36.0
+offset_bottom = 96.0
+grow_horizontal = 0
+tooltip_text = "Menu (Esc)"
+focus_mode = 0
+icon = ExtResource("2")
+icon_alignment = 1
+script = ExtResource("1")

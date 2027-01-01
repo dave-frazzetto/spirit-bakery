@@ -9,8 +9,8 @@ signal closed
 const CARD_SCENE: PackedScene = preload("res://core/ui/card_view.tscn")
 
 ## Colour of the keyword names / the explanations.
-@export var keyword_color: Color = Color(1.0, 0.82, 0.4)
-@export var description_color: Color = Color(0.92, 0.9, 0.97)
+@export var keyword_color: Color = Color(1.0, 0.8235294, 0.24705882)
+@export var description_color: Color = Color(0.9607843, 0.8509804, 0.65882355)
 ## Width of the keyword column (pixels, 1920x1080 space).
 @export_range(200, 1200) var keyword_column_width: float = 720.0
 

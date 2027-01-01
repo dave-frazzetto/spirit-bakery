@@ -67,7 +67,7 @@ func test_new_game_starts_the_prologue_with_its_own_deck_and_health() -> void:
 	assert_eq(run.deck, settings.deck.cards, "the prologue deck")
 	assert_eq(run.max_health, GameState.max_health, "normal max health")
 	assert_eq(run.health, mini(settings.start_health, GameState.max_health), "starts hurt")
-	assert_false(prologue.get_hud().get_node("TopBar").visible, "no deck / abandon / map bar in the prologue")
+	assert_false(prologue.get_hud().shows_run(), "no deck / abandon / map bar in the prologue")
 	assert_false(prologue.toggle_overview(), "no map")
 	assert_false(prologue.toggle_inventory(), "no inventory")
 	assert_false(prologue.abandon(), "no abandon")
