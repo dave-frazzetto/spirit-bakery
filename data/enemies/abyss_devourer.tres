@@ -7,7 +7,6 @@
 [ext_resource type="Resource" uid="uid://bqagfgbaair4c" path="res://data/enemy_actions/devourer_harden.tres" id="5"]
 [ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="5_q50cr"]
 [ext_resource type="Resource" uid="uid://bh7643iubmxvt" path="res://data/enemy_actions/devourer_strike.tres" id="6"]
-[ext_resource type="Resource" uid="uid://dvtwpo2rhyan1" path="res://data/enemy_actions/devourer_wither.tres" id="7"]
 [ext_resource type="Resource" uid="uid://bq6vykwv4anaq" path="res://data/enemy_actions/devourer_shelter.tres" id="8"]
 [ext_resource type="Resource" uid="uid://b1g443b8cmxfo" path="res://data/enemies/abyss_devourer_eye.tres" id="9"]
 
@@ -21,7 +20,7 @@ traits_text = "Boss. At half health it is stunned, then swallows the familiar an
 immune_to = Array[StringName]([&"sleep"])
 phase_two_at = 0.5
 phase_two_name = "Hungers!"
-phase_two_actions = Array[ExtResource("2")]([ExtResource("6"), ExtResource("7"), ExtResource("5"), ExtResource("8")])
+phase_two_actions = Array[ExtResource("2")]([ExtResource("6"), ExtResource("5"), ExtResource("8")])
 phase_two_immune_to = Array[StringName]([&"sleep"])
 phase_two_cleanses = false
 phase_two_clears_bonuses = true
