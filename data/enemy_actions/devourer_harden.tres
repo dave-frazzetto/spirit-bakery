@@ -2,15 +2,19 @@
 
 [ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="2"]
-[ext_resource type="Script" uid="uid://t8oqbwegffdl" path="res://features/combat/effects/block_effect.gd" id="3"]
+[ext_resource type="Script" uid="uid://b4hvu6grv0is4" path="res://features/combat/effects/damage_effect.gd" id="2_0tkb5"]
+[ext_resource type="Script" uid="uid://buk0uynnhadlw" path="res://features/combat/effects/gain_attack_bonus_effect.gd" id="3_qstc3"]
 
-[sub_resource type="Resource" id="E0"]
-script = ExtResource("3")
-amount = 9
-target = 1
+[sub_resource type="Resource" id="Resource_ish3v"]
+script = ExtResource("2_0tkb5")
+amount = 17
+metadata/_custom_type_script = "uid://b4hvu6grv0is4"
+
+[sub_resource type="Resource" id="Resource_4kssl"]
+script = ExtResource("3_qstc3")
+metadata/_custom_type_script = "uid://buk0uynnhadlw"
 
 [resource]
 script = ExtResource("1")
-display_name = "Harden"
-intent = 1
-effects = Array[ExtResource("2")]([SubResource("E0")])
+display_name = "Focus"
+effects = Array[ExtResource("2")]([SubResource("Resource_ish3v"), SubResource("Resource_4kssl")])
