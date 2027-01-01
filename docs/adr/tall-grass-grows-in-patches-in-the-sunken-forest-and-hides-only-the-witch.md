@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: Tall grass grows in patches in the sunken forest and hides only the witch
-description: In the sunken forest only, thick patches of grass about 70% of the witch's height cover her up to her hat; they are placed by a node-free seeded rule well clear of everything that must stay in sight, more so on the camera's side, have no collision, do not hide her from enemies and leave in fights. In about half of the rooms one unseen ingredient lies in the grass, rolled from the run's seed and picked up by walking onto it.
+description: In the sunken forest only, patches of grass about 70% of the witch's height cover her up to her hat; they are placed by a node-free seeded rule well clear of everything that must stay in sight, more so on the camera's side, have no collision, do not hide her from enemies and leave in fights. In about half of the rooms one unseen ingredient lies in the grass, rolled from the run's seed and picked up by walking onto it.
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -31,9 +31,11 @@ drawing was dropped without a word.
 - **A layer of its own** on the cluster system: `TallGrassSet` on the biome (empty = none), `TallGrassPlan` (node-free) and
   `ClusterField`, which draws it with the clusters' shader. Low clusters keep their 12 px limit and their places; a
   drawing over a limit is now left out with a warning.
-- **Room between the plants:** about 4 in a square metre, so each one reads as a plant. The first version had 12 and
-  looked like spines (owner's choice).
-- **Patches, not sprinkling:** a few ovals in loose rows with thicker low grass round them, by the size of the floor.
+- **Room between the plants:** about 1.9 in a square metre, so each one reads as a plant (owner's choice, amended 2027-01-01,
+  Trello #185: half of the 4 before, and half the low tufts round a patch). The first version had 12 and looked like spines.
+- **Still until touched** (added 2027-01-01, owner). No grass sways by itself, tall or low, in any biome: it sways and bends only
+  within `push_radius` of the witch. `ClusterField` does nothing while she stands still.
+- **Patches, not sprinkling:** a few ovals in loose rows with low grass round them, by the size of the floor.
 - **It hides only the witch** and one hidden ingredient (below). Patches keep clear of enemies' posts, gathering spots, doors, the
   well, features, finds and props, and farther on the camera's side, where the blades would stand in front. A place
   where too much of a patch would be cut away is not used.
@@ -48,7 +50,7 @@ drawing was dropped without a word.
 
 ## Consequences
 
-- A room of the forest has 6 to 8 patches (the edge 2, the prologue none) and up to about 230 blades in 4 draw calls. Patches overlap
+- A room of the forest has 6 to 8 patches (the edge 2, the prologue none) and up to about 120 blades in 4 draw calls. Patches overlap
   themselves on the screen, so a phone paints those pixels several times; the blades nearest the camera are drawn first to save some of it.
 - Obi and a roaming enemy can pass through a patch and are covered for that moment (the owner is fine with it).
 - The places come from the floor's shape, not from the run: what is hidden in a patch must be rolled from the run's seed.

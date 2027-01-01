@@ -38,8 +38,9 @@ Amended 2026-12-30 (the blink is built):
 - **The open eye stays in the drawing;** `SceneryArt.eyes` holds its places, found pixel for pixel by a script. `ParasiteEyes` lays
   the halfway and the closed eye over it: one mesh of quads per mesh of scenery, a child of it, so it stands, fades and leaves with
   it. The shader blinks by the clock, so nothing runs per frame and an open eye costs no pixels.
-- **How many:** infection and eyes rise together from room to room, about 2% of the decorations in room 1 to about 10% in room 7,
-  on towards the boss (`data/dungeon/infection.tres`).
+- **How many:** infection and eyes rise together from room to room, on towards the boss (`data/dungeon/infection.tres`). The
+  sunken forest and the caves show half of it (`DungeonBiome.infection_multiplier`, amended 2027-01-01, owner, Trello #189):
+  eyes on about 1% of the decorations in room 1, 4% in room 5, 10% in room 7.
 - **Never on what the witch can use, nor on a gate** (owner): see the amended
   [three biomes](the-dungeon-has-three-natural-biomes-by-depth-and-nothing-in-its-structure-looks-built.md).
 - **The red round the eye differs from piece to piece** (owner): the first drawings wore the same ring with little horns.

@@ -1,8 +1,8 @@
 class_name InfectionSettings
 extends Resource
 ## How far the parasite has got at each depth (`data/dungeon/infection.tres`): the shares of a room's drawings shown
-## infected. They rise evenly from the first map level to the last, whatever the biome, and in the boss room on from
-## there to the shares right beside the boss. Heavily infected drawings carry the parasite's eye wherever one fits.
+## infected. They rise evenly from the first map level to the last, and in the boss room on from there to the shares
+## right beside the boss; a biome may show only a part of them ([member DungeonBiome.infection_multiplier]). Heavily infected drawings carry the parasite's eye wherever one fits.
 
 ## The map levels the shares start and end at; a room before or after them takes the nearest one's.
 @export_range(1, 99) var first_level: int = 1

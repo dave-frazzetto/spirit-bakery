@@ -58,6 +58,15 @@ func wall_brightness() -> float:
 func infection_at(at: Vector2) -> int:
 	if infection == null:
 		return InfectionPick.CLEAN
+	var here: float = biome.infection_multiplier if biome != null else 1.0
+	return InfectionPick.pick(at, seed_value, infection.shares(level, boss_distance(at)) * here)
+
+
+## The infection of the floor's square at [param at]: by depth alone, whatever the biome's
+## [member DungeonBiome.infection_multiplier]. [method floor_share] says whether the square shows it.
+func floor_infection_at(at: Vector2) -> int:
+	if infection == null:
+		return InfectionPick.CLEAN
 	return InfectionPick.pick(at, seed_value, infection.shares(level, boss_distance(at)))
 
 

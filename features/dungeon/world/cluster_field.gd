@@ -3,7 +3,8 @@ extends Node3D
 ## The low clusters of grass, mushrooms and pebbles on a room's floor ([ClusterSet], placed by the node-free
 ## [ClusterPlan]), and in a biome that has a [TallGrassSet] the patches of tall grass ([TallGrassPlan]) that cover the witch
 ## up to her hat. Only to look at: no collision, and enemies see over it. One MultiMesh per drawing, whose tips sway and bend
-## away from the witch, and one for the ground shadows of each kind; all of it leaves in a fight ([constant FightFader.DECOR_GROUP]).
+## away from the witch where she touches them and stand still elsewhere, and one for the ground shadows of each kind; all of
+## it leaves in a fight ([constant FightFader.DECOR_GROUP]).
 
 ## The tallest low drawing shown, in pixels: below knee height.
 const MAX_HEIGHT := 12
@@ -34,6 +35,8 @@ static var _sheets: Dictionary[SceneryArt, Texture2D] = {}
 var _witch: Node3D
 var _witch_was := Vector3.ZERO
 var _motion: float = 0.0
+## The drawings' own materials. A [FightFader] shows a copy for a while, then these again.
+var _swaying: Array[ShaderMaterial] = []
 var _placements: Array[ClusterPlan.Placement] = []
 var _patches: Array[TallGrassPlan.Patch] = []
 
@@ -66,6 +69,7 @@ func build(context: SceneryContext) -> void:
 	_witch = context.witch
 	if _witch != null and get_child_count() > 0:
 		_witch_was = _witch.global_position
+		_tell_drawings()
 		set_process(true)
 
 
@@ -134,6 +138,7 @@ func _add_drawings(placements: Array[ClusterPlan.Placement], art_of: Callable, p
 		material.set_shader_parameter(&"brightness", context.wall_brightness())
 		for uniform: StringName in movement:
 			material.set_shader_parameter(uniform, movement[uniform])
+		_swaying.append(material)
 		_add(String(art.id).to_pascal_case(), multi, material)
 
 
@@ -141,6 +146,7 @@ func clear() -> void:
 	set_process(false)
 	_witch = null
 	_motion = 0.0
+	_swaying.clear()
 	_placements.clear()
 	_patches = []
 	for child: Node in get_children():
@@ -189,15 +195,29 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_witch) or delta <= 0.0:
 		return
 	var at: Vector3 = _witch.global_position
+	# She stands and the rustle is over: the drawings already know where she is.
+	if _motion == 0.0 and at.is_equal_approx(_witch_was):
+		return
 	var walking: float = clampf(at.distance_to(_witch_was) / delta / RUSTLE_SPEED, 0.0, 1.0)
 	_witch_was = at
 	# The rustle dies away after she stops.
 	_motion = maxf(walking, _motion - delta * 1.5)
+	_tell_drawings()
+
+
+## Where the witch is and how hard she shakes what she touches, for every drawing's shader.
+func _tell_drawings() -> void:
+	for material: ShaderMaterial in _swaying:
+		_tell(material)
 	for child: Node in get_children():
-		var material := (child as MultiMeshInstance3D).material_override as ShaderMaterial
-		if material != null:
-			material.set_shader_parameter(&"witch_at", at)
-			material.set_shader_parameter(&"witch_motion", _motion)
+		var shown := (child as MultiMeshInstance3D).material_override as ShaderMaterial
+		if shown != null and not _swaying.has(shown):
+			_tell(shown)
+
+
+func _tell(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"witch_at", _witch_was)
+	material.set_shader_parameter(&"witch_motion", _motion)
 
 
 func _add(node_name: String, multi: MultiMesh, material: Material) -> void:
