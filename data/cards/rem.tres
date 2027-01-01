@@ -27,6 +27,5 @@ description = "Eyes darting faster with every step of the dream."
 kind = 3
 school = 1
 rarity = 1
-cost = 1
 dynamic_cost = true
 effects = Array[ExtResource("1_4u4vn")]([SubResource("Resource_j2kyu"), SubResource("Resource_e4gfl"), SubResource("Resource_35did")])

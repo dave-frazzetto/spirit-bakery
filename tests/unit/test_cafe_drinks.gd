@@ -110,9 +110,9 @@ func test_drink_rolls_follow_the_unlocked_drinks_whatever_the_popularity() -> vo
 	# Lowest popularity: every unlocked drink is possible, the dear one included.
 	var ids: Dictionary[StringName, bool] = {}
 	for s: int in 6:
-		var low: CafeSession = _session({}, [_espresso, _dear], _settings.popularity_min, 6, s)
+		var low: CafeSession = _session({&"bun": 20}, [_espresso, _dear], _settings.popularity_min, 6, s)
 		for bubble: CafeSession.Bubble in _rolled_bubbles(low, 6):
-			assert_eq(bubble.kind, DRINK, "no pastry in stock: drink only")
+			assert_eq(bubble.kind, DRINK, "the mix is drink only")
 			ids[bubble.id] = true
 	assert_true(ids.has(&"dear"), "the dear drink is possible at the lowest popularity")
 	assert_true(ids.has(&"espresso"))
@@ -122,11 +122,18 @@ func test_drink_rolls_follow_the_unlocked_drinks_whatever_the_popularity() -> vo
 	assert_false(bubbles.is_empty())
 	for bubble: CafeSession.Bubble in bubbles:
 		assert_eq(bubble.kind, PASTRY)
-	# Neither a pastry nor an unlocked drink: nobody could be served, the session ends on its own.
-	var nothing: CafeSession = _session({}, [], 0)
-	var events: Array[CafeSession.Event] = nothing.advance(0.0)
-	assert_null(_first(events, E.GUEST_SAT))
-	assert_true(nothing.is_ended())
+
+
+func test_drink_only_guests_count_in_the_guests_the_pastries_bring() -> void:
+	var session: CafeSession = _session({&"bun": 2}, [_espresso], 0, 6)
+	assert_eq(session.guests_total(), 2, "two buns, two guests, whatever they ask for")
+	# No pastry: nobody comes, drinks or not, and the session ends on its own.
+	for drinks: Array in [[], [_espresso]]:
+		var nothing: CafeSession = _session({}, drinks, 0, 6)
+		assert_eq(nothing.guests_total(), 0)
+		var events: Array[CafeSession.Event] = nothing.advance(0.0)
+		assert_null(_first(events, E.GUEST_ARRIVED))
+		assert_true(nothing.is_ended())
 
 
 func test_the_unlocked_menu_gates_drinks_by_owned_upgrade() -> void:
@@ -135,7 +142,7 @@ func test_the_unlocked_menu_gates_drinks_by_owned_upgrade() -> void:
 	var menu := DrinkMenu.new()
 	menu.drinks = [_espresso, _cappuccino] as Array[DrinkData]
 	var owned: Array[StringName] = [&"machine"]
-	var session: CafeSession = _session({}, menu.unlocked(owned), _settings.popularity_max, 6)
+	var session: CafeSession = _session({&"bun": 20}, menu.unlocked(owned), _settings.popularity_max, 6)
 	for bubble: CafeSession.Bubble in _rolled_bubbles(session, 4):
 		assert_eq(bubble.id, &"espresso", "the cappuccino needs the steamer")
 
@@ -160,7 +167,7 @@ func test_both_rolls_a_pastry_and_a_drink_with_their_own_clocks() -> void:
 
 
 func test_a_correct_drink_pays_its_price_without_the_table_bonus() -> void:
-	var session: CafeSession = _seated({}, [_espresso])
+	var session: CafeSession = _seated({&"bun": 5}, [_espresso])
 	var start: int = session.popularity()
 	session.hold_item(DRINK, &"espresso")
 	var events: Array[CafeSession.Event] = session.deliver(0)
@@ -183,7 +190,7 @@ func test_a_correct_drink_pays_its_price_without_the_table_bonus() -> void:
 
 
 func test_a_drink_with_the_same_shots_and_milk_is_right() -> void:
-	var session: CafeSession = _seated({}, [_espresso, _espresso_twin])
+	var session: CafeSession = _seated({&"bun": 5}, [_espresso, _espresso_twin])
 	var wanted: StringName = session.guest_at(0).bubbles[0].id
 	var other: StringName = &"house_espresso" if wanted == &"espresso" else &"espresso"
 	assert_true(session.drink_matches(wanted, other))
@@ -246,7 +253,7 @@ func test_the_guest_leaves_once_every_bubble_is_resolved() -> void:
 
 func test_open_drink_bubbles_are_listed_oldest_first() -> void:
 	_settings.drink_patience_seconds = 1000.0
-	var session: CafeSession = _session({}, [_espresso], 0, 3)
+	var session: CafeSession = _session({&"bun": 20}, [_espresso], 0, 3)
 	session.advance(0.0)
 	session.advance(1.0)
 	session.advance(1.0)
@@ -263,7 +270,7 @@ func test_open_drink_bubbles_are_listed_oldest_first() -> void:
 
 func test_best_seat_prefers_the_matching_drink_bubble() -> void:
 	_settings.drink_patience_seconds = 1000.0
-	var session: CafeSession = _session({}, [_espresso, _double], 0, 6, 2)
+	var session: CafeSession = _session({&"bun": 20}, [_espresso, _double], 0, 6, 2)
 	for i: int in 8:
 		session.advance(1.0)
 	var seats: Array[int] = []

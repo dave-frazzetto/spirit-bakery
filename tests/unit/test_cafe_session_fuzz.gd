@@ -237,6 +237,10 @@ func _play_one(seed_value: int) -> void:
 		session.guest_names = ["A", "B", "C"] as Array[String]
 	if _rng.randf() < 0.7:
 		session.guest_colors = [Color.RED, Color.BLUE] as Array[Color]
+	if session.guests_total() > book.count_sellable(stock) + mini(book.count_sellable(jinxed), maxi(seats, 0)):
+		_problem(seed_value, 0, "more guests than pastries to sell them")
+	if session.counter_guests_total() > 0 and session.table_guests_total() < seats:
+		_problem(seed_value, 0, "a guest at the counter while a chair is free")
 	# Normal and jinxed together: the conservation check adds both trays.
 	var start_stock: Dictionary[StringName, int] = session.stock()
 	var start_jinxed: Dictionary[StringName, int] = session.jinxed_stock()
@@ -245,6 +249,7 @@ func _play_one(seed_value: int) -> void:
 	var t := Tally.new()
 	for step: int in STEPS:
 		var events: Array[CafeSession.Event] = []
+		var held_before: Array[CafeSession.Item] = session.held_items()
 		match _rng.randi_range(0, 9):
 			0, 1, 2:
 				events = session.advance(_random_delta())
@@ -290,6 +295,10 @@ func _play_one(seed_value: int) -> void:
 					var id: int = seated[_rng.randi_range(0, seated.size() - 1)].id if not seated.is_empty() \
 							else _rng.randi_range(-1, 20)
 					events = session.sit_down(id)
+		if events.any(func(e: CafeSession.Event) -> bool: return e.kind == E.COUNTER_UNSOLD) \
+				and not held_before.any(func(i: CafeSession.Item) -> bool:
+					return i.kind == CafeSession.ItemKind.PASTRY and not i.jinxed):
+			_problem(seed_value, step, "a counter guest found nothing though she carried no plain pastry")
 		_absorb(t, events, session, seed_value, step)
 		_check(session, t, start_stock, seed_value, step)
 		if session.is_ended() and _rng.randf() < 0.05:
@@ -322,8 +331,8 @@ func test_random_sessions_keep_their_invariants() -> void:
 	for seed_value: int in SEEDS:
 		_play_one(seed_value + 1)
 	for kind: CafeSession.EventKind in [E.GUEST_SAT, E.BUBBLE_SERVED, E.BUBBLE_FAILED, E.BUBBLE_EXPIRED,
-			E.DELIVERY_REFUSED, E.GUEST_EATING, E.GUEST_LEFT, E.GUEST_TURNED_AWAY, E.PUT_BACK,
-			E.COUNTER_QUEUED, E.COUNTER_SOLD, E.COUNTER_UNSOLD]:
+			E.DELIVERY_REFUSED, E.GUEST_EATING, E.GUEST_LEFT, E.PUT_BACK,
+			E.COUNTER_QUEUED, E.COUNTER_SOLD]:
 		assert_gt(_seen.get(kind, 0), 0, "the fuzz reached %s" % E.keys()[kind])
 	gut.p("events seen: %s" % str(_seen))
 	assert_eq(_problems, [] as Array[String], "invariants held over %d random sessions" % SEEDS)

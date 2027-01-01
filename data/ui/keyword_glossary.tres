@@ -101,7 +101,7 @@ description = "While Tempted, its hits on itself or other enemies deal this much
 [sub_resource type="Resource" id="e20"]
 script = ExtResource("2")
 keyword = "Previous + 1"
-description = "Costs 1 more than the previous card in the sequence, so it always links. Costs 1 if first."
+description = "Costs 1 more than the previous card in the sequence, so it always links. Costs 0 if first."
 
 [sub_resource type="Resource" id="e21"]
 script = ExtResource("2")

@@ -15,7 +15,7 @@ deciders: []
 
 ## Status
 
-Accepted
+Accepted. Amended 2027-01-01: only the cards of the starter deck have a hexed version.
 
 ## Context
 
@@ -29,6 +29,9 @@ row with `hexed = yes` and `hexed_of = <base id>` (`CardData.hexed`, `CardData.h
 display name (the importer, the Grimoire and the tests exempt hexed rows from the unique-name rule). `CardHexes`
 (`core/day/`) finds the hexed version of a base card by scanning that folder, swaps a deck copy for it and prices the
 hex. Lists that hide tokens also hide `hexed` cards. The border is a shader on a `HexBorder` child of `CardView` (since ADR `card-faces-are-drawn-by-one-shader-with-foil-by-rarity`, the frame of the card face shader).
+
+Only the cards of the starter deck (`data/decks/starter.tres`) have a hexed version (owner's rule, tested in `test_card_hexes`);
+the other twelve files were deleted. A save that names a deleted one loads the plain card (`CardRefs.plain_if_gone`).
 
 ## Consequences
 

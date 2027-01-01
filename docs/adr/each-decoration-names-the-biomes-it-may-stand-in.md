@@ -32,11 +32,12 @@ the biomes looked alike, and the boss room, level 7 like the end of the sunlit d
   - Caves: bone pile, candle stubs, mushrooms, small shrine, both gravestones, hanging bones, rope and pickaxe, bedroll and
     pack; finds: graveyard, small shrine.
   - Sunlit depths: offering bowl, toppled mossy idol, overgrown snail shell, broken sundial, white flowers; find: giant nest.
-  - Boss room: bone pile, hanging bones, dead birds, and the standing growths `BossGloom` places; no find.
+  - Boss room: bone pile, hanging bones, and the standing growths `BossGloom` places; no find. Its dead birds are
+    gone from the game and their places left empty (2027-01-01, owner, Trello #188).
   - Clusters, tall grass, edge plants and stones belong to a `DungeonBiome` already.
 - **The plan knows its biome.** `RoomPlanner` sets `RoomPlan.biome` from the map node, with the same list the room is drawn by
   (`data/dungeon/biomes/biome_library.tres`). It is worked out again on Continue, never saved.
-- **As full as before.** The dead trees, rocks and dead birds that were only placed by hand or by the boss are props now
+- **As full as before.** The dead trees and rocks that were only placed by hand or by the boss are props now
   too, so the forest and the boss room do not have to repeat a few kinds.
 - **No twins side by side.** Two of the same prop stand at least `CosmeticPropLibrary.repeat_distance` apart; a slot that
   has nothing else to take stays empty.

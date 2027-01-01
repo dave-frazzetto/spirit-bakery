@@ -70,9 +70,9 @@ func after_each() -> void:
 	await super.after_each()
 
 
-func _grant_espresso(espresso: bool = true) -> void:
+func _grant_espresso() -> void:
 	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
-		if upgrade != null and espresso and upgrade.unlocks_espresso_machine:
+		if upgrade != null and upgrade.unlocks_espresso_machine:
 			UpgradeShop.grant(upgrade.id)
 
 
@@ -421,31 +421,3 @@ func test_one_served_guest_walking_out_raises_no_runtime_error() -> void:
 	for i: int in 600:
 		await get_tree().process_frame
 	assert_true(true)
-
-
-## The other path to the freed bubble error: one pastry, so the first guest sits and the next is turned
-## away; its "Nothing for me today" bubble fades and frees itself while the spirit still walks out.
-func test_turned_away_guest_raises_no_runtime_error() -> void:
-	Popularity.set_value(100)
-	_grant_espresso(false)  # drinks never run out: without them the second guest has nothing to order
-	var recipe: RecipeData = null
-	for r: RecipeData in DayCycle.book().recipes:
-		if r != null and r.id != &"":
-			recipe = r
-			break
-	GameState.add_crafted_good(recipe.id, 1)
-	DayCycle.open_shop()
-	var shop: ShopFront = await route(&"shop_front") as ShopFront
-	assert_true(shop.open_shop())
-	var session: CafeSession = shop.get_session()
-	Engine.time_scale = 4.0
-	var waited: int = -1
-	for i: int in 3000:
-		await get_tree().process_frame
-		if waited < 0 and session.summary().guests_turned_away > 0:
-			waited = 0
-		if waited >= 0:
-			waited += 1
-			if waited > 300:
-				break
-	assert_gt(session.summary().guests_turned_away, 0, "a guest was turned away")

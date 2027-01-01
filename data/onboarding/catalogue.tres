@@ -7,7 +7,7 @@
 [sub_resource type="Resource" id="m_sequences"]
 script = ExtResource("2")
 id = &"sequences"
-summary = "A card links into the sequence when its cost is exactly the last card's + 1 (Wildcard, Moon-phase, Fits anywhere and R.E.M. add links; those link cards are the kind Linker, always plain pink); every play replays the whole sequence."
+summary = "A card links into the sequence when its cost is exactly the last card's + 1 (Wildcard, Moon-phase, Fits anywhere and R.E.M. add links; those link cards are the kind Linker, always pink; an X+1 card that opens a sequence costs 0); every play replays the whole sequence."
 owner_paths = Array[String](["res://features/combat/logic/sequence_tracker.gd", "res://core/data_types/card_kind_palette.gd", "res://features/combat/logic/combat_engine.gd", "res://data/combat/combat_settings.tres"])
 
 [sub_resource type="Resource" id="m_moonlight_meter"]
@@ -127,19 +127,19 @@ owner_paths = Array[String](["res://features/pastry_time/", "res://core/data_typ
 [sub_resource type="Resource" id="m_cafe_serving"]
 script = ExtResource("2")
 id = &"cafe_serving"
-summary = "The witch opens the shop at its sign for a two-minute shift (the corner clock); one guest per chair sits, all at once, and a freed chair stays free; seated guests pay 50% more for a pastry and order in bubbles with patience clocks; with two hands she takes pastries from the counter trays and drinks and hands a table everything it asked for (a wrong item is never served); a jinxed pastry (its own tray) makes the guest hate it (leaves unpaid) or love it (pays double)."
+summary = "The witch opens the shop at its sign for a two-minute shift (the corner clock), only with a pastry to sell; never more guests come than there are pastries, those who only want a drink included; one guest per chair sits, all at once, and a freed chair stays free; seated guests pay 50% more for a pastry and order in bubbles with patience clocks; with two hands she takes pastries from the counter trays and drinks and hands a table everything it asked for (a wrong item is never served); a jinxed pastry (its own tray) makes the guest hate it (leaves unpaid) or love it (pays double)."
 owner_paths = Array[String](["res://features/shop_front/logic/cafe_session.gd", "res://features/shop_front/logic/cafe_bridge.gd", "res://features/shop_front/shop_front.gd", "res://features/shop_front/world/counter_trays.gd", "res://features/shop_front/ui/shift_clock.gd", "res://data/bakery/bakery_settings.tres"])
 
 [sub_resource type="Resource" id="m_cafe_counter"]
 script = ExtResource("2")
 id = &"cafe_counter"
-summary = "Guests without a chair buy at the counter: the witch's familiar stands there during the shift and sells each of them one pastry at the normal price by himself, never a jinxed one nor one a seated guest asked for; no drinks and no popularity there."
+summary = "Guests without a chair buy at the counter (the chairs fill first, and jinxed pastries bring guests only to the chairs): the witch's familiar stands there during the shift and sells each of them one pastry at the normal price by himself, never a jinxed one nor one a seated guest asked for; no drinks and no popularity there."
 owner_paths = Array[String](["res://features/shop_front/logic/cafe_session.gd", "res://features/shop_front/shop_front.gd", "res://data/bakery/bakery_settings.tres"])
 
 [sub_resource type="Resource" id="m_popularity"]
 script = ExtResource("2")
 id = &"popularity"
-summary = "Guests served at the tables raise the shop's popularity (the counter never moves it); a bubble whose patience runs out (or a hated jinxed pastry) lowers it; popularity scales how many guests come and how fast the counter's ones follow each other."
+summary = "Guests served at the tables raise the shop's popularity (the counter never moves it); a bubble whose patience runs out (or a hated jinxed pastry) lowers it; popularity scales how many guests come, never more than the pastries on sale, and how fast the counter's ones follow each other."
 owner_paths = Array[String](["res://core/day/popularity.gd", "res://features/shop_front/logic/cafe_session.gd", "res://data/bakery/bakery_settings.tres"])
 
 [sub_resource type="Resource" id="m_espresso"]

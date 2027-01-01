@@ -37,7 +37,6 @@ var _smoke: Array[Sprite3D] = []
 
 @onready var _pile: Node3D = %Pile
 @onready var _label: Label3D = %Count
-@onready var _star: InteractionStar = %Star
 
 
 func _ready() -> void:
@@ -68,11 +67,6 @@ func set_count(value: int) -> void:
 	_count = value
 	if is_node_ready():
 		_rebuild_pile()
-
-
-## Shows the "you can use this" star while the witch could take from it or put back on it.
-func set_usable(on: bool) -> void:
-	_star.usable = on
 
 
 ## Ground distance from [param body] to the tray.

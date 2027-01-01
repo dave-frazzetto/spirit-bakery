@@ -88,11 +88,13 @@ func flags(key: String) -> Dictionary[StringName, bool]:
 	return out
 
 
-## Saved card paths. A card that is gone or not a card fails; an inactive card ([method CardData.is_active]) is dropped
+## Saved card paths. A card that is gone or not a card fails (a hexed card that is gone loads as its plain card,
+## [method CardRefs.plain_if_gone]); an inactive card ([method CardData.is_active]) is dropped
 ## quietly, so the list may come back shorter (ADR cards-have-an-active-switch).
 func deck(key: String) -> Array[CardData]:
 	var out: Array[CardData] = []
-	for path: Variant in array(key):
+	for raw: Variant in array(key):
+		var path: Variant = CardRefs.plain_if_gone(raw) if typeof(raw) == TYPE_STRING else raw
 		if typeof(path) != TYPE_STRING or not ResourceLoader.exists(path):
 			fail("%s: card %s is gone" % [key, path])
 			return []

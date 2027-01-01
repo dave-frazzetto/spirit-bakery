@@ -27,6 +27,7 @@ func _book_of_one_recipe() -> RecipeBook:
 	part.ingredient = flour
 	part.amount = 2
 	var recipe := RecipeData.new()
+	recipe.id = &"bun"
 	recipe.ingredients = [part] as Array[IngredientAmount]
 	var book := RecipeBook.new()
 	book.recipes = [recipe] as Array[RecipeData]
@@ -72,6 +73,12 @@ func test_a_shop_with_nothing_to_sell_does_not_count() -> void:
 	GameState.crafted_goods = {} as Dictionary[StringName, int]
 	GameState.jinxed_goods = {} as Dictionary[StringName, int]
 	assert_true(SleepHint.day_is_spent())
+	var espresso := DrinkData.new()
+	espresso.id = &"espresso"
+	DayCycle.drink_menu_override.drinks = [espresso] as Array[DrinkData]
+	assert_true(SleepHint.day_is_spent(), "drinks alone bring nobody")
+	GameState.jinxed_goods = {&"bun": 1} as Dictionary[StringName, int]
+	assert_false(SleepHint.day_is_spent(), "a jinxed pastry can be served at a table")
 
 
 func test_the_ring_waits_for_the_idle_threshold() -> void:

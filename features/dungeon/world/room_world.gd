@@ -2178,7 +2178,7 @@ func _dress_floor(patches: Array[GroundPatch]) -> void:
 	var context: SceneryContext = _scenery_context
 	_floor_dressing.apply(patches, floor_tiles, _scenery_seed,
 			context.floor_brightness() if context != null else 1.0,
-			context.infection_at if context != null else Callable(), context.floor_share if context != null else Callable())
+			context.floor_infection_at if context != null else Callable(), context.floor_share if context != null else Callable())
 
 
 ## Gates and walls are unlit drawings: the biome and the room dim them ([method SceneryContext.wall_brightness]).

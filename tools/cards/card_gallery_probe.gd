@@ -6,8 +6,8 @@ extends Node
 ##   node tools/web_shots/run.mjs <out> tools/cards/card_gallery_probe.gd <png prefix> 1920x1080
 
 ## Card ids from data/cards, in gallery order (colour and rarity spread).
-const IDS: Array[String] = ["pillow_punch", "dreamcatcher", "moonlight_beam", "snow_angel", "alarm_clock",
-		"spiritual_instinct", "eclipse", "full_moon", "comet_shower", "jealous_spark"]
+const IDS: Array[String] = ["pillow_punch", "dreamcatcher", "weighted_blanket", "payback_pillow", "alarm_clock",
+		"spiritual_instinct", "eclipse", "full_moon", "pillow_shove", "bristle_up"]
 ## One card of every kind ([enum CardKindPalette.Role]) is added from data/cards, then an Oni card and the Spore (the older face).
 const CARDS_DIR := "res://data/cards/"
 
@@ -75,7 +75,7 @@ func _cards() -> Array[CardData]:
 	var cards: Array[CardData] = []
 	for id: String in IDS:
 		cards.append(load("res://data/cards/%s.tres" % id) as CardData)
-	cards.append(load("res://data/cards/hexed/comet_shower_hexed.tres") as CardData)
+	cards.append(load("res://data/cards/hexed/pillow_punch_hexed.tres") as CardData)
 	cards.append((load("res://data/cards/pillow_punch.tres") as CardData).with_spore(load("res://data/cards/spore.tres") as CardData))
 	cards.append(load("res://data/cards/lullaby.tres") as CardData)
 	cards.append(load("res://data/cards/cuddle_up.tres") as CardData)

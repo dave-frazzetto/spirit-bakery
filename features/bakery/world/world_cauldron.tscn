@@ -6,7 +6,6 @@
 [ext_resource type="Shader" path="res://features/bakery/world/live_art.gdshader" id="4"]
 [ext_resource type="Texture2D" path="res://core/ui/juice/soft_dot.tres" id="5"]
 [ext_resource type="Script" path="res://core/ui/world_text.gd" id="6"]
-[ext_resource type="PackedScene" path="res://core/world/interaction_star.tscn" id="7"]
 
 [sub_resource type="ShaderMaterial" id="art_material"]
 shader = ExtResource("4")
@@ -56,10 +55,6 @@ unique_name_in_owner = true
 block_size = Vector2(3.4, 4.08)
 eyes = false
 art_material = SubResource("art_material")
-
-[node name="Star" parent="Billboard" instance=ExtResource("7")]
-unique_name_in_owner = true
-nudge_px = Vector2(-9, -50)
 
 [node name="Solid" type="StaticBody3D" parent="."]
 collision_layer = 1

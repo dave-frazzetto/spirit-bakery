@@ -48,7 +48,7 @@ wants the direction of Cult of the Lamb (flat drawings, dense scenery) and a dun
   is readable; floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.
 - **The parasite spreads through the drawings:** every piece of `pieces.png` has a clean version and two infected ones (light
   and heavy), a red layer of the same size and footprint, mixed by seed with shares that are designer data.
-  They rise from room to room with depth, not per biome, and what the witch can use (whatever carries the star, all its parts,
+  They rise from room to room with depth, halved in the forest and the caves (amended 2027-01-01, owner), and what the witch can use (whatever carries the star, all its parts,
   and every gate) is never infected, in no biome and not in the boss room (amended 2026-12-30, owner; before, everything had
   infected versions and open gates were mostly clean).
 - **Walk-in finds:** one asset of several drawings with small collision boxes, placed before the room is checked. A find

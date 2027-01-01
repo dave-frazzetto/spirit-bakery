@@ -11,16 +11,23 @@
 [ext_resource type="Texture2D" path="res://assets/art/cards/dreams/studs_rare.png" id="9_layuc"]
 [ext_resource type="Texture2D" path="res://assets/art/cards/dreams/studs_uncommon.png" id="10_lclo2"]
 [ext_resource type="Resource" path="res://data/ui/dreams_short_wording.tres" id="11_words"]
+[ext_resource type="Texture2D" path="res://assets/art/cards/dreams/ribbon.png" id="12_ribbon"]
 
 [resource]
 script = ExtResource("7_vb388")
 page = ExtResource("5_f8ymw")
+ribbon = ExtResource("12_ribbon")
 border = ExtResource("1_fk7o6")
 placeholders = ExtResource("6_eino5")
 gem = ExtResource("2_25vgs")
 studs_uncommon = ExtResource("10_lclo2")
 studs_rare = ExtResource("9_layuc")
 studs_legendary = ExtResource("8_ebof1")
+ribbon_attack = Color(0.54901961, 0.30980392, 0.16862745, 1)
+ribbon_defense = Color(0.14117647, 0.3372549, 0.65098039, 1)
+ribbon_utility = Color(0.32941176, 0.19215686, 0.54901961, 1)
+ribbon_spender = Color(0.65882353, 0.37647059, 0.10196078, 1)
+ribbon_linker = Color(0.78823529, 0.22745098, 0.5254902, 1)
 common_base = Color(0.54901963, 0.30980393, 0.16862746, 1)
 common_light = Color(0.81960785, 0.5686275, 0.3529412, 1)
 uncommon_base = Color(0.46666667, 0.4509804, 0.5411765, 1)
@@ -42,6 +49,6 @@ moon_empty = ExtResource("3_36lj1")
 small_outline = Color(0.078431375, 0.0627451, 0.12156863, 1)
 small_edge = Color(0.56078434, 0.827451, 0.96862745, 1)
 small_paper = Color(1, 1, 1, 1)
-small_ribbon = Color(0.08627451, 0.15294118, 0.34901962, 1)
+small_frame = Color(0.08627451, 0.15294118, 0.34901962, 1)
 small_panel = Color(0.14117648, 0.3372549, 0.6509804, 1)
 flight_colors = Array[Color]([Color(0.56078434, 0.827451, 0.96862745, 1), Color(0.23921569, 0.5764706, 0.8784314, 1)])

@@ -24,8 +24,9 @@ func _until(done: Callable, seconds: float) -> void:
 		await get_tree().process_frame
 
 
-## Opens a shop with [param per_recipe] of the first five pastries at full popularity.
-func _visit(per_recipe: Array[int]) -> void:
+## Opens a shop with [param per_recipe] of the first five pastries at full popularity, [param tarts] more toad eye tarts
+## and [param jinxed_tarts] jinxed ones.
+func _visit(per_recipe: Array[int], tarts: int, jinxed_tarts: int) -> void:
 	GameState.start_new_game()
 	GameState.set_flag(&"intro_seen")
 	for beat: StoryBeat in StoryBeatLibrary.load_beats():
@@ -39,7 +40,8 @@ func _visit(per_recipe: Array[int]) -> void:
 		if recipe != null and recipe.id != &"" and i < per_recipe.size():
 			GameState.add_crafted_good(recipe.id, per_recipe[i])
 			i += 1
-	GameState.add_jinxed_good(&"toad_eye_tart", 2)
+	GameState.add_crafted_good(&"toad_eye_tart", tarts)
+	GameState.add_jinxed_good(&"toad_eye_tart", jinxed_tarts)
 	for upgrade: BakeryUpgrade in BakeryModifiers.catalog().upgrades:
 		if upgrade != null and upgrade.unlocks_espresso_machine:
 			UpgradeShop.grant(upgrade.id)
@@ -69,7 +71,7 @@ func _serve_all_tables() -> void:
 
 
 func run() -> void:
-	await _visit([6, 3, 6, 4, 3])
+	await _visit([6, 3, 6, 4, 3], 0, 2)
 	_place_witch(Vector3(-4.0, 0, 0.0))
 	await _seconds(1.0)
 	await host.shot("0_trays_closed")
@@ -110,8 +112,8 @@ func run() -> void:
 	await _seconds(0.8)
 	await host.shot("6_end_card")
 
-	# Too little stock: the counter runs out, its guests leave without buying.
-	await _visit([1, 1, 5])
+	# One kind, mostly jinxed: the tables reserve the plain ones, the counter's guests leave without buying.
+	await _visit([], 2, 6)
 	GameState.set_flag(ShopOnboarding.SERVE_FLAG)
 	GameState.set_flag(ShopOnboarding.COUNTER_FLAG)
 	_place_witch(Vector3(-3.0, 0, 0.3))

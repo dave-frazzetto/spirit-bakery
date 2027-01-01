@@ -40,7 +40,7 @@ func after_each() -> void:
 
 func test_day_one_cafe_brings_guests_with_no_upgrades() -> void:
 	assert_true(GameState.bakery_upgrades.is_empty())
-	GameState.add_crafted_good(&"bun", 1)
+	GameState.add_crafted_good(&"bun", 50)
 	DayCycle.open_shop()
 	var session: CafeSession = CafeBridge.start(6)
 	assert_gt(session.guests_total(), 0, "guests come on day one")
