@@ -24,6 +24,7 @@ phase_two_name = "Hungers!"
 phase_two_actions = Array[ExtResource("2")]([ExtResource("6"), ExtResource("7"), ExtResource("5"), ExtResource("8")])
 phase_two_immune_to = Array[StringName]([&"sleep"])
 phase_two_cleanses = false
+phase_two_clears_bonuses = true
 phase_two_waits = true
 phase_two_partner = ExtResource("9")
 phase_two_swallows_familiar = true

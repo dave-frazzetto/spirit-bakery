@@ -48,6 +48,9 @@ extends Resource
 @export var phase_two_immune_to: Array[StringName] = []
 ## Phase two removes every status on the enemy.
 @export var phase_two_cleanses: bool = true
+## Phase two takes away the bonuses this enemy built up: its Swell and its Shield charges. Statuses (Poison, Frail...) are
+## [member phase_two_cleanses]'s.
+@export var phase_two_clears_bonuses: bool = false
 ## Phase two never starts in the middle of the player's turn: at the threshold the enemy is stunned (its intent is gone)
 ## and its next turn is only the change. Off: it changes at the moment of the hit.
 @export var phase_two_waits: bool = false

@@ -1810,7 +1810,7 @@ func _play_event(event: CombatEvent) -> void:
 					target_view.play_flash(Color(0.6, 0.8, 1.0), _beat())
 					target_view.spawn_popup("Shield", block_color, popup_time)
 			elif target_view != null:
-				target_view.spawn_popup("+%d Shield" % event.amount, block_color, popup_time)
+				target_view.spawn_popup("+%d Shield" % event.amount if event.amount > 0 else "Shield gone", block_color, popup_time)
 			await _wait(0.4)
 		CombatEvent.Type.ON_DEATH_TRIGGERED:
 			if target_view != null:
@@ -1929,7 +1929,8 @@ func _play_event(event: CombatEvent) -> void:
 		CombatEvent.Type.ATTACK_BONUS_CHANGED:
 			_refresh_combatant(event.target)
 			if target_view != null:
-				target_view.spawn_popup("%s %+d" % [target_view.attack_bonus_label, event.amount], status_color, popup_time)
+				var bonus_text: String = "%+d" % event.amount if event.amount != 0 else "gone"
+				target_view.spawn_popup("%s %s" % [target_view.attack_bonus_label, bonus_text], status_color, popup_time)
 			await _wait(0.3)
 		CombatEvent.Type.EFFECT_FAILED:
 			var failed_view: CombatantView = target_view if target_view != null else _views.get(event.source)
