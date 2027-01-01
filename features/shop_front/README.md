@@ -97,6 +97,8 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - `EspressoGame` is a full-screen `CanvasLayer` overlay with a cup stack, grinder, machine, milk station and trash.
 - It also shows the ticket, its guest's patience clock and Done.
 - The shop keeps running and the witch stands still while it is open.
+- Its opaque backdrop covers the whole screen, so the 3D world is not drawn while it is open (`Viewport.disable_3d`).
+  Keep the backdrop opaque, or drop that.
 - Its rules are the node-free `espresso/logic/EspressoBrew`: load, place, brew, pour and trash.
 - Grind 1 is a single and grind 2 a double, capped there.
 - `result()` is matched in the `DrinkMenu` by shots and milk.

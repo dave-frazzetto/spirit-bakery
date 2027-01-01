@@ -4,7 +4,8 @@ extends Control
 ## Placeholder art for the kitchen's cauldron (PRD spell-book-planning FR-1): an iron pot on little legs over a fire,
 ## its brew glowing and bubbles rising from the surface while it is hot. Cold (today's baking done): no fire, no glow,
 ## no bubbles, a dull brew. Pure presentation: the kitchen calls [method set_hot]; it reads no game state.
-## Everything is drawn in [method _draw] relative to the control's size, so it scales with the spot it sits in.
+## Everything is drawn in [method _draw] relative to the control's size, so it scales with the spot it sits in. It is
+## redrawn every frame, so what moves is collected in two [ShapeBatch]es: the pot with its fire, and the bubbles.
 ##
 ## The brew is green, the jinx red (ADR red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s). Pastry Time drives the rest of it: the ladle from the player's
 ## stirring ([method drive_ladle]), a red jinx bleeding in ([member jinx_mix]), a ring of light around the rim
@@ -219,6 +220,15 @@ var ring_draining: bool = false:
 @export_range(0.05, 2.0, 0.01) var smoke_speed: float = 0.3
 @export_range(0.1, 2.0, 0.01) var smoke_rise: float = 0.55
 
+## The pot's outlines as triangles, with a radius (the flame: half width and height) of 1.
+static var _round: PackedVector2Array = ShapeBatch.fan(ShapeBatch.circle(40))
+static var _shine: PackedVector2Array = ShapeBatch.fan(ShapeBatch.circle(20))
+static var _blot: PackedVector2Array = ShapeBatch.fan(ShapeBatch.circle(28))
+static var _flame: PackedVector2Array = ShapeBatch.fan([Vector2(-1, 0), Vector2(-0.6, -0.45), Vector2(0, -1),
+		Vector2(0.6, -0.45), Vector2(1, 0)])
+
+var _shapes := ShapeBatch.new()
+var _bubble_shapes := ShapeBatch.new()
 ## Live bubbles: x (fraction of the brew width, -1..1), rise (0..1), radius (px), wobble phase.
 var _bubbles: Array[Vector4] = []
 var _spawn_debt: float = 0.0
@@ -429,40 +439,39 @@ func _draw() -> void:
 			var fx: float = cx + (i - 2) * log_w * 0.18
 			var flick: float = 0.75 + 0.25 * sin(_time * TAU * pulse_speed * 1.7 + i * 1.3)
 			var fh: float = base_h * 1.3 * flick * (1.0 - absf(i - 2) * 0.18) * flame_scale
-			_draw_flame(Vector2(fx, fire_y), log_w * 0.11, fh, flame_color)
-			_draw_flame(Vector2(fx, fire_y), log_w * 0.06, fh * 0.6, flame_core_color)
+			_shapes.add_fan(_flame, Vector2(fx, fire_y), Vector2(log_w * 0.11, fh), flame_color)
+			_shapes.add_fan(_flame, Vector2(fx, fire_y), Vector2(log_w * 0.06, fh * 0.6), flame_core_color)
 	else:
 		for i: int in 4:
-			draw_circle(Vector2(cx + (i - 1.5) * log_w * 0.16, fire_y - 2.0), log_w * 0.07, ash_color)
-	draw_line(Vector2(cx - log_w * 0.5, fire_y), Vector2(cx + log_w * 0.5, fire_y - base_h * 0.25), log_color, base_h * 0.22)
-	draw_line(Vector2(cx - log_w * 0.5, fire_y - base_h * 0.25), Vector2(cx + log_w * 0.5, fire_y), log_color.darkened(0.2), base_h * 0.22)
+			_shapes.add_disc(Vector2(cx + (i - 1.5) * log_w * 0.16, fire_y - 2.0), log_w * 0.07, ash_color)
+	_shapes.add_line(Vector2(cx - log_w * 0.5, fire_y), Vector2(cx + log_w * 0.5, fire_y - base_h * 0.25), log_color, base_h * 0.22)
+	_shapes.add_line(Vector2(cx - log_w * 0.5, fire_y - base_h * 0.25), Vector2(cx + log_w * 0.5, fire_y), log_color.darkened(0.2), base_h * 0.22)
 
 	# Legs.
 	for side: float in [-1.0, 1.0]:
 		var leg_top := Vector2(cx + side * pot_w * 0.32, pot_bottom - pot_h * 0.12)
 		var leg_bottom := Vector2(cx + side * pot_w * 0.38, h - 2.0)
-		draw_line(leg_top, leg_bottom, pot_color, maxf(pot_w * 0.05, 3.0))
+		_shapes.add_line(leg_top, leg_bottom, pot_color, maxf(pot_w * 0.05, 3.0))
 
 	# Belly: a squashed circle below the rim.
 	var belly_center := Vector2(cx, pot_top + pot_h * 0.55)
-	var belly := _ellipse(belly_center, Vector2(pot_w * 0.5, pot_h * 0.47), 40)
-	draw_colored_polygon(belly, body_color)
-	var shine := _ellipse(belly_center + Vector2(-pot_w * 0.22, -pot_h * 0.08), Vector2(pot_w * 0.07, pot_h * 0.2), 20)
-	draw_colored_polygon(shine, body_shine)
+	_shapes.add_fan(_round, belly_center, Vector2(pot_w * 0.5, pot_h * 0.47), body_color)
+	_shapes.add_fan(_shine, belly_center + Vector2(-pot_w * 0.22, -pot_h * 0.08), Vector2(pot_w * 0.07, pot_h * 0.2), body_shine)
 
 	# Rim and brew surface.
 	var rim_r := Vector2(pot_w * 0.47, pot_h * 0.11)
-	draw_colored_polygon(_ellipse(Vector2(cx, rim_y), rim_r, 40), body_rim)
+	_shapes.add_fan(_round, Vector2(cx, rim_y), rim_r, body_rim)
 	var hot_brew: Color = brew_color
 	var brew: Color = hot_brew.lerp(hot_brew.lightened(0.25), pulse * 0.6) if hot else cold_brew_color
 	if _surge > 0.0:
 		brew = brew.lerp(brew.lightened(0.5), surge * pulse_brew_lighten).lerp(flash_color, _flash * flash_mix * 0.5)
 	var brew_r: Vector2 = rim_r * Vector2(0.86, 0.62)
-	draw_colored_polygon(_ellipse(Vector2(cx, rim_y + 2.0), brew_r, 40), brew)
+	_shapes.add_fan(_round, Vector2(cx, rim_y + 2.0), brew_r, brew)
 	if hot and magic_mix > 0.0:
 		var magic: Color = magic_brew_color.lerp(magic_brew_color.lightened(0.25), pulse * 0.6)
-		draw_colored_polygon(_ellipse(Vector2(cx, rim_y + 2.0), brew_r * magic_mix, 40), magic)
+		_shapes.add_fan(_round, Vector2(cx, rim_y + 2.0), brew_r * magic_mix, magic)
 	_draw_bleed(Vector2(cx, rim_y + 2.0), brew_r)
+	_shapes.draw_on(self)
 	draw_polyline(_ellipse(Vector2(cx, rim_y), rim_r, 40, true), pot_shine_color, 2.0, true)
 
 	# Bubbles: blobs swelling on the surface, and bubbles rising from it.
@@ -472,7 +481,7 @@ func _draw() -> void:
 			var bx: float = cx + (float(i) - 1.5) * rim_r.x * 0.42
 			var blob: Color = (jinx_brew_color if float(i) < jinx_mix * 4.0 else magic_brew_color if float(i) < magic_mix * 4.0 else brew).lightened(0.35)
 			blob.a = 1.0 - phase
-			draw_circle(Vector2(bx, rim_y + 1.0 - phase * 4.0), 3.0 + phase * 7.0, blob)
+			_shapes.add_disc(Vector2(bx, rim_y + 1.0 - phase * 4.0), 3.0 + phase * 7.0, blob)
 		var rise_px: float = h * bubble_rise
 		for b: Vector4 in _bubbles:
 			# A share of the bubbles as large as the jinx is red (by each bubble's own phase).
@@ -483,9 +492,9 @@ func _draw() -> void:
 			c.a *= 1.0 - b.y * b.y
 			var fill: Color = c
 			fill.a *= 0.3
-			draw_circle(pos, r, fill)
-			draw_arc(pos, r, 0.0, TAU, 20, c, 2.5, true)
-			draw_circle(pos + Vector2(-r * 0.35, -r * 0.35), maxf(r * 0.22, 1.0), Color(1, 1, 1, c.a))
+			_bubble_shapes.add_bubble(pos, r, 2.5, fill, c, Color(1, 1, 1, c.a))
+		_shapes.draw_on(self)
+		_bubble_shapes.draw_on(self)
 
 	# Smoke from a sputter: grey puffs swelling and fading as they rise.
 	for p: Vector4 in _smoke:
@@ -535,7 +544,7 @@ func _draw_bleed(centre: Vector2, radius: Vector2) -> void:
 	if jinx_mix <= 0.0 or not hot:
 		return
 	if jinx_mix >= 0.999:
-		draw_colored_polygon(_ellipse(centre, radius, 40), jinx_brew_color)
+		_shapes.add_fan(_round, centre, radius, jinx_brew_color)
 		return
 	var swirl: float = _time * 0.8
 	for i: int in bleed_blots.size():
@@ -546,8 +555,8 @@ func _draw_bleed(centre: Vector2, radius: Vector2) -> void:
 		if size_now <= 0.02:
 			continue
 		var middle: Vector2 = centre + at * radius
-		draw_colored_polygon(_ellipse(middle, radius * size_now * 1.12, 28), Color(jinx_glow_color, 0.9))
-		draw_colored_polygon(_ellipse(middle, radius * size_now * 0.9, 28), jinx_brew_color)
+		_shapes.add_fan(_blot, middle, radius * size_now * 1.12, Color(jinx_glow_color, 0.9))
+		_shapes.add_fan(_blot, middle, radius * size_now * 0.9, jinx_brew_color)
 
 
 ## The ring of light around the rim: its track, the filled part (clockwise from the back) and the flash of a full one.
@@ -580,18 +589,7 @@ func _draw_glow(centre: Vector2, pot_w: float, color: Color, strength: float, pu
 	for i: int in 5:
 		var r: float = pot_w * (0.36 + 0.08 * i) * (0.95 + 0.08 * pulse) * (1.0 + pulse_glow_boost * surge * 0.5)
 		var alpha: float = color.a * (1.0 - i / 5.0) * 0.55 * (1.0 + pulse_glow_boost * surge) * minf(strength, 1.0)
-		draw_circle(centre, r, Color(color, minf(alpha, 1.0)))
-
-
-func _draw_flame(base: Vector2, half_width: float, height: float, color: Color) -> void:
-	var pts := PackedVector2Array([
-		base + Vector2(-half_width, 0.0),
-		base + Vector2(-half_width * 0.6, -height * 0.45),
-		base + Vector2(0.0, -height),
-		base + Vector2(half_width * 0.6, -height * 0.45),
-		base + Vector2(half_width, 0.0),
-	])
-	draw_colored_polygon(pts, color)
+		_shapes.add_disc(centre, r, Color(color, minf(alpha, 1.0)))
 
 
 func _ellipse(center: Vector2, radius: Vector2, points: int, closed: bool = false) -> PackedVector2Array:

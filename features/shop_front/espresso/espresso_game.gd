@@ -133,6 +133,15 @@ func _ready() -> void:
 		_set_open(false)
 
 
+## A screen taken out of the tree (a scene change, a run quit from the game menu) never leaves the next one without 3D.
+func _exit_tree() -> void:
+	get_viewport().disable_3d = false
+
+
+func _enter_tree() -> void:
+	get_viewport().disable_3d = _open
+
+
 #region Host API
 ## Opens the overlay on a fresh brew: [param settings] and [param menu] are injected into the [EspressoBrew];
 ## [param milk_steamer] (the Milk Steamer owned) opens the milk station (stage 4); the optional [param ticket]
@@ -420,6 +429,9 @@ func _set_open(value: bool) -> void:
 	visible = value
 	_root.visible = value
 	set_process(value)
+	# The backdrop hides the whole cafe: while it does, the 3D world is not drawn. The shop itself runs on.
+	if is_inside_tree():
+		get_viewport().disable_3d = value
 
 
 func _close(drink: DrinkData) -> void:

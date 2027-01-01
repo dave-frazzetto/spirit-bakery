@@ -291,7 +291,7 @@ Shared 2.5D room pieces.
 - `GuidedTour` is the dimmed spotlight tour with Obi's lines: `play(tour, area_rect, seen_flag)`.
 - It runs the recipe tour, the shop front's tours and the Go to sleep tour.
 
-### `ItemIcon`, `BlinkFrames`, `Cauldron`
+### `ItemIcon`, `BlinkFrames`, `Cauldron`, `ShapeBatch`
 
 - `ItemIcon` shows one `IngredientData`, `RecipeData` or `DrinkData` via `set_item(res, count)`.
 - It draws the art or a placeholder colour, with an "xN" badge, in SMALL, MEDIUM or LARGE.
@@ -303,6 +303,8 @@ Shared 2.5D room pieces.
 - `Cauldron` is the drawn cauldron, shared by the kitchen, Pastry Time, the save icon and the boot screen.
 - Its brew is green, with an optional stirring ladle (`drive_ladle(angle)`), a charge ring, a boil and a red jinx mix.
 - `magic_mix` is the purple flare of a hex.
+- It moves every frame, so it collects its shapes in `ShapeBatch`es, each drawn in one go. Use one for any drawing of many
+  moving shapes: every `draw_circle`, `draw_arc` or polygon is a draw call of its own, which is slow in the web build.
 
 ### `save_indicator/`, `studio_logo/` and `boot_notice/`
 
