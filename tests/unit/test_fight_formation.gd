@@ -274,6 +274,16 @@ func test_depth_can_be_switched_off() -> void:
 	assert_eq(FightFormation.plan(_request(3, field, [] as Array[Rect2], s)).variant, FightFormation.Variant.ROW)
 
 
+func test_an_enemy_that_stays_keeps_its_place_and_the_others_line_up_round_it() -> void:
+	var floors: Array[Rect2] = [Rect2(-20, -20, 40, 40)]
+	var request: FightPlanRequest = _request(1, floors)
+	request.enemy_stays_at = Vector2(3.0, -2.0)
+	for spread: float in [1.0, 1.3]:
+		var plan: FightPlan = FightFormation.plan(request, func(_v: int, _o: Array[Vector2], _c: Vector2) -> float: return spread)
+		assert_ne(plan.variant, FightFormation.Variant.NONE)
+		assert_almost_eq((plan.centre + plan.offsets[FightFormation.FIRST_ENEMY_INDEX]).distance_to(request.enemy_stays_at), 0.0, 0.001)
+
+
 func test_the_spread_callable_widens_and_the_last_fitting_widening_is_kept() -> void:
 	var field: Array[Rect2] = [Rect2(-30, -30, 60, 60)]
 	var calls: Array[int] = [0]

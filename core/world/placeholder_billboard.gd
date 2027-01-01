@@ -292,6 +292,19 @@ func play_death(duration: float) -> void:
 	_tween.tween_property(_face, ^"position", Vector3(0, -0.25, 0), duration)
 
 
+## Comes up out of the ground in [param duration] seconds, whatever it is drawn as: it starts wholly under the floor, which
+## hides what is still below it.
+func play_float_up(duration: float) -> void:
+	if _face == null:
+		return
+	_reset_motion()
+	if duration <= 0.0:
+		return
+	_face.position = Vector3(0.0, -_image_height_m - 0.1, 0.0)
+	_tween = create_tween()
+	_tween.tween_property(_face, ^"position", Vector3.ZERO, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
 ## Leaves the stage: a hop of [param height] metres up, then it fades in the air. Like [method play_death] its shadow goes
 ## too, but no death frames play; [method play_return] brings it back.
 func play_leave(height: float, duration: float) -> void:

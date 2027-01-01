@@ -455,3 +455,27 @@ func test_reaching_the_threshold_is_no_setback_for_the_bots() -> void:
 	e = _phase_two()
 	assert_eq(e.enemies[1].pending_health(), 0)
 #endregion
+
+
+## Sim option `focus`: free leaves every aim to the search, body and eye send every aimable play at that enemy.
+func test_the_planner_can_be_told_whom_to_go_for_while_the_partner_lives() -> void:
+	for focus: CombatPlanner.Focus in [CombatPlanner.Focus.OWNER, CombatPlanner.Focus.PARTNER]:
+		var e: CombatEngine = _phase_two([_hit(3)])
+		var planner := CombatPlanner.new()
+		assert_null(planner.focus_target(e), "free by default")
+		planner.focus = focus
+		var body: Combatant = e.enemies.filter(func(c: Combatant) -> bool: return c.partner != null)[0]
+		var wanted: Combatant = body if focus == CombatPlanner.Focus.OWNER else body.partner
+		assert_eq(planner.focus_target(e), wanted)
+		var before: int = wanted.health
+		for step: Dictionary in planner.plan(e, RandomNumberGenerator.new()):
+			if int(step["type"]) == CombatAction.Type.PLAY:
+				e.play_card(e.hand.find(step["card"]), CombatPlanner.target_of(e, step))
+		assert_lt(wanted.health, before, "the hit lands on the wanted enemy")
+	assert_null(_focused(CombatPlanner.Focus.OWNER).focus_target(_engine()), "no partner yet: nothing to choose")
+
+
+func _focused(focus: CombatPlanner.Focus) -> CombatPlanner:
+	var planner := CombatPlanner.new()
+	planner.focus = focus
+	return planner

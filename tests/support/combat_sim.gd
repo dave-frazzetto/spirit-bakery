@@ -3,11 +3,14 @@ extends RefCounted
 ## Headless balance simulation: plays many seeded fights with a bot and reports the numbers.
 
 
-## Plays [param fights] fights (seeds base_seed+1..base_seed+fights) of the starter-style [param deck] at full
-## health. Returns {fights, wins, win_rate, avg_turns, avg_turns_won, avg_health_won, avg_hp_lost_won, median_turns,
-## p25_turns, p75_turns, turn_histogram, max_turn_damage, avg_max_turn_damage, stuck} (turn and health statistics
-## are over WON fights; max_turn_damage is the most damage dealt to enemies in one player turn over all fights).
-static func run(deck: Array[CardData], encounter: EncounterData, policy: CombatBot.Policy, fights: int, settings: CombatSettings = null, base_seed: int = 0, health: int = 40) -> Dictionary:
+## Plays [param fights] fights (seeds base_seed+1..base_seed+fights) of [param deck], starting at [param health] of
+## [param max_health] (0: the same as [param health]) with the stars' bonuses in [param passives] (null: none). Returns
+## {fights, wins, win_rate, avg_turns, avg_turns_won, avg_health_won, avg_hp_lost_won, median_turns,
+## p25_turns, p75_turns, turn_histogram, max_turn_damage, avg_max_turn_damage, stuck, flow, moon, phases} (turn and health
+## statistics are over WON fights; max_turn_damage is the most damage dealt to enemies in one player turn over all fights;
+## phases sums [method phase_stats]).
+static func run(deck: Array[CardData], encounter: EncounterData, policy: CombatBot.Policy, fights: int, settings: CombatSettings = null,
+		base_seed: int = 0, health: int = 40, max_health: int = 0, passives: WitchPassives = null) -> Dictionary:
 	var wins: int = 0
 	var turns_total: int = 0
 	var won_turns: Array[int] = []
@@ -18,9 +21,10 @@ static func run(deck: Array[CardData], encounter: EncounterData, policy: CombatB
 	var stuck: int = 0
 	var flow_sums: Dictionary = {"player_damage": 0, "ally_support": 0, "self_support": 0, "turns": 0}
 	var moon_sums: Dictionary = {}
+	var phase_sums: Dictionary = {}
 	for i: int in fights:
 		var rng_seed: int = base_seed + i + 1
-		var f: Dictionary = play_one(deck, encounter, policy, rng_seed, rng_seed * 7919, health, health, settings)
+		var f: Dictionary = play_one(deck, encounter, policy, rng_seed, rng_seed * 7919, health, max_health if max_health > 0 else health, settings, passives)
 		turns_total += int(f["turns"])
 		var flow: Dictionary = f["flow"]
 		for k: String in flow_sums:
@@ -28,6 +32,9 @@ static func run(deck: Array[CardData], encounter: EncounterData, policy: CombatB
 		var moon: Dictionary = f["moon"]
 		for k: String in moon:
 			moon_sums[k] = int(moon_sums.get(k, 0)) + int(moon[k])
+		var phases: Dictionary = f["phases"]
+		for k: String in phases:
+			phase_sums[k] = int(phase_sums.get(k, 0)) + int(phases[k])
 		max_damage = maxi(max_damage, int(f["max_turn_damage"]))
 		turn_damage_total += int(f["max_turn_damage"])
 		if f["stuck"]:
@@ -55,18 +62,21 @@ static func run(deck: Array[CardData], encounter: EncounterData, policy: CombatB
 		"stuck": stuck,
 		"flow": flow_sums,
 		"moon": moon_sums,
+		"phases": phase_sums,
 	}
 
 
 ## One seeded fight played by a bot. Returns {won, turns, health_start, health_end, hp_lost, max_turn_damage,
 ## stuck (the fight was still going when the bot's turn guard stopped it)}.
-static func play_one(deck: Array[CardData], encounter: EncounterData, policy: CombatBot.Policy, rng_seed: int, bot_seed: int, health: int, max_health: int, settings: CombatSettings = null) -> Dictionary:
+static func play_one(deck: Array[CardData], encounter: EncounterData, policy: CombatBot.Policy, rng_seed: int, bot_seed: int, health: int, max_health: int, settings: CombatSettings = null,
+		passives: WitchPassives = null) -> Dictionary:
 	var req := CombatRequest.new()
 	req.encounter = encounter
 	req.deck = deck
 	req.rng_seed = rng_seed
 	req.health = health
 	req.max_health = max_health
+	req.witch_passives = passives
 	var engine: CombatEngine = CombatEngine.from_request(req, settings)
 	var bot := CombatBot.new(policy, bot_seed)
 	bot.play_fight(engine)
@@ -81,7 +91,44 @@ static func play_one(deck: Array[CardData], encounter: EncounterData, policy: Co
 		"stuck": not engine.is_over(),
 		"flow": damage_and_support(engine),
 		"moon": moonlight_stats(engine),
+		"phases": phase_stats(engine, won),
 	}
+
+
+## A two-phase boss fight in turns, from the event log (empty without a STUNNED event): half (1), half_turn (the player
+## turn that brought it to its threshold), and once it changed: second (1), second_turns (the player turns after the
+## change), partner_killed (1) and partner_turns (the player turns its partner lived) when the partner died before it.
+## The same with a "won_" prefix for a won fight only.
+static func phase_stats(engine: CombatEngine, won: bool) -> Dictionary:
+	var out: Dictionary = {}
+	var turn: int = 0
+	var changed_at: int = 0
+	var owner_down: bool = false
+	for event: CombatEvent in engine.event_log:
+		match event.type:
+			CombatEvent.Type.PLAYER_TURN_STARTED:
+				turn += 1
+			CombatEvent.Type.STUNNED:
+				if not out.has("half"):
+					out["half"] = 1
+					out["half_turn"] = turn
+			CombatEvent.Type.FAMILIAR_SWALLOWED:
+				changed_at = turn
+				out["second"] = 1
+			CombatEvent.Type.ENEMY_DIED:
+				# The owner of a phase two falls before the partner it takes along, so a partner first was killed.
+				if out.has("second") and not out.has("partner_killed") and not owner_down:
+					if event.target.enemy_data.phase_two_partner != null:
+						owner_down = true
+					else:
+						out["partner_killed"] = 1
+						out["partner_turns"] = turn - changed_at
+	if out.has("second"):
+		out["second_turns"] = turn - changed_at
+	if won:
+		for key: String in out.keys():
+			out["won_" + key] = out[key]
+	return out
 
 
 ## How the bot used the Moonlight reserve meter (ADRs moonlight-is-a-reserve-meter-..., moonlight-break-frees-the-locked-
@@ -205,10 +252,18 @@ static func load_encounter(id: String) -> EncounterData:
 	return load(path) as EncounterData
 
 
-## Deck from a spec: "starter" or "starter+card_id+card_id..." (data/cards ids).
+## Deck from a spec: "starter" or a data/decks id, then cards on top: "starter+card_id+card_id..." (data/cards ids).
 static func parse_deck(spec: String) -> Array[CardData]:
-	var deck: Array[CardData] = load_starter_deck()
 	var ids: PackedStringArray = spec.split("+")
+	var deck: Array[CardData] = []
+	if ids[0] == "starter":
+		deck = load_starter_deck()
+	else:
+		var path: String = "res://data/decks/%s.tres" % ids[0]
+		if ResourceLoader.exists(path):
+			deck = (load(path) as DeckData).cards.duplicate()
+		else:
+			push_error("CombatSim: no deck %s" % path)
 	for i: int in range(1, ids.size()):
 		var card: CardData = load_card(ids[i])
 		if card != null:
@@ -237,10 +292,27 @@ static func format(label: String, r: Dictionary) -> String:
 
 ## Longer report for the "fight" mode: win rate, HP lost when won, turns, max single-turn damage.
 static func format_fight(label: String, r: Dictionary) -> String:
-	return "%s\n  win_rate=%.1f%% (%d/%d)  avg_hp_lost_when_won=%.1f  avg_turns=%.2f (won: avg %.2f, median %.0f, p25 %.0f, p75 %.0f)\n  turn_hist(won)=%s  max_turn_damage=%d (avg of per-fight max %.1f)  stuck=%d\n  %s\n  %s" % [
+	return "%s\n  win_rate=%.1f%% (%d/%d)  avg_hp_lost_when_won=%.1f  avg_turns=%.2f (won: avg %.2f, median %.0f, p25 %.0f, p75 %.0f)\n  turn_hist(won)=%s  max_turn_damage=%d (avg of per-fight max %.1f)  stuck=%d\n  %s\n  %s%s" % [
 		label, float(r["win_rate"]) * 100.0, r["wins"], r["fights"], r["avg_hp_lost_won"], r["avg_turns"], r["avg_turns_won"],
 		r["median_turns"], r["p25_turns"], r["p75_turns"], str(r["turn_histogram"]), r["max_turn_damage"], r["avg_max_turn_damage"], r["stuck"],
-		format_flow(r.get("flow", {})), format_moon(r.get("moon", {}))]
+		format_flow(r.get("flow", {})), format_moon(r.get("moon", {})),
+		format_phases(r.get("phases", {}))]
+
+
+## "half health on turn 5.1 (98 fights) ..." from summed [method phase_stats], on a line of its own; "" for a fight without a second phase.
+static func format_phases(p: Dictionary) -> String:
+	if int(p.get("half", 0)) == 0:
+		return ""
+	var parts: PackedStringArray = []
+	for prefix: String in ["", "won_"]:
+		var half: int = int(p.get(prefix + "half", 0))
+		var second: int = int(p.get(prefix + "second", 0))
+		var killed: int = int(p.get(prefix + "partner_killed", 0))
+		parts.append("%s: half health on turn %.1f (%d fights), phase two %.1f turns (%d), partner killed in %d after %.1f turns" % [
+				"won" if prefix != "" else "all", float(p.get(prefix + "half_turn", 0)) / maxi(1, half), half,
+				float(p.get(prefix + "second_turns", 0)) / maxi(1, second), second, killed,
+				float(p.get(prefix + "partner_turns", 0)) / maxi(1, killed)])
+	return "\n  phases, " + "\n  phases, ".join(parts)
 
 
 ## "moonlight: spenders lit 12 / unlit 3 (80% lit)  moon-phase fizzled 0  breaks 40 (5 freed locked)" from summed

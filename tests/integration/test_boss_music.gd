@@ -68,6 +68,9 @@ func test_from_the_corridor_to_the_silence_after_the_boss() -> void:
 
 	dungeon = await _resume(dungeon)
 	assert_true(_track(dungeon).playing, "resumed inside the boss fight")
+	assert_true(first_enemy(dungeon.get_world(), RoomRules.Role.BOSS).visible, "with him there")
+	assert_eq(dungeon.get_world().get_boss_gloom().get_darkness(), 1.0, "in his dark")
+	assert_false(dungeon.get_world().get_pentagram().is_active())
 	assert_eq(_music(dungeon).get_levels().boss_gain(), 1.0, "at once")
 	assert_eq(_music(dungeon).get_levels().exploration_gain(), 0.0)
 	await wait_for_state(dungeon, [DungeonRun.State.COMBAT] as Array[DungeonRun.State])
@@ -85,6 +88,58 @@ func test_from_the_corridor_to_the_silence_after_the_boss() -> void:
 	await _settle(dungeon)
 	assert_almost_eq(_music(dungeon).get_levels().exploration_gain(), 1.0, 0.01, "rebuilt")
 	assert_false(_music(dungeon).stream_paused)
+
+
+## Rule: saving before the summon or while it plays brings her back to the room's entrance with nobody summoned; the
+## boss track waits until he is up.
+func test_a_save_during_the_summon_forgets_it() -> void:
+	var dungeon: DungeonRun = await _final_room()
+	dungeon.instant = false
+	skip_grace(dungeon)
+	var world: RoomWorld = dungeon.get_world()
+	world.teleport_witch(world.get_pentagram().global_position)
+	assert_true(world.use_pentagram())
+	assert_eq(dungeon.get_state(), DungeonRun.State.SUMMON)
+	assert_false(world.is_exploring(), "she cannot walk")
+	assert_false(dungeon.toggle_overview())
+	assert_eq(dungeon.remove_room_enemies(), -1, "the debug menu waits")
+	await wait_seconds(0.5)
+	assert_false(_track(dungeon).playing, "silence until he is up")
+	var again: DungeonRun = await _resume(dungeon)
+	await wait_for_state(again, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
+	assert_true(again.get_world().is_boss_waiting())
+	assert_true(again.get_world().get_pentagram().is_active())
+	assert_eq(again.get_world().get_boss_gloom().get_darkness(), 0.0)
+	assert_gt(again.get_world().get_witch().global_position.distance_to(again.get_world().get_pentagram().global_position), 20.0)
+
+
+## The whole scene at its real length: in the end the boss's fight is on, and leaving in the middle of it goes home.
+func test_the_summon_plays_into_the_fight() -> void:
+	var dungeon: DungeonRun = await _final_room()
+	dungeon.instant = false
+	skip_grace(dungeon)
+	dungeon.get_world().use_pentagram()
+	await wait_until(func() -> bool: return dungeon.get_state() == DungeonRun.State.COMBAT, 20.0)
+	assert_eq(dungeon.get_state(), DungeonRun.State.COMBAT)
+	assert_true(_track(dungeon).playing)
+	assert_false(dungeon.get_world().get_pentagram().is_active())
+
+	dungeon = await _final_room()
+	dungeon.instant = false
+	skip_grace(dungeon)
+	dungeon.get_world().use_pentagram()
+	await wait_seconds(1.4)
+	assert_true(dungeon.abandon())
+	assert_not_null(await wait_for_scene(&"bakery"))
+
+
+## Rule: the debug menu's "Remove enemies" counts as beaten, also for a boss nobody summoned: no trap, no music.
+func test_removing_a_waiting_boss_opens_the_way_home() -> void:
+	var dungeon: DungeonRun = await _final_room()
+	assert_gt(dungeon.remove_room_enemies(), 0)
+	assert_true(dungeon.get_world().is_boss_beaten())
+	assert_true(dungeon.get_world().use_pentagram())
+	assert_eq(dungeon.get_state(), DungeonRun.State.SUMMARY)
 
 
 func test_a_common_fight_in_the_final_room_keeps_the_combat_loop() -> void:

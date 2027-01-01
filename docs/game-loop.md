@@ -18,7 +18,8 @@ fights in [features/combat/README.md](../features/combat/README.md).
 ## The end of a run
 
 - The final room holds the boss: the Abyss Devourer.
-- After the boss, the pentagram ends the run.
+- He is not there at first: the pentagram glows like the way home. Pressing "Go home" on it summons him out of it.
+- Once he is beaten, pressing it again ends the run.
 - The summary follows, then the bakery.
 - Ingredients and Substance go to `GameState` as they are gathered or won.
 - The deck is unchanged after a run.

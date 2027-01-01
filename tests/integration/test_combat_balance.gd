@@ -78,3 +78,22 @@ func test_many_random_fights_with_all_cards_never_error_or_hang() -> void:
 		# A bot that spends its cards on purpose always ends a fight (Moonlight breaks a mending or shielded enemy).
 		var greedy_run: Dictionary = CombatSim.run(deck, enc, CombatBot.Policy.GREEDY, 4, CombatSettings.new())
 		assert_eq(int(greedy_run["stuck"]), 0, "%s: a greedy bot with every card ends every fight" % f)
+
+
+func test_wanted_pick_takes_the_first_wanted_card_offered_else_the_rarest() -> void:
+	var rng := RandomNumberGenerator.new()
+	var pool: Array[CardData] = (load("res://data/dungeon/reward_pool.tres") as RewardPool).available_cards()
+	var offer: Array[CardData] = pool.slice(0, 3)
+	CombatRunSim.wanted_cards = ["not_a_card", offer[2].resource_path.get_file().get_basename(), offer[0].resource_path.get_file().get_basename()]
+	assert_eq(CombatRunSim.pick_from(offer, "wanted", rng), offer[2])
+	CombatRunSim.wanted_cards = []
+	var rarest: int = offer.map(func(c: CardData) -> int: return int(c.rarity)).max()
+	assert_eq(int(CombatRunSim.pick_from(offer, "wanted", rng).rarity), rarest)
+
+
+## The boss's reference decks (docs/balance/boss.md) load, whole.
+func test_reference_decks_load() -> void:
+	for id: String in ["day6_tempt", "day6_block", "day6_attack"]:
+		var deck: Array[CardData] = CombatSim.parse_deck(id)
+		assert_false(deck.is_empty(), id)
+		assert_false(deck.has(null), "%s has a missing card" % id)

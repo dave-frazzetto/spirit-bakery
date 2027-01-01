@@ -72,6 +72,7 @@ const CENTREPIECE := "res://features/dungeon/world/centrepiece.gd"
 const MAP_NODE := "res://features/dungeon/data_types/map_node_data.gd"
 const WELL := "res://features/dungeon/world/sacrificial_well.gd"
 const PENTAGRAM := "res://features/dungeon/world/pentagram.gd"
+const BOSS_SUMMON := "res://data/dungeon/boss_summon.tres"
 const SCENE_DIRS: PackedStringArray = ["res://core", "res://features", "res://data"]
 const REFERENCE_DIRS: PackedStringArray = ["res://core", "res://features", "res://data"]
 ## Pixel art, shown sharp: warned about one by one, and about its import.
@@ -258,7 +259,8 @@ func _add_props() -> void:
 			_add_infected("prop", id, expected, art, file.get_base_dir())
 
 
-## What the rooms build in code: the features of the perk rooms, the well, the pentagram. Each is built and read here.
+## What the rooms build in code: the features of the perk rooms, the well, the pentagram, the dark circle the boss rises
+## out of. Each is built and read here.
 func _add_features() -> void:
 	var kinds: Dictionary = (load(MAP_NODE) as GDScript).get_script_constant_map().Kind
 	for kind: String in ["CAMPFIRE", "CAULDRON", "ALTAR", "SHOP"]:
@@ -273,6 +275,12 @@ func _add_features() -> void:
 		var texture: Texture2D = art.get(&"texture") as Texture2D if art != null else null
 		_add("feature", "pentagram_%s" % state, Vector2i(side, side), texture, "%s/features/pentagram_%s.png" % [ART_ROOT, state], PENTAGRAM)
 	pentagram.free()
+	var summon: Resource = _load(BOSS_SUMMON)
+	var circle: Texture2D = summon.get(&"circle") as Texture2D if summon != null else null
+	if circle != null:
+		var frames: int = int(summon.get(&"grow_frames")) + int(summon.get(&"live_frames"))
+		_add("feature", "summon_circle", Vector2i(circle.get_height() * frames, circle.get_height()), circle,
+				"%s/features/summon_circle.png" % ART_ROOT, "%s : circle" % BOSS_SUMMON)
 
 
 ## Puts [param made] into the tree, so that it builds its billboards, lists each of them and frees it.

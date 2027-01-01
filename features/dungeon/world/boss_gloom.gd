@@ -1,9 +1,10 @@
 class_name BossGloom
 extends Node3D
-## The parasite's hold on the boss room ([BossRoomSettings], [member DungeonBiome.boss_room]): the mass under the boss
-## with its long roots over the floor, the growths and dead birds standing round him (fight decoration), and the dark that
-## closes in round him: hard ragged steps over the floor and walls, and the dark abyss round the platform. Beating him
-## pulls the dark back ([method lift]) and the pale fog returns; the growths stay. Only to look at.
+## The parasite's hold on the boss room ([BossRoomSettings], [member DungeonBiome.boss_room]): the masses round the place
+## where the boss rises, with their long roots over the floor, the growths and dead birds standing there (fight decoration),
+## and the dark round him: hard ragged steps over the floor and walls, and the dark abyss round the platform. The growths are
+## there from the start; the dark closes in when he is summoned ([method close_in]), and beating him pulls it back
+## ([method lift]) and the pale fog returns. Only to look at.
 
 ## Heights of the flat growths: over the floor and its overlays, under the shadows and the pentagram.
 const ROOT_HEIGHT := 0.015
@@ -29,7 +30,7 @@ const VOID_SHADER: Shader = preload("res://features/dungeon/world/boss_void.gdsh
 var _settings: BossRoomSettings
 var _centre := Vector2.ZERO
 var _pale := Color.WHITE
-## 1 = the dark as it is while the boss stands, 0 = gone.
+## 1 = the dark as it is while the boss stands, 0 = none.
 var _darkness: float = 0.0
 var _void: MeshInstance3D
 var _standing: Node3D
@@ -65,7 +66,6 @@ func build(context: SceneryContext) -> void:
 		return
 	_settings = biome.boss_room
 	_centre = context.boss_at
-	_darkness = 1.0
 	_lay_flat(context, biome.growths_flat)
 	_stand(context, biome.growths_standing)
 
@@ -109,20 +109,30 @@ func cover(ground: ShaderMaterial, floor_nodes: Array[Node], wall_nodes: Array[N
 
 ## The boss is beaten: the dark pulls back over [param seconds] (< 0: the settings' time, 0: at once).
 func lift(seconds: float = -1.0) -> void:
-	if _settings == null or _darkness <= 0.0:
+	_move_dark(0.0, _settings.lift_seconds if _settings != null and seconds < 0.0 else seconds)
+
+
+## The boss is here: the dark closes in round him over [param seconds] (<= 0: at once).
+func close_in(seconds: float) -> void:
+	_move_dark(1.0, seconds)
+
+
+func _move_dark(to: float, seconds: float) -> void:
+	if _settings == null or _void == null:
 		return
 	if _tween != null:
 		_tween.kill()
 		_tween = null
-	var time: float = _settings.lift_seconds if seconds < 0.0 else seconds
-	if time <= 0.0 or not is_inside_tree():
-		_apply(0.0)
+	if _darkness == to:
+		return
+	if seconds <= 0.0 or not is_inside_tree():
+		_apply(to)
 		return
 	_tween = create_tween()
-	_tween.tween_method(_apply, _darkness, 0.0, time).set_trans(Tween.TRANS_SINE)
+	_tween.tween_method(_apply, _darkness, to, seconds).set_trans(Tween.TRANS_SINE)
 
 
-## 1 = as dark as it gets, 0 = no dark (beaten, or no boss here).
+## 1 = as dark as it gets, 0 = no dark (not summoned, beaten, or no boss here).
 func get_darkness() -> float:
 	return _darkness
 
@@ -191,7 +201,7 @@ func _apply(darkness: float) -> void:
 	if _environment != null:
 		_environment.fog_light_color = _pale
 	var step: int = ceili(darkness * WALL_STEPS)
-	if step != _walls_at:
+	if step != _walls_at and not (step == 0 and _walls_at < 0):
 		_walls_at = step
 		for wall: _Shaded in _walls:
 			_shade_wall(wall, _settings.floor_radius * darkness)
@@ -285,7 +295,8 @@ func _shade_wall(wall: _Shaded, radius: float) -> void:
 	wall.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, wall.arrays)
 
 
-## The mass under the boss (the first drawing) and the long roots from it, cut to the floor.
+## The mass under the boss (the first drawing) and the long roots from it, cut to the floor, and the ring of masses and
+## roots round him. What would touch the pentagram is left out: where he rises from it, only the ring lies there.
 func _lay_flat(context: SceneryContext, arts: Array[SceneryArt]) -> void:
 	for index: int in arts.size():
 		var art: SceneryArt = arts[index]
@@ -293,12 +304,14 @@ func _lay_flat(context: SceneryContext, arts: Array[SceneryArt]) -> void:
 			continue
 		var height: float = CENTRE_HEIGHT if index == 0 else ROOT_HEIGHT + index * 0.0003
 		if index == 0:
-			_lay(context, art, _centre, height)
+			if _is_clear_of_pentagram(context, art, _centre):
+				_lay(context, art, _centre, height)
 			continue
 		# A root leads away from its cut end, so that end lies on the root's side of the boss.
 		var anchor: Vector2 = Vector2(art.anchor_px) / SceneryArt.PIXELS_PER_METRE
 		var way: Vector2 = (art.size_metres() * 0.5 - anchor).normalized()
-		_lay(context, art, _centre + way * _settings.root_distance, height)
+		if _is_clear_of_pentagram(context, art, _centre + way * _settings.root_distance):
+			_lay(context, art, _centre + way * _settings.root_distance, height)
 		if _settings.outer_distance > 0.0 and arts[0] != null and not arts[0].is_placeholder():
 			var out: Vector2 = _centre + way * _settings.outer_distance
 			if _is_clear_of_pentagram(context, art, out) and _is_clear_of_pentagram(context, arts[0], out):

@@ -8,6 +8,9 @@ extends RefCounted
 const CAMPFIRE_FRACTION: float = 1.0 / 3.0
 const COMBATS: int = 3
 
+## The data/cards ids the "wanted" pick takes, best first.
+static var wanted_cards: PackedStringArray = []
+
 
 ## Plays [param runs] runs (seeds base_seed+1..). [param campfire_every]: 2 = campfire on every second run
 ## (half the runs), 1 = always, 0 = never. Returns {runs, win_rate, reached (array: runs that started fight 1,
@@ -72,7 +75,8 @@ static func campfire_heal_fraction() -> float:
 
 
 ## Reward pick policy: "rarest" (the highest rarity in the offer, ties broken with [param rng]), "random" (any
-## offered card, with [param rng]) or "first" (the first card offered).
+## offered card, with [param rng]), "first" (the first card offered) or "wanted" (the offered card that stands first in
+## [member wanted_cards], a player building toward a deck; else the rarest).
 static func pick_from(offer: Array[CardData], pick: String, rng: RandomNumberGenerator) -> CardData:
 	if offer.is_empty():
 		return null
@@ -81,6 +85,11 @@ static func pick_from(offer: Array[CardData], pick: String, rng: RandomNumberGen
 			return offer[0]
 		"random":
 			return offer[rng.randi_range(0, offer.size() - 1)]
+		"wanted":
+			for id: String in wanted_cards:
+				for card: CardData in offer:
+					if card != null and card.resource_path.get_file().get_basename() == id:
+						return card
 	var top: int = -1
 	for card: CardData in offer:
 		top = maxi(top, int(card.rarity))

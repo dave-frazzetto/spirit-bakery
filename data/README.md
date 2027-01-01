@@ -44,6 +44,8 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 - It also has `prologue_recharge` x2 (draw 2) and `prologue_mana_shield` x4 (5 block).
 - The prologue cards use no Moonlight.
 - They are `CardData.hidden`: out of the Grimoire, debug lists and rewards.
+- `day6_tempt`, `day6_block` and `day6_attack` are reference decks for the boss's balance (`docs/balance/boss.md`): only the
+  simulator and Combat Test's deck list use them.
 
 ### Oni
 

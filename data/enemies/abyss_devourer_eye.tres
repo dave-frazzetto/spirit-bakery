@@ -1,10 +1,11 @@
-[gd_resource type="Resource" script_class="EnemyData" format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://b1g443b8cmxfo"]
 
 [ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/enemy_actions/devourer_eye_gaze.tres" id="3"]
-[ext_resource type="Resource" path="res://data/enemy_actions/devourer_eye_flicker.tres" id="4"]
-[ext_resource type="Texture2D" path="res://assets/art/enemies/abyss_devourer_eye/abyss_devourer_eye.png" id="5"]
+[ext_resource type="Resource" uid="uid://bn5x4yo0d5brq" path="res://data/enemy_actions/devourer_eye_gaze.tres" id="3"]
+[ext_resource type="Resource" uid="uid://bw64c4lwjwxqe" path="res://data/enemy_actions/devourer_eye_flicker.tres" id="4"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="4_w6jx5"]
+[ext_resource type="Texture2D" uid="uid://bs5bqgk1ejefp" path="res://assets/art/enemies/abyss_devourer_eye/abyss_devourer_eye.png" id="5"]
 
 [resource]
 script = ExtResource("1")
@@ -12,6 +13,6 @@ display_name = "Abyss Devourer's Eye"
 sprite = ExtResource("5")
 sprite_scale = 1.875
 placeholder_color = Color(0.36, 0.06, 0.16, 1)
-max_health = 80
+max_health = 26
 actions = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4")])
 traits_text = "The boss's partner in phase two. Hits harder every turn."

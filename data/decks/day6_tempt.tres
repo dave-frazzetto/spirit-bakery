@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DeckData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/deck_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/cards/moonlight_beam.tres" id="c_moonlight_beam"]
+[ext_resource type="Resource" path="res://data/cards/pillow_punch.tres" id="c_pillow_punch"]
+[ext_resource type="Resource" path="res://data/cards/dreamcatcher.tres" id="c_dreamcatcher"]
+[ext_resource type="Resource" path="res://data/cards/daydreaming.tres" id="c_daydreaming"]
+[ext_resource type="Resource" path="res://data/cards/moonstruck_glance.tres" id="c_moonstruck_glance"]
+[ext_resource type="Resource" path="res://data/cards/puppy_eyes.tres" id="c_puppy_eyes"]
+[ext_resource type="Resource" path="res://data/cards/sweet_talk.tres" id="c_sweet_talk"]
+[ext_resource type="Resource" path="res://data/cards/pond_reflection.tres" id="c_pond_reflection"]
+[ext_resource type="Resource" path="res://data/cards/masquerade.tres" id="c_masquerade"]
+[ext_resource type="Resource" path="res://data/cards/alarm_clock.tres" id="c_alarm_clock"]
+[ext_resource type="Resource" path="res://data/cards/lucid_glimpse.tres" id="c_lucid_glimpse"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Day 6 reference: Tempt"
+cards = Array[ExtResource("2")]([ExtResource("c_moonlight_beam"), ExtResource("c_moonlight_beam"), ExtResource("c_pillow_punch"), ExtResource("c_pillow_punch"), ExtResource("c_dreamcatcher"), ExtResource("c_dreamcatcher"), ExtResource("c_daydreaming"), ExtResource("c_daydreaming"), ExtResource("c_moonstruck_glance"), ExtResource("c_puppy_eyes"), ExtResource("c_sweet_talk"), ExtResource("c_pond_reflection"), ExtResource("c_masquerade"), ExtResource("c_alarm_clock"), ExtResource("c_lucid_glimpse")])

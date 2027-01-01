@@ -12,8 +12,9 @@ extends Node3D
 signal encounter_triggered(enemy: WorldEnemy)
 ## The witch walked through the open exit door [param slot] (index into the node's next list).
 signal door_entered(slot: int)
-## The witch stepped on the active pentagram (final room, boss beaten).
-signal pentagram_entered
+## The witch pressed interact on the pentagram while it is yellow (final room): the boss is beaten and it takes her home, or
+## he still waits under it ([method RoomRules.is_boss_waiting]) and the host summons him ([method begin_summon]).
+signal pentagram_used
 ## The witch used the perk centrepiece.
 signal centrepiece_used(kind: MapNodeData.Kind)
 ## A press on a [GatheringSpot], or the [HiddenIngredient] she walked onto ([param source], null once it is gone), is
@@ -22,7 +23,7 @@ signal centrepiece_used(kind: MapNodeData.Kind)
 ## icons from it, see [method gather_screen_point]) or when a flush hands it over early ([param animated] false:
 ## a fight starts, exploring stops, the room is left, or the host flushes before a save).
 signal gathered(bundle: Dictionary[StringName, int], source: Node3D, animated: bool)
-## What the interact action would do right now changed: "gather", "use", "talk", "approach", or "" when nothing is in reach (the touch
+## What the interact action would do right now changed: "gather", "use", "talk", "approach", "go home", or "" when nothing is in reach (the touch
 ## controls show their interact button only while there is something to do).
 signal interaction_changed(verb: String)
 ## The witch approached the room's sacrificial well (interact in reach; also once it is spent).
@@ -36,6 +37,10 @@ const FRIEND_SCENE: PackedScene = preload("res://features/dungeon/world/freed_fr
 const WARM_UP_DISTANCE := 3.0
 ## How far clear of a find's or a prop's box the witch is set after a fight that stood her in one, in metres.
 const FOOT_PUSH_RADIUS := 0.4
+## How far south of the boss the witch steps back when his fight finds no formation, in metres.
+const STEP_BACK := 4.0
+## How far the camera may move back at most to take in the whole summon, in metres.
+const SUMMON_VIEW_BACK := 10.0
 const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vignette.gdshader")
 
 ## Room shown when the scene runs on its own (F6).
@@ -58,6 +63,8 @@ const VIGNETTE_SHADER: Shader = preload("res://features/dungeon/world/abyss_vign
 @export var infection: InfectionSettings
 ## The sacrificial well placed where a node's [member MapNodeData.well_spot] names a gathering spot.
 @export var well_scene: PackedScene
+## How the boss comes up out of the pentagram (empty: he is simply there).
+@export var boss_summon: BossSummonSettings
 ## The gathering reactions (empty: the shared `data/dungeon/gather_fx_settings.tres`).
 @export var gather_fx_settings: GatherFxSettings
 
@@ -124,7 +131,9 @@ var _pull_back: CameraPullBack
 var _touch_stamp: Dictionary[WorldEnemy, int] = {}
 var _touch_counter: int = 0
 var _inside_door: int = -1
-var _on_pentagram: bool = false
+## The dark circle under the pentagram (made with [member boss_summon]) and the scene of the summon while it plays.
+var _summon_circle: SummonCircle
+var _summon_tween: Tween
 var _pending_load: Array = []
 ## The fight camera (home shot, release); built in [method _ready].
 var _fight_rig: FightCameraRig
@@ -199,6 +208,9 @@ func _ready() -> void:
 	_boss_gloom = BossGloom.new()
 	for part: Node in [_air, _clusters, _floor_edge, _boss_gloom]:
 		add_child(part)
+	if boss_summon != null:
+		_summon_circle = SummonCircle.new(boss_summon)
+		add_child(_summon_circle)
 	_pillar_sight = PillarSight.new(self)
 	FightFader.prewarm(_camera)
 	_camera.target = _witch
@@ -246,7 +258,7 @@ func _physics_process(delta: float) -> void:
 		interaction_changed.emit(verb)
 
 
-## What the interact action would do right now ("gather", "use", "talk", "approach", or "" when nothing is in reach).
+## What the interact action would do right now ("gather", "use", "talk", "approach", "go home", or "" when nothing is in reach).
 func get_interaction() -> String:
 	return _shown_verb
 
@@ -264,7 +276,6 @@ func _step(delta: float) -> void:
 		_prompt.visible = false
 		return
 	_check_doors()
-	_check_pentagram()
 	_check_find()
 	if _hidden_ingredient != null and _hidden_ingredient.is_found_by(_witch):
 		take_hidden_ingredient()
@@ -335,6 +346,8 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 		if door.gate_set == null and _biome != null:
 			door.gate_set = _biome.gates
 	_layout_slot.add_child(_layout)
+	if _pentagram != null:
+		_hide_boss()
 	_backdrop.fit_to(_floor_bounds())
 	_apply_look_to_room()
 	_apply_light(_layout.light_scale)
@@ -353,7 +366,6 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 	_camera.snap()
 	_touch_stamp.clear()
 	_inside_door = -1
-	_on_pentagram = false
 	_rules.start_grace()
 
 
@@ -488,6 +500,9 @@ func plan_fight(enemy: WorldEnemy) -> FightPlan:
 	request.witch_xz = Vector2(_witch.global_position.x, _witch.global_position.z)
 	var group_xz := Vector2(enemy.global_position.x, enemy.global_position.z)
 	request.preferred = (request.witch_xz + group_xz) * 0.5
+	if enemy.role == RoomRules.Role.BOSS:
+		# He stays where he rose, on the pentagram.
+		request.enemy_stays_at = group_xz
 	request.walkable = _floor_rects()
 	request.obstacles = _obstacle_rects(enemy, request.solids)
 	var actors: Array[PlaceholderBillboard] = _line_actors(enemy)
@@ -515,6 +530,7 @@ func is_party_turned() -> bool:
 func end_fight_staging(reset_camera: bool) -> void:
 	if reset_camera:
 		_end_fade_staging(0.0)
+		_stop_summon()
 	if _combat_stage != null and reset_camera:
 		_combat_stage.clear_shots()
 		_combat_stage.show_familiar(true, 0.0)
@@ -788,6 +804,9 @@ func begin_fight_now(enemy_id: StringName) -> WorldEnemy:
 			if not enemy.visible:
 				enemy.reveal(0.0)
 			_rules.begin_fight(enemy_id)
+			if enemy.role == RoomRules.Role.BOSS:
+				_boss_gloom.close_in(0.0)
+				_refresh_gates()
 			_witch.stop()
 			return enemy
 	return null
@@ -1041,11 +1060,11 @@ func approach_well() -> bool:
 	return true
 
 
-## Steps on the pentagram if it is active. Returns true when pentagram_entered was emitted.
-func enter_pentagram() -> bool:
+## Uses the pentagram if it is yellow. Returns true when pentagram_used was emitted.
+func use_pentagram() -> bool:
 	if _pentagram == null or not _pentagram.is_active():
 		return false
-	pentagram_entered.emit()
+	pentagram_used.emit()
 	return true
 
 
@@ -1075,6 +1094,91 @@ func _start_fight(id: StringName) -> bool:
 			each.reset_pose()
 	encounter_triggered.emit(enemy)
 	return true
+
+
+#region The boss is summoned
+## The boss of a freshly loaded room is not there: no drawing, no body, no fight ([method RoomRules.hide_boss]).
+func _hide_boss() -> void:
+	for enemy: WorldEnemy in _enemies:
+		if enemy.role == RoomRules.Role.BOSS:
+			_rules.hide_boss(enemy.get_enemy_id())
+			enemy.hide_for_ambush()
+
+
+## True until the boss of the loaded room is summoned (or beaten by the debug menu).
+func is_boss_waiting() -> bool:
+	return _rules.is_boss_waiting()
+
+
+## The trap springs: the pentagram turns red, its star goes out, and the boss's fight is on. Returns him, for
+## [method play_summon]; null when nobody waits.
+func begin_summon() -> WorldEnemy:
+	var id: StringName = _rules.summon_boss()
+	if id == &"":
+		return null
+	flush_gathering()
+	_witch.stop()
+	_refresh_gates()
+	for enemy: WorldEnemy in _enemies:
+		enemy.reset_pose()
+	var found: Array[WorldEnemy] = _enemies.filter(func(enemy: WorldEnemy) -> bool: return enemy.get_enemy_id() == id)
+	return found[0]
+
+
+## The dark circle opens under the pentagram, the witch and Obi hop back to where they will fight
+## while the camera takes in the whole scene, [param boss] floats up out
+## of the circle and the dark closes in round him ([member boss_summon]). Awaitable; it ends when he is up, before the
+## shake ([method shake_for_summon]). [param instant]: he is simply there.
+func play_summon(boss: WorldEnemy, instant: bool) -> void:
+	_stop_summon()
+	if instant or boss_summon == null or not is_inside_tree():
+		boss.reveal(0.0)
+		_boss_gloom.close_in(0.0)
+		return
+	_obi.following = false
+	var tween: Tween = create_tween().set_parallel()
+	_summon_tween = tween
+	tween.tween_callback(_step_back.bind(boss)).set_delay(boss_summon.step_back_at)
+	tween.tween_callback(_summon_circle.open.bind(boss.global_position)).set_delay(boss_summon.circle_at)
+	tween.tween_callback(boss.rise.bind(boss_summon.rise_seconds)).set_delay(boss_summon.rise_at)
+	tween.tween_callback(_boss_gloom.close_in.bind(boss_summon.dark_seconds)).set_delay(boss_summon.dark_at)
+	tween.tween_interval(boss_summon.risen_at())
+	await tween.finished
+
+
+## The whole view shakes, never the UI. The dark circle closes with it. Awaitable.
+func shake_for_summon() -> void:
+	if boss_summon == null or not is_inside_tree():
+		return
+	_fight_rig.kick(boss_summon.shake_size, boss_summon.shake_seconds, boss_summon.shake_cycles)
+	_summon_tween = create_tween()
+	_summon_tween.tween_interval(boss_summon.shake_seconds)
+	await _summon_tween.finished
+	_summon_circle.close()
+
+
+## The witch and Obi go to their places in [param boss]'s fight, facing him; without room for a formation, south of him.
+func _step_back(boss: WorldEnemy) -> void:
+	var targets: Array[Vector3] = plan_fight(boss).targets()
+	if targets.is_empty():
+		var at: Vector3 = boss.global_position
+		targets = [at + Vector3(0, 0, STEP_BACK), at + Vector3(-1.5, 0, STEP_BACK), at]
+	_move_into_line([_witch.get_visual(), _obi.get_visual()], targets, boss_summon.step_back_seconds)
+	_face_enemies(targets)
+	# She is off to the south, the scene is north of her: the view takes in both, him at his full height, below the HUD.
+	var points: Array[Vector3] = _frame_points(_line_actors(boss), targets)
+	var away: float = (_witch.global_position - _camera.global_position).dot(-_camera.global_basis.z)
+	var pose: Dictionary = _camera.framing_pose(points, _camera.rotation, _camera.fov, away, away + SUMMON_VIEW_BACK, boss_summon.view_rect)
+	_camera.glide_to_pose(pose.position, _camera.rotation, _camera.fov, boss_summon.view_seconds)
+
+
+func _stop_summon() -> void:
+	if _summon_tween != null and _summon_tween.is_valid():
+		_summon_tween.kill()
+	_summon_tween = null
+	if _summon_circle != null:
+		_summon_circle.vanish()
+#endregion
 
 
 #region Fight line-up
@@ -1196,7 +1300,9 @@ func _move_into_line(actors: Array[PlaceholderBillboard], targets: Array[Vector3
 	for i: int in mini(actors.size(), targets.size()):
 		var mover: Node3D = _witch if i == 0 else (_obi if i == 1 else actors[i])
 		actors[i].hop_settings = _fight_rig.get_settings()
-		actors[i].play_hop_to(targets[i], seconds if is_inside_tree() else 0.0, mover, i * stagger)
+		# Who stands there already does not hop on the spot (the summoned boss).
+		var there: bool = is_inside_tree() and (mover.global_position - targets[i]).slide(Vector3.UP).length() < 0.05
+		actors[i].play_hop_to(targets[i], seconds if is_inside_tree() and not there else 0.0, mover, i * stagger)
 
 
 ## The ground patches of the layout as rectangles (x, z). Without any, the whole plane is floor.
@@ -1214,7 +1320,7 @@ func _floor_rects() -> Array[Rect2]:
 
 ## Everything the row must keep clear of (x, z): solid bodies (walls, props, closed doors, other enemies)
 ## and the triggers that watch the witch (doors, pentagram, enemy and reach areas), except [param skip]'s.
-## The solid ones alone are also added to [param solids].
+## The solid ones alone are also added to [param solids]. The boss fights on the pentagram: it is not in his way.
 func _obstacle_rects(skip: Node, solids: Array[Rect2]) -> Array[Rect2]:
 	var rects: Array[Rect2] = []
 	if _layout != null:
@@ -1225,6 +1331,9 @@ func _obstacle_rects(skip: Node, solids: Array[Rect2]) -> Array[Rect2]:
 func _collect_obstacles(node: Node, skip: Node, rects: Array[Rect2], solids: Array[Rect2]) -> void:
 	# The ring of a round floor only smooths the wall blocks behind it.
 	if node == skip or node is RoundWall:
+		return
+	var fought := skip as WorldEnemy
+	if node is Pentagram and fought != null and fought.role == RoomRules.Role.BOSS:
 		return
 	# A find or a prop is gone for the fight: its boxes must not take a fight's places (without fades it stays, and counts).
 	if (node is WalkInFind or node is SolidFoot) and (fight_layout == null or fight_layout.fades_enabled):
@@ -1539,15 +1648,6 @@ func _check_doors() -> void:
 	_inside_door = inside
 
 
-func _check_pentagram() -> void:
-	var on: bool = _pentagram != null and _pentagram.is_witch_inside(_witch)
-	if on and not _on_pentagram:
-		_on_pentagram = true
-		pentagram_entered.emit()
-		return
-	_on_pentagram = on
-
-
 func _check_find() -> void:
 	if _find != null and not _find_told and _find.is_near(_witch.global_position):
 		_find_told = true
@@ -1571,7 +1671,11 @@ func _check_interaction() -> void:
 	if _well != null and _well.is_in_reach(_witch):
 		var d: float = _well.global_position.distance_to(_witch.global_position)
 		if d < best_dist:
+			best_dist = d
 			best = _well
+	if _pentagram != null and _pentagram.is_in_reach(_witch) \
+			and _pentagram.global_position.distance_to(_witch.global_position) < best_dist:
+		best = _pentagram
 	if best == null:
 		_prompt.visible = false
 		return
@@ -1585,6 +1689,8 @@ func _check_interaction() -> void:
 			harvest(best as GatheringSpot)
 		elif best is SacrificialWell:
 			approach_well()
+		elif best is Pentagram:
+			use_pentagram()
 		else:
 			use_centrepiece()
 
@@ -1595,6 +1701,8 @@ func _verb_for(target: Node3D) -> String:
 		return "gather"
 	if target is SacrificialWell:
 		return "approach"
+	if target is Pentagram:
+		return "go home"
 	if (target as Centrepiece).kind == MapNodeData.Kind.SHOP:
 		return "talk"
 	return "use"
@@ -1640,6 +1748,8 @@ func warm_up_effects() -> Array[Material]:
 	kept.append_array(ClusterField.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(FloorEdge.warm_up(_warm_up_holder, at, _camera.global_basis))
 	kept.append_array(BossGloom.warm_up(_warm_up_holder, at, _camera.global_basis))
+	if boss_summon != null:
+		kept.append_array(SummonCircle.warm_up(boss_summon, _warm_up_holder, at, _camera.global_basis))
 	var dust: FightCameraSettings = fight_camera_settings if fight_camera_settings != null else FightCameraSettings.load_default()
 	DustPuff.spawn(_warm_up_holder, at, dust)
 	return kept
@@ -2203,11 +2313,13 @@ func _refresh_gates() -> void:
 		if door.is_used():
 			door.set_open(_rules.is_door_open(door.slot))
 	if _pentagram != null:
-		_pentagram.set_active(_rules.is_pentagram_open())
+		# A boss nobody has summoned yet leaves it looking like the way home.
+		_pentagram.set_active(_rules.is_pentagram_open() or _rules.is_boss_waiting())
 
 
 func _clear_layout() -> void:
 	flush_gathering()
+	_stop_summon()
 	if _gather_fx != null:
 		_gather_fx.stop_all()
 	if _fader != null:

@@ -127,7 +127,7 @@ func _random_run(run_seed: int) -> bool:
 			if boss != null and not await _real_fight(dungeon, boss):
 				return SceneRouter.current_scene_id == &"bakery"
 			_trace["end"] = "pentagram"
-			assert_true(world.enter_pentagram(), "the pentagram opens once the boss is beaten")
+			assert_true(world.use_pentagram(), "the pentagram opens once the boss is beaten")
 			assert_eq(dungeon.get_state(), DungeonRun.State.SUMMARY)
 			press(dungeon, "ReturnButton")
 			return await _wait_for_any([&"bakery"]) != null
