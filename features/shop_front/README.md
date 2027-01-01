@@ -10,7 +10,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - The counter has one `world/PastryTray` per pastry stack in stock (`world/CounterTrays`).
 - A tray shows the recipe icon piled by how many are left, and the exact count.
 - A jinxed stack has its own tray under red smoke.
-- Only the sign, the trays and the espresso machine carry the `InteractionStar`, and only while the witch can use them.
+- Nothing in the cafe carries the `InteractionStar`: the prompts within reach say what can be used.
 - The room also has the entrance, the kitchen door back to `bakery`, the witch, Obi and the `DayHud`.
 
 ## Opening the shop (PRD `cafe-and-popularity` FR-12..FR-30)
@@ -19,14 +19,19 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - It opens once a day, after Pastry Time.
 - When it cannot open, the sign says why.
 - Opening starts today's live session.
-- The sign refuses to open with nothing to sell.
+- The sign refuses to open without a pastry to sell, also when drinks are unlocked: nobody would come.
 
 ## Rules: `CafeSession` (`logic/`, node-free)
 
 ### Guests
 
 - It handles the seated guests, the counter's line, and bubbles with patience clocks.
-- One guest per chair sits, all at opening, and a freed chair stays free (`table_guests_total`).
+- The number of guests (`guests_total`) is fixed at opening: the smaller of what popularity brings and the pastries on sale
+  (`Popularity.guests_with_stock`). Guests who only want a drink count too.
+- A jinxed pastry can only be served at a table, so at most one per chair counts. With plain and jinxed ones mixed a
+  counter guest may still find every plain one reserved by the tables, and leaves without buying.
+- The HUD's guest count shows this number.
+- The chairs fill first. One guest per chair sits, all at opening, and a freed chair stays free (`table_guests_total`).
 - The others buy at the counter (`counter_guests_total`).
 - The guest mix is pastry only, drink only or both.
 - A seated guest may ask for any pastry in stock and any unlocked drink.

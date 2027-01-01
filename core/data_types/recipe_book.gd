@@ -10,6 +10,17 @@ extends Resource
 @export var ingredients: Array[IngredientData] = []
 
 
+## Pastries of [param stock] (recipe id -> count) a cafe guest could buy: those of a recipe of this book that guests
+## want (demand weight above 0).
+func count_sellable(stock: Dictionary[StringName, int]) -> int:
+	var count: int = 0
+	for id: StringName in stock:
+		if id != &"" and stock[id] > 0 and recipes.any(func(recipe: RecipeData) -> bool:
+				return recipe != null and recipe.id == id and recipe.demand_weight > 0.0):
+			count += stock[id]
+	return count
+
+
 ## The recipes from the cheapest to the dearest by selling price, equal prices in the order of [member recipes]. A new
 ## array: the book itself is never reordered.
 func recipes_by_price() -> Array[RecipeData]:

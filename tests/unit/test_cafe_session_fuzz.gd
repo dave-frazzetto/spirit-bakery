@@ -237,6 +237,10 @@ func _play_one(seed_value: int) -> void:
 		session.guest_names = ["A", "B", "C"] as Array[String]
 	if _rng.randf() < 0.7:
 		session.guest_colors = [Color.RED, Color.BLUE] as Array[Color]
+	if session.guests_total() > book.count_sellable(stock) + mini(book.count_sellable(jinxed), maxi(seats, 0)):
+		_problem(seed_value, 0, "more guests than pastries to sell them")
+	if session.counter_guests_total() > 0 and session.table_guests_total() < seats:
+		_problem(seed_value, 0, "a guest at the counter while a chair is free")
 	# Normal and jinxed together: the conservation check adds both trays.
 	var start_stock: Dictionary[StringName, int] = session.stock()
 	var start_jinxed: Dictionary[StringName, int] = session.jinxed_stock()
@@ -322,7 +326,7 @@ func test_random_sessions_keep_their_invariants() -> void:
 	for seed_value: int in SEEDS:
 		_play_one(seed_value + 1)
 	for kind: CafeSession.EventKind in [E.GUEST_SAT, E.BUBBLE_SERVED, E.BUBBLE_FAILED, E.BUBBLE_EXPIRED,
-			E.DELIVERY_REFUSED, E.GUEST_EATING, E.GUEST_LEFT, E.GUEST_TURNED_AWAY, E.PUT_BACK,
+			E.DELIVERY_REFUSED, E.GUEST_EATING, E.GUEST_LEFT, E.PUT_BACK,
 			E.COUNTER_QUEUED, E.COUNTER_SOLD, E.COUNTER_UNSOLD]:
 		assert_gt(_seen.get(kind, 0), 0, "the fuzz reached %s" % E.keys()[kind])
 	gut.p("events seen: %s" % str(_seen))

@@ -17,6 +17,10 @@ deciders: []
 
 Accepted. Supersedes [recipe-cost-tier-derived-from-walk-in-price](recipe-cost-tier-derived-from-walk-in-price.md).
 
+Amended 2027-01-02 (Trello #184): the guests popularity brings are capped at the pastries on sale
+(`Popularity.guests_with_stock`, details in `guests-without-a-chair-buy-at-the-counter-from-the-familiar`). What they order is
+still never gated. The sign now refuses to open without a pastry, also when drinks are unlocked.
+
 ## Context
 
 Playtest feedback: a new game starts at popularity 10 (low tier), while Frog Eye Tart (6 Obols) and Substance Souffle

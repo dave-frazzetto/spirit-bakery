@@ -128,7 +128,8 @@ func test_a_pastry_asked_for_at_a_table_is_never_sold_at_the_counter() -> void:
 	session.put_back()
 	var events: Array[CafeSession.Event] = _run(session, 60.0)
 	assert_eq(_of(events, E.COUNTER_SOLD).size(), 1)
-	assert_eq(_of(events, E.COUNTER_UNSOLD).size(), session.counter_guests_total() - 1, "the others leave without buying")
+	assert_eq(session.counter_guests_total(), 1, "two buns, two guests")
+	assert_true(_of(events, E.COUNTER_UNSOLD).is_empty(), "nobody comes for nothing")
 	assert_eq(session.stock_of(&"bun"), 1, "the table's bun is still there")
 	assert_eq(session.summary().bubbles_failed, 0, "no failure")
 	assert_eq(session.popularity(), session.start_popularity(), "no penalty")
@@ -140,8 +141,19 @@ func test_a_plain_pastry_stays_for_the_table_even_with_a_jinxed_one_beside_it() 
 	assert_eq(session.counter_sellable(&"bun"), 0, "a jinxed bun in her hand does not cover the order")
 
 
+func test_jinxed_pastries_bring_guests_to_the_chairs_only() -> void:
+	assert_eq(_open({}, 1, {&"bun": 9}).guests_total(), 1)
+	assert_eq(_open({}, 3, {&"bun": 9}).guests_total(), 3)
+	assert_eq(_open({}, 3, {&"bun": 2}).guests_total(), 2)
+	var mixed: CafeSession = _open({&"bun": 2}, 1, {&"bun": 9})
+	assert_eq(mixed.guests_total(), 3, "two plain ones and one jinxed for the chair")
+	assert_eq(mixed.counter_guests_total(), 2)
+
+
 func test_jinxed_pastries_are_never_sold_at_the_counter() -> void:
-	var session: CafeSession = _open({}, 1, {&"bun": 9})
+	# The table asked for the only kind there is, so its plain bun is reserved.
+	var session: CafeSession = _open({&"bun": 1}, 1, {&"bun": 9})
+	assert_eq(session.counter_guests_total(), 1)
 	var events: Array[CafeSession.Event] = _run(session, 60.0)
 	assert_true(_of(events, E.COUNTER_SOLD).is_empty())
 	assert_eq(_of(events, E.COUNTER_UNSOLD).size(), session.counter_guests_total())
@@ -187,7 +199,7 @@ func test_what_she_holds_goes_back_for_the_counter_when_the_tables_empty() -> vo
 
 
 func test_nothing_left_and_empty_tables_end_the_shift_at_once() -> void:
-	var session: CafeSession = _open({&"bun": 1})
+	var session: CafeSession = _open({&"bun": 1}, 1, {&"bun": 1})
 	var events: Array[CafeSession.Event] = _empty_the_table(session)
 	assert_true(session.is_ended())
 	assert_eq(_of(events, E.COUNTER_UNSOLD).size(), 1, "the guest in line leaves without buying")

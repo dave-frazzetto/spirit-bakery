@@ -191,8 +191,8 @@ closed). Copy them; never draw it anew, stretch it or turn it.
 
 ## The star: "you can use this"
 
-ADR `usable-things-carry-one-white-star-that-flashes-now-and-then`. Everything the witch can use carries the same small white
-star at its upper right, and nothing else does. The exact pixels are in `concept_art/interaction_star/interaction_star.txt` (with palette
+ADR `usable-things-carry-one-white-star-that-flashes-now-and-then`. Everything the witch can use **in the dungeon** carries the same small white
+star at its upper right, and nothing else does. The bakery and the cafe have no stars, doors included (owner's choice). The exact pixels are in `concept_art/interaction_star/interaction_star.txt` (with palette
 names) and one picture each. Never draw it anew, stretch it or turn it.
 
 - **At rest** the small star (9x9 with its rim) always shows, without a glow.
@@ -200,7 +200,7 @@ names) and one picture each. Never draw it anew, stretch it or turn it.
   diamond glow in two hard steps.
 - **Out** once the thing is used up or cannot be used now, and for the whole of a fight.
 - **The pentagram** is pressed, never stepped on: it has the star whenever it is yellow, also when it is the boss's trap.
-- **Not on** dungeon gates (they glow yellow), decorations, walk-in finds or the cafe's guests.
+- **Not on** dungeon gates (they glow yellow), decorations, walk-in finds or anything in the bakery and the cafe.
 
 ## Sizes and places
 
