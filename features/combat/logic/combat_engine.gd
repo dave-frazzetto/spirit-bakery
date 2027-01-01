@@ -68,7 +68,8 @@ var cost_discount: int = 0
 var turn: int = 0
 var outcome: Outcome = Outcome.ONGOING
 var phase: Phase = Phase.PLAYER_TURN
-## Enemy hits the witch's block or shield stopped (even partly) during the last enemy turn (the HITS_STOPPED counter).
+## Enemy hits the witch's block or shield stopped (even partly) since her last turn ended (the HITS_STOPPED counter): the
+## enemy turn, plus what an enemy defeated in her turn now still did to her (on-death effects).
 var hits_stopped: int = 0
 ## Player turns in a row that ended by themselves at their start, with no play, sacrifice or End Turn since
 ## (loop guard: only one such turn is skipped per player action, so a hand that can never play cannot spin the fight).
@@ -211,7 +212,7 @@ func play_card(hand_index: int, target: Combatant = null) -> bool:
 		# card starts the new sequence with its own +1, and a breaking spender pays from the kept free Moonlight.
 		_free_locked_moonlight()
 		_discard_entries(removed)
-	# The chain cost is fixed on entry, after a possible break (a dynamic cost card starts a new sequence at 1).
+	# The chain cost is fixed on entry, after a possible break (a dynamic cost card starts a new sequence at 0).
 	var entry: SequenceEntry = SequenceEntry.of_card(card, witch, sequence.chain_cost_for(card))
 	entry.mana_paid = cost
 	entry.hand_others = hand.size()

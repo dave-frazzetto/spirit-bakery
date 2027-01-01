@@ -154,7 +154,7 @@ token Sweet Dream.
 - FR-17 Spiritual Instinct (fits_anywhere flag, one-way): links after any card and then counts as chain cost 0, so the
   next card must cost 1. Wildcard stays dormant.
 - FR-18 R.E.M.: chain cost = previous entry's chain cost + 1 (fixed on entry; Spiritual Instinct counts as 0); always
-  links; first card of a sequence costs 1. Discounts lower mana paid only. Damage 4 per hit, hits = position in the
+  links; first card of a sequence costs 0 (was 1, Trello #194). Discounts lower mana paid only. Damage 4 per hit, hits = position in the
   sequence + 1 (position counts R.E.M. itself and every entry). In hand it shows its live cost; outside combat
   (Grimoire, rewards, shop) "X+1".
 - FR-19 Moonrise discount: set once, does not stack, used by the next card play (even a 0-cost or breaking play),
@@ -270,7 +270,7 @@ Bot checks before tuning:
 | 13 | Moon-phase pays only with a follower, effects first, fizzle then break, forward-only, cost setting default 2 |
 | 14 | Ethereal card flag; exiled on break or clear; sacrificed from hand = discarded |
 | 15 | Moonrise discount once, no stacking, used by the next play, lost at end of turn |
-| 16-17 | R.E.M. cost = previous chain cost + 1 (first card 1); hits = position + 1 |
+| 16-17 | R.E.M. cost = previous chain cost + 1 (first card 0); hits = position + 1 |
 | 18 | Every effect repeats on replays except Moonrise's discount |
 | 19 | Goodnight Kiss doubles along its replays within one sequence |
 | 20 | Lullaby token "Sweet Dream", shuffled into the draw pile, hidden token |

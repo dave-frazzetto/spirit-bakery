@@ -2,6 +2,7 @@ id,archetype,role
 alarm_clock,moonburst,early spender
 beauty_sleep,glacier,all or nothing
 blanket_fort,glacier,filler
+bristle_up,glacier,conditional
 broom_swat,shared,filler
 channel,moonburst,engine
 comet_shower,shared,finisher
@@ -37,11 +38,14 @@ moonrise,shared,enabler
 moonstep,shared,link
 moonstruck_glance,tempt,enabler
 night_watch,glacier,conditional
+payback_pillow,glacier,scaler
 pillow_avalanche,glacier,all or nothing
 pillow_flurry,shared,finisher
 pillow_punch,shared,filler
+pillow_shove,glacier,scaler
 pinfeather_pillow,glacier,enabler
 pond_reflection,tempt,answer
+porcupine_dream,glacier,finisher
 puppy_eyes,tempt,conditional
 rem,moonburst,link
 rooster_call,moonburst,finisher
@@ -57,3 +61,4 @@ sweet_dream,shared,filler
 sweet_talk,tempt,filler
 wake_up,shared,engine
 waning_moon,shared,link
+weighted_blanket,glacier,enabler

@@ -26,9 +26,7 @@
 [ext_resource type="Resource" path="res://data/dungeon/props/snail_shell.tres" id="snail_shell"]
 [ext_resource type="Resource" path="res://data/dungeon/props/broken_sundial.tres" id="broken_sundial"]
 [ext_resource type="Resource" path="res://data/dungeon/props/white_flowers.tres" id="white_flowers"]
-[ext_resource type="Resource" path="res://data/dungeon/props/dead_bird_1.tres" id="dead_bird_1"]
-[ext_resource type="Resource" path="res://data/dungeon/props/dead_bird_2.tres" id="dead_bird_2"]
 
 [resource]
 script = ExtResource("lib")
-props = Array[ExtResource("prop")]([ExtResource("soul_flames"), ExtResource("iron_lantern"), ExtResource("grave_post"), ExtResource("hollow_log"), ExtResource("dead_tree_1"), ExtResource("dead_tree_2"), ExtResource("rock_1"), ExtResource("rock_2"), ExtResource("rock_3"), ExtResource("rock_4"), ExtResource("bone_pile"), ExtResource("spirit_candles"), ExtResource("mushrooms"), ExtResource("small_shrine"), ExtResource("crooked_grave"), ExtResource("leaning_grave"), ExtResource("hanging_bones"), ExtResource("rope_and_pickaxe"), ExtResource("bedroll_and_pack"), ExtResource("offering_bowl"), ExtResource("mossy_idol"), ExtResource("snail_shell"), ExtResource("broken_sundial"), ExtResource("white_flowers"), ExtResource("dead_bird_1"), ExtResource("dead_bird_2")])
+props = Array[ExtResource("prop")]([ExtResource("soul_flames"), ExtResource("iron_lantern"), ExtResource("grave_post"), ExtResource("hollow_log"), ExtResource("dead_tree_1"), ExtResource("dead_tree_2"), ExtResource("rock_1"), ExtResource("rock_2"), ExtResource("rock_3"), ExtResource("rock_4"), ExtResource("bone_pile"), ExtResource("spirit_candles"), ExtResource("mushrooms"), ExtResource("small_shrine"), ExtResource("crooked_grave"), ExtResource("leaning_grave"), ExtResource("hanging_bones"), ExtResource("rope_and_pickaxe"), ExtResource("bedroll_and_pack"), ExtResource("offering_bowl"), ExtResource("mossy_idol"), ExtResource("snail_shell"), ExtResource("broken_sundial"), ExtResource("white_flowers")])

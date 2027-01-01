@@ -15,7 +15,8 @@ deciders: []
 
 ## Status
 
-Accepted. Amended by `dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind`.
+Accepted. Amended by `dreams-cards-are-white-spell-pages-and-a-symbol-names-the-kind`, and on 2027-01-01 (Trello #196):
+Recoil is defense, no longer utility.
 
 ## Context
 
@@ -31,7 +32,7 @@ was printed on the face and the cauldron took any two cards of different colour 
 - **Utility, precisely.** An effect is utility (`CardEffect.is_utility`) when it does something without hurting the
   other side (`hurts_opponents`), protecting its own (`protects`) or dealing damage at all: draw, mana, Echo, made
   cards, discounts, Cleanse, stripping a Shield, and every status on an enemy or on the witch (Sleep, Tempt, Frail,
-  Recoil, Craving, attack bonus). Drawbacks are not utility: `LoseBlockEffect` and self damage say no, and so does the
+  Craving, attack bonus). Recoil is the exception: it protects, so it is defense. Drawbacks are not utility: `LoseBlockEffect` and self damage say no, and so does the
   spend gate itself (`SpendMoonlightEffect`). Heal is utility (it does not `protect`).
 - **Colours (`CardKindPalette.role_of`, first match wins).**
   1. A link card (`CardData.Kind.LINKER`, or any of Moon-phase, Wildcard, dynamic cost, Fits anywhere:

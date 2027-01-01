@@ -56,7 +56,7 @@ func _two_real_cards() -> Array[CardData]:
 	for file: String in DirAccess.get_files_at("res://data/cards"):
 		if file.ends_with(".tres") and out.size() < 2:
 			var card: CardData = load("res://data/cards/%s" % file) as CardData
-			if card != null:
+			if card != null and card.is_active():
 				out.append(card)
 	return out
 

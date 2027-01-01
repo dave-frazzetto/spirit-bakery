@@ -692,7 +692,7 @@ func _setup_page() -> void:
 	_face.shader = PAGE_SHADER
 	RenderingServer.canvas_item_set_material(get_canvas_item(), _face.get_rid())
 	var values: Dictionary[StringName, Variant] = {
-		&"page": _page.page, &"border": _page.border, &"gem": _page.gem,
+		&"page": _page.page, &"border": _page.border, &"ribbon": _page.ribbon, &"gem": _page.gem,
 		&"glint_color": _page.glint, &"trail_color": _page.glint_trail,
 		&"selected_color": CardFaceLook.get_default().selected_color,
 	}
@@ -712,8 +712,10 @@ func _refresh_page_style() -> void:
 	var symbol: Texture2D = CardKindSymbols.get_default().symbol_of(role)
 	var studs: Texture2D = _page.studs_of(card.rarity)
 	var metal: Array[Color] = _page.metal_of(card.rarity)
+	var ribbon: Array[Color] = _page.ribbon_colors_of(role)
 	var legendary: bool = card.rarity == CardData.Rarity.LEGENDARY
 	var values: Dictionary[StringName, Variant] = {
+		&"ribbon_left": ribbon[0], &"ribbon_right": ribbon[-1],
 		&"art": card.art if card.art != null else _page.placeholder_of(role),
 		&"kind": symbol, &"has_kind": symbol != null, &"studs": studs, &"has_studs": studs != null,
 		&"metal_base": metal[0], &"metal_light": metal[1],

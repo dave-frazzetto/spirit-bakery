@@ -42,8 +42,8 @@ enum School { NONE, DREAMS, ONI }
 ## Mana needed to play the card. Every card sacrificed gives the same flat mana
 ## ([member CombatSettings.sacrifice_mana]), so cards have no sacrifice value of their own.
 @export_range(0, 9) var cost: int = 0
-## Dynamic cost (R.E.M., SDD 6 FR-18): in a fight the card costs the previous chain cost + 1 (1 as the first card of a
-## sequence) and always links. [member cost] then only stores the first-card cost 1, for sorting and lists.
+## Dynamic cost (R.E.M., SDD 6 FR-18): in a fight the card costs the previous chain cost + 1 (0 as the first card of a
+## sequence) and always links. [member cost] then only stores the first-card cost 0, for sorting and lists.
 @export var dynamic_cost: bool = false
 ## Ethereal (SDD 6 FR-16): resolves once (never on replays), still counts as a link, and is exiled for the rest of the
 ## fight when the sequence breaks or clears. Sacrificed or discarded from the hand it goes to the discard pile.

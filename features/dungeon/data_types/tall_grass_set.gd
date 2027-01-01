@@ -1,6 +1,6 @@
 class_name TallGrassSet
 extends Resource
-## The patches of tall grass of a biome ([ClusterField]): thick groups of tall blades with thicker low clusters round them,
+## The patches of tall grass of a biome ([ClusterField]): groups of tall blades with low clusters round them,
 ## where they may grow ([TallGrassPlan]) and how they move. Only to look at: no collision, and enemies see over it.
 
 ## The tall drawings, picked by seed: about 70% of the witch as she stands in the room, at most

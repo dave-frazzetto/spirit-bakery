@@ -73,7 +73,7 @@ the places of the boss fight free.
 
 What the first version keeps to: calm at the start (lantern, white flowers, snail shell), then bones, then more growths and eyes towards
 the arena, irregular on both sides, about 3 m of the way free; in the arena groups along the edge with gaps, the tall hanging bones on
-the far side, only low pieces near the camera. `BossGloom` adds its own growths and dead birds round the boss (`standing_at` in
+the far side, only low pieces near the camera. `BossGloom` adds its own growths round the boss (`standing_at` in
 `data/dungeon/biomes/boss_room.tres`): leave those spots free. Each piece costs 2 draw calls, 3 with an eye.
 
 Grass, edge plants, floor squares, fog and the far wall row still come by themselves. Only a change of floors, walls, the socket or

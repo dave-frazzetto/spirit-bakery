@@ -175,6 +175,24 @@ func test_only_the_final_rooms_boss_draws_the_parasite_nearer() -> void:
 	assert_eq(context.infection_at(Vector2.ZERO), InfectionPick.HEAVY)
 
 
+func test_a_biome_shows_only_its_part_of_the_infected_decorations_and_all_of_the_floors() -> void:
+	var infected: Callable = func(multiplier: float, method: StringName) -> int:
+		var context := SceneryContext.new()
+		context.infection = _infection()
+		context.level = 7
+		context.seed_value = 9
+		context.biome = _biome(&"part", 1)
+		context.biome.infection_multiplier = multiplier
+		var count: int = 0
+		for i: int in 2000:
+			count += 1 if context.call(method, Vector2(i % 50, i / 50) * 0.5) != InfectionPick.CLEAN else 0
+		return count
+	var all: int = infected.call(1.0, &"infection_at")
+	assert_almost_eq(infected.call(0.5, &"infection_at") / float(all), 0.5, 0.08)
+	assert_eq(infected.call(0.0, &"infection_at"), 0)
+	assert_eq(infected.call(0.5, &"floor_infection_at"), all, "the floor keeps its own share")
+
+
 func test_the_real_shares_rise_and_fit_together() -> void:
 	var world: RoomWorld = autofree(ROOM_WORLD.instantiate())
 	var infection: InfectionSettings = world.infection

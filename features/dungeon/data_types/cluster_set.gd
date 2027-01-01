@@ -3,7 +3,7 @@ extends Resource
 ## The small plants and stones a biome scatters over its floor in clusters ([ClusterField]): low, only to look at, and how
 ## they are spread ([ClusterPlan]) and move.
 
-## The drawings that sway, picked by seed. At most 12 pixels high ([constant ClusterField.MAX_HEIGHT]), so they hide no
+## The drawings that move when the witch touches them, picked by seed. At most 12 pixels high ([constant ClusterField.MAX_HEIGHT]), so they hide no
 ## enemy or ingredient (tall grass is a set of its own, [TallGrassSet]).
 @export var pieces: Array[SceneryArt] = []
 ## The drawings that lie still (stones, roots): at most one in a group.
@@ -30,7 +30,8 @@ extends Resource
 @export_range(0.2, 3.0, 0.05) var edge_reach: float = 0.9
 
 @export_group("Movement")
-## How far the tips sway by themselves, in pixels of the drawing (0 = still).
+## How far the tips of what the witch touches sway, in pixels of the drawing. Nothing sways out of her reach
+## ([member push_radius]).
 @export_range(0.0, 3.0, 0.1) var sway_pixels: float = 0.9
 @export_range(0.0, 6.0, 0.1) var sway_speed: float = 1.6
 ## How far the tips bend away from the witch, in pixels of the drawing.
