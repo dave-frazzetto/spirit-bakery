@@ -50,6 +50,8 @@ drawing was dropped without a word.
 
 ## Consequences
 
+- With half the plants a patch covers about 45% of the witch's body on average instead of about 70%, and about a quarter of the places
+  in it cover almost none of it (estimated from the drawings). Other row and blade spacings at the same density change that by a few percent only.
 - A room of the forest has 6 to 8 patches (the edge 2, the prologue none) and up to about 120 blades in 4 draw calls. Patches overlap
   themselves on the screen, so a phone paints those pixels several times; the blades nearest the camera are drawn first to save some of it.
 - Obi and a roaming enemy can pass through a patch and are covered for that moment (the owner is fine with it).

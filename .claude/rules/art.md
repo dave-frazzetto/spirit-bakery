@@ -134,8 +134,8 @@ The boss room is a biome of its own with only bone piles, hanging bones and stan
 - **Ground shadows** lie under everything that stands: dark patches with a hard edge.
 - **Clusters** (grass, mushrooms) stay below knee height, so they hide no enemy or ingredient.
 - **Tall grass** is the one exception, in the sunken forest only (ADR `tall-grass-grows-in-patches-in-the-sunken-forest-and-hides-only-the-witch`):
-  a few patches of blades about 70% of the witch's height, with low grass round them. It covers her while she
-  walks through, her hat always shows, and it hides nothing else but, now and then, one ingredient that nothing gives away: patches stay clear of enemies' posts, gathering spots, gates,
+  a few patches of blades about 70% of the witch's height, with low grass round them. It covers about half of her body while she
+  walks through (with so few plants there are gaps), her hat always shows, and it hides nothing else but, now and then, one ingredient that nothing gives away: patches stay clear of enemies' posts, gathering spots, gates,
   the well, features, finds and props, more so on the camera's side. A few broad blades per drawing, and space
   between the plants (about 1.9 in a square metre): each stays readable, packed tighter they look like spines (owner's choice). None in the prologue.
 - **Grass stands still** (owner's choice), low and tall, in every biome: it sways and bends only where the witch touches it.
