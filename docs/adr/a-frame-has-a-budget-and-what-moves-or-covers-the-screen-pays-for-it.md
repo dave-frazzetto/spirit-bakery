@@ -30,7 +30,7 @@ hundreds of draw calls, 3D drawn behind opaque screens, and work nobody sees: th
   A change that could cost something is measured before and after with `tools/perf/web_bench.mjs`.
 - Hidden things sleep; billboards, shadows, glows and stars place themselves only when an input changed; `Cauldron` draws through
   `ShapeBatch`; the edge fog's upper layers have no mesh over the floor; rock in the bright fog has an unlit shader; the espresso game turns
-  the 3D off.
+  the 3D off, and so does the level-up screen, whose background is now opaque (owner's choice).
 - The dungeon has no bloom in any biome (`AbyssLook.glow_enabled`, off): about 6 ms on a sharp laptop screen. Lamps and flames keep
   their drawn glows, and phones never had bloom. The first-use warm-up then needs half its variants.
 
@@ -43,4 +43,4 @@ scissor question (its gain was an artefact of Chrome's throttle).
 - The forest, the caves and fights look very slightly less soft round bright things. One tick in a biome's look brings bloom back; the
   warm-up then covers both ways again.
 - The budget rests on one Intel Mac. A phone's frame rate can only be read on a phone (`?perf=1`).
-- The level-up offer and the spell book are still over the budget on sharp screens; building the next room still stops the game for about half a second.
+- The spell book is still over the budget on sharp screens; building the next room still stops the game for about half a second.

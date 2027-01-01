@@ -57,6 +57,7 @@ func test_cards_flip_before_the_pick_and_each_level_gets_its_own_reveal() -> voi
 	assert_eq(run.pending_level_offers(dungeon.settings), pending, "nothing can be chosen before the last flip")
 	assert_true(await _until_open(dungeon))
 	assert_true(picker.get_cards().all(func(c: RewardCard) -> bool: return c.is_face_up()), "every card turned")
+	assert_true(dungeon.get_viewport().disable_3d, "the dungeon behind the ball is not drawn")
 	var offer: Array[CardData] = picker.get_offer()
 	assert_eq(offer, LevelRevealPlan.sorted(offer), "ascending rarity")
 	picker.choose(0)
@@ -65,6 +66,7 @@ func test_cards_flip_before_the_pick_and_each_level_gets_its_own_reveal() -> voi
 	picker.skip()
 	assert_true(await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State]))
 	assert_true(await wait_until(func() -> bool: return not dungeon.get_level_reveal().visible, 6.0), "the screen closes")
+	assert_false(dungeon.get_viewport().disable_3d, "the dungeon is drawn again")
 	assert_eq(run.pending_level_offers(dungeon.settings), 0)
 	assert_eq(run.deck.size(), deck + 1, "a skip takes nothing")
 

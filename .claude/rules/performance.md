@@ -19,7 +19,7 @@ draws, moves or runs each frame. Numbers, method and history: `docs/performance/
 2. **Nothing recomputes what did not change.** A `_process` that only places or checks something returns at once when its inputs (camera,
    owner, settings) are the same as last time; better a signal than a check every frame.
 3. **A picture that fully hides the room turns the 3D off** (`Viewport.disable_3d`) and gives it back on every way out, as
-   `EspressoGame` does.
+   `EspressoGame` and `LevelReveal` do.
 4. **A `SubViewport` is never left on `UPDATE_ALWAYS`.** A still picture is drawn once (`UPDATE_ONCE`) when it changes. The bakery's pot
    is the one moving picture drawn that way; no second one on the same screen.
 5. **Many shapes, one draw.** Repeated things are a `MultiMesh` (3D) or a `ShapeBatch` (2D `_draw`), never a node or a draw call each.

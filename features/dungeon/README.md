@@ -585,7 +585,8 @@ down and closed; the reveal turns those same nodes over in ascending rarity and 
 level, `redeal` after a reroll, `show_ready` for an offer restored from a save, `close` after the last and `cancel` on abandon. Order and steps
 are node-free in `logic/level_reveal_plan.gd`, every number is in `data/dungeon/level_reveal_settings.tres`. `instant` skips the reveal.
 The first offer of a batch opens with the ritual: a layer behind the cards (`BallInside`: halo, depth, haze) and one in front (`BallFront`: `fog.gdshader`,
-glass) scale together with the picker, so the viewer sinks into the ball while the fog clears. Three taps on the screen skip it
+glass) scale together with the picker, so the viewer sinks into the ball while the fog clears. The backdrop is opaque: once it is fully there the
+3D behind it is off (`_cover_room`), and it is back before the screen fades out and when the scene is left. Three taps on the screen skip it
 (`logic/level_reveal_skip.gd`: never the first ritual of a save, story flag `level_reveal_seen`). Art: `tools/art/build_reveal_art.gd` bakes
 `assets/art/cards/card_back.png` and `assets/art/reveal/`; replace the PNGs to change it.
 What each flip plays comes from `LevelRevealPlan.Step`: the shake and the glow are on `RewardCard`, bursts, rings and the flash are 2D in `ui/reveal_fx.gd` (one

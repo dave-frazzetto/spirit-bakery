@@ -43,6 +43,9 @@ those numbers vary by several ms. Bloom was still on in all of them.
 **Bloom** was then turned off. Switched off in the new build it saved, at 2880x1620, 6.3 ms in the forest, 5.9 in the caves and 6.2 in the
 fight (1.7, 1.7 and 1.1 at 1920x1080). That leaves about 16 to 17 ms there. Phones never had it.
 
+**The level-up screen** then got an opaque background with the 3D off behind it (owner's choice): worth 18.7 ms at 2880x1620 and 5.5 at 1920x1080
+when switched off in the old build.
+
 ## What each thing cost before the changes
 
 Milliseconds of the graphics chip unless said otherwise. "-": within the noise.
@@ -64,8 +67,7 @@ Milliseconds of the graphics chip unless said otherwise. "-": within the noise.
 
 ## Still over the budget, or open
 
-- At 2880x1620: the level-up offer (the dungeon is still drawn behind the crystal ball, since it shows faintly in the corners; turning it off
-  was worth 18.7 ms) and the spell book (the bakery behind it).
+- At 2880x1620: the spell book (the bakery behind it).
 - With the slow processor: the four-enemy fight, the spell book and the cafe (the cafe is also over the phone's 8 ms).
 - Single long frames: walking into the next room stops for about 0.5 s (1.6 s with the slow processor) while it is built. Parts:
   `RoomBuilder.build`, the walls and edge fog, the cave rock, the floor tiles, the grass. Covered by the map, not improved yet.
