@@ -4,9 +4,9 @@
 [ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="2"]
 [ext_resource type="Resource" uid="uid://wgsdsgc8nf4h" path="res://data/enemy_actions/devourer_crush.tres" id="3"]
 [ext_resource type="Resource" uid="uid://bghg5jtt1jdqp" path="res://data/enemy_actions/devourer_lay_spores.tres" id="4"]
-[ext_resource type="Resource" uid="uid://bqagfgbaair4c" path="res://data/enemy_actions/devourer_harden.tres" id="5"]
+[ext_resource type="Resource" uid="uid://bqagfgbaair4c" path="res://data/enemy_actions/devourer_focus.tres" id="5"]
 [ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="5_q50cr"]
-[ext_resource type="Resource" uid="uid://bh7643iubmxvt" path="res://data/enemy_actions/devourer_strike.tres" id="6"]
+[ext_resource type="Resource" uid="uid://bh7643iubmxvt" path="res://data/enemy_actions/devourer_wither.tres" id="6"]
 [ext_resource type="Resource" uid="uid://bq6vykwv4anaq" path="res://data/enemy_actions/devourer_shelter.tres" id="8"]
 [ext_resource type="Resource" uid="uid://b1g443b8cmxfo" path="res://data/enemies/abyss_devourer_eye.tres" id="9"]
 

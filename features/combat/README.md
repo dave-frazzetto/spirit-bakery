@@ -116,10 +116,10 @@ Eight enemy spirits have one archetype each:
 - The boss is shown to the player as the Abyss Devourer, with the same name and look as the prologue's.
 - Its files are `abyss_devourer` and its actions `devourer_*`; the prologue's monster is `abyss_devourer_prologue` with
   `devourer_prologue_*`.
-- Phase one loop: Crush, Lay Spores, Harden. At half health it is stunned (a symbol instead of its intent); the player
+- Phase one loop: Crush, Lay Spores, Focus (damage, then Swell). At half health it is stunned (a symbol instead of its intent); the player
   finishes the turn, and its next turn is only the change: it swallows the familiar and its eye (`abyss_devourer_eye`)
   takes the front place and the aim. Both show their intents and act from the enemy turn after that.
-- Phase two loop: Strike, Wither, Harden, Shelter (a shield charge for the eye; only while the eye lives). The eye
+- Phase two loop: Wither (damage and Frail), Focus, Shelter (a shield charge for the eye; only while the eye lives). The eye
   alternates Gaze and Flicker and hits harder after each of its turns (Swell).
 - While the eye lives no card can spend the familiar's resource (Moonlight, the Oni's Fear). The meter still fills,
   Moon-phase links still pay and every star still works.
