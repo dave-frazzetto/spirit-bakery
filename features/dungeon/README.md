@@ -133,7 +133,8 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
   edge with rocks dark against them, and spires in its gaps (`logic/AbyssPlan`; group "Round the platform" of `AbyssLook`:
   `glow_every`, `glow_depth`, `glow_off`, `glow_rocks`). They stay below and beside the floor. **Sunlit depths and boss room** are the same 3D
   cave wrapped in pale fog (`data/dungeon/biomes/{sunlit,boss}_look.tres`, `pale_edge_fog.tres`): `cave_haze` 1 draws the rock
-  unlit, as vague flat shapes; no bloom, eyes, pit glows or motes; the fight mist takes the void's colour as everywhere.
+  unlit, as vague flat shapes, with a cheaper shader of its own (`cave_rock_flat.gdshader`);
+  no eyes, pit glows or motes; the fight mist takes the void's colour as everywhere.
   No painted background. `cliff_fade_depth` above 0 draws their cliffs in the void's colour with that short fade, so
   they are no flat boxes against the fog.
 - **Boss room** (`world/boss_gloom.gd`, `data/dungeon/biomes/boss_room.tres`, only the biome with `boss_room`): from the
@@ -176,8 +177,9 @@ floor's edge is not drawn (`drawn = false`): the far, left and right edges sink 
 the forest and the caves (`data/dungeon/scenery/edge_fog_settings.tres`), pale in the sunlit depths and the boss room
 (`pale_edge_fog.tres`); on the near side the floor ends at the drop. `logic/EdgeFogPlan` works out, for a grid of points,
 how far each is from the nearest fogged border and from the floor; `world/EdgeFog` makes one mesh of the points in reach
-and draws it as a few layers above each other (4, in touch mode 2) in one draw call. The shader turns the distances into
-drifting wisps, so the fog has no corners or ends: it thins out over the floor and melts away over the pit and the near
+and draws it as a few layers above each other (4, in touch mode 2) in two draw calls: the lowest layer, and the upper ones,
+which have no mesh over the floor (they would be clear there, and clear fog costs as much as thick fog). The shader turns the
+distances into drifting wisps, so the fog has no corners or ends: it thins out over the floor and melts away over the pit and the near
 corners. Only the lowest layer lies over the floor, and a gate's opening stays clear.
 Where an edge wall runs on into the room, floor on both sides, that stretch is drawn like an inner wall
 (`EdgeFogPlan.parts_on_floor`). `at_sides = false` gives a biome its drawn side drops back.
@@ -204,7 +206,7 @@ giant columns" below. Doors are **gates**
 (`world/GateView`): each biome names a `GateSet` (closed, open, glow, `data/dungeon/scenery/gates/`; the boss room takes the
 sunlit depths'), never infected. An open drawing whose opening is off its middle is
 moved back with `open_shift_px` (the caves' rolled boulder). The next room's icon sits in the opening on a dark plate
-(`ExitDoor.icon_height`, up the drawing; `icon_width`), with no caption (only the overview map labels its nodes). On a closed gate it has no plate and is dimmed
+(`ExitDoor.icon_height`, up the drawing; `icon_width`), with no caption (only the overview map labels its nodes). Its viewport draws one picture each time `ExitDoor._refresh` runs, never by itself: an icon that moves would need more. On a closed gate it has no plate and is dimmed
 (`closed_icon_tint`); in a fight it leaves with the decoration. Every door stands on the far wall and faces the camera, so there is
 one view (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; the section lint, the plan check and the layout
 check reject any other).
@@ -247,7 +249,7 @@ trunk is its own mesh and is hidden while the column is see-through (two drawing
 A set's `jitter_side`,
 `jitter_depth`, `sink_px`, `low_wall_brightness` and `shade_jitter` keep a row of low walls uneven. Stretches of
 wall (about 2 m) and whole columns turn see-through while they hide the witch, a fighter, or a near enemy, gathering spot,
-feature or door (`logic/SeeThroughRule`, `world/PillarSight`, `data/dungeon/see_through_settings.tres`). A gathering spot
+feature or door (`logic/SeeThroughRule`, `world/PillarSight`, `data/dungeon/see_through_settings.tres`); the look is skipped while the camera and all of them stand still. A gathering spot
 standing in front of the witch fades to `spot_alpha` while it covers her (`spot_reach`). Each biome names
 its drawings and placement numbers in an `InnerWallSet` (`data/dungeon/scenery/*/*_walls.tres`).
 `tools/rooms/inner_walls_probe.gd` photographs them (`?part=rooms`, `walls`, `sight`, `fights`, `one`, `short`, `other`).
@@ -477,9 +479,11 @@ is built and before its music, lines and walking: one of every effect in the rea
 are drawn at launch behind the boot notice (`BootWarmUp` in `core/ui/boot_notice/`). Skipped when instant or headless.
 
 The Compatibility renderer also compiles a second shader for a thing an `OmniLight3D` reaches, and another for every
-thing when glow is off (the sunlit depths and the boss room), so the 3D warm-up is drawn four ways: room lamps off and
-one warm-up lamp on, glow on and off (`RoomWorld.vary_warm_up`). The cave's eye, mote and pit glow materials are kept
-too (`CaveBackdrop.warm_up`): the looks without pit glows would free their shader.
+thing when bloom (`AbyssLook.glow_enabled`) is the other way, so the 3D warm-up is drawn with the room lamps off and with
+one warm-up lamp on, and both again with the other bloom if the biomes differ in it (`RoomWorld.vary_warm_up`,
+`glow_varies`; today no biome has bloom). The cave's eye, mote and pit glow materials are kept
+too (`CaveBackdrop.warm_up`): the looks without pit glows would free their shader. So is the flat rock of the bright fog,
+which no room before the sunlit depths draws.
 
 **Adding an effect that first appears in the middle of play?** Draw it in one of those two methods, with the real
 effect's own node or material, and return its material: Godot frees a generated shader with its last material, so one of
@@ -581,7 +585,8 @@ down and closed; the reveal turns those same nodes over in ascending rarity and 
 level, `redeal` after a reroll, `show_ready` for an offer restored from a save, `close` after the last and `cancel` on abandon. Order and steps
 are node-free in `logic/level_reveal_plan.gd`, every number is in `data/dungeon/level_reveal_settings.tres`. `instant` skips the reveal.
 The first offer of a batch opens with the ritual: a layer behind the cards (`BallInside`: halo, depth, haze) and one in front (`BallFront`: `fog.gdshader`,
-glass) scale together with the picker, so the viewer sinks into the ball while the fog clears. Three taps on the screen skip it
+glass) scale together with the picker, so the viewer sinks into the ball while the fog clears. The backdrop is opaque: once it is fully there the
+3D behind it is off (`_cover_room`), and it is back before the screen fades out and when the scene is left. Three taps on the screen skip it
 (`logic/level_reveal_skip.gd`: never the first ritual of a save, story flag `level_reveal_seen`). Art: `tools/art/build_reveal_art.gd` bakes
 `assets/art/cards/card_back.png` and `assets/art/reveal/`; replace the PNGs to change it.
 What each flip plays comes from `LevelRevealPlan.Step`: the shake and the glow are on `RewardCard`, bursts, rings and the flash are 2D in `ui/reveal_fx.gd` (one

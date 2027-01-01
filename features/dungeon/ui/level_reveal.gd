@@ -52,6 +52,11 @@ func _ready() -> void:
 	cancel()
 
 
+## Taken out of the tree with an offer open (a run quit from the game menu), it never leaves the next scene without 3D.
+func _exit_tree() -> void:
+	get_viewport().disable_3d = false
+
+
 func _process(delta: float) -> void:
 	if not visible:
 		return
@@ -157,6 +162,7 @@ func close(instant: bool = false) -> void:
 	_audio.fade_out()
 	if not await _clear_table(sequence):
 		return
+	_cover_room(false)  # The dungeon shows through the fade.
 	_new_tween().tween_property(self, ^"modulate:a", 0.0, settings.fade_out_seconds)
 	if await _tween_done(sequence):
 		_take_down()
@@ -238,6 +244,13 @@ func _set_shown(amount: float) -> void:
 	_backdrop.modulate.a = amount
 	_ball_inside.modulate.a = amount
 	_ball_front.modulate.a = amount
+	_cover_room(amount >= 1.0)
+
+
+## The backdrop is opaque once it is fully there: the dungeon behind it is not drawn then.
+func _cover_room(covered: bool) -> void:
+	if is_inside_tree():
+		get_viewport().disable_3d = covered
 
 
 ## 0 = the ball as it appears, 1 = inside it. The size grows by a constant factor per step, like walking closer.

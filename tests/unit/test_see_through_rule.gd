@@ -70,3 +70,14 @@ func test_a_drawing_that_turns_to_the_camera_is_tested_in_the_screens_axes() -> 
 	var camera: Array[Vector3] = [Vector3(0, 10, 10)]
 	assert_false(rule.update(0.1, camera, _at(3, -2), down), "beside it on screen")
 	assert_true(rule.update(0.1, camera, _at(0, -2), down), "behind it on screen")
+
+
+func test_settled_means_that_the_same_look_again_changes_nothing() -> void:
+	assert_true(rule.is_settled(), "nothing is see-through")
+	rule.update(0.1, CAMERA, _at(0, -2))
+	assert_true(rule.is_settled(), "it still hides her")
+	assert_false(rule.update(0.5, CAMERA, _at(0, -2)))
+	rule.update(0.1, CAMERA, _at(5, -2))
+	assert_false(rule.is_settled(), "it waits to come back")
+	rule.update(0.3, CAMERA, _at(5, -2))
+	assert_true(rule.is_settled())

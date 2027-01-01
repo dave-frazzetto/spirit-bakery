@@ -117,6 +117,11 @@ var _tween: Tween
 ## Picks the idle loop's starting frame (its own generator: the game's seeded randomness is untouched).
 var _idle_rng := RandomNumberGenerator.new()
 var _dead: bool = false
+## What the drawing was last turned for ([method _orient]): the camera's and its own rotation, [member tilt] and
+## [member lean] (INF: turn it again).
+var _seen_camera: Basis
+var _seen_own: Basis
+var _seen_turn: Vector2 = Vector2.INF
 var _hop_tween: Tween
 var _hop_mover: Node3D
 var _hop_target: Vector3 = Vector3.ZERO
@@ -599,21 +604,26 @@ func _update_shield() -> void:
 		GlowSprite.set_shield_art(_sprite.material_overlay as ShaderMaterial, shown)
 
 
+## Turns the drawing to the camera; does nothing while neither has turned since the last time.
 func _orient() -> void:
-	if _face == null:
+	if _face == null or not is_inside_tree():
 		return
 	var pitch: float
 	var yaw: float = 0.0
-	var viewport: Viewport = get_viewport()
-	var cam: Camera3D = viewport.get_camera_3d() if viewport != null else null
+	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam != null and cam.is_inside_tree():
+		var turn := Vector2(tilt, lean)
+		if turn == _seen_turn and cam.global_basis == _seen_camera and global_basis == _seen_own:
+			return
+		_seen_turn = turn
+		_seen_camera = cam.global_basis
+		_seen_own = global_basis
 		var forward: Vector3 = -cam.global_basis.z.normalized()
 		pitch = asin(clampf(-forward.y, -1.0, 1.0))
 		yaw = cam.global_basis.orthonormalized().get_euler(EULER_ORDER_YXZ).y
 	else:
+		_seen_turn = Vector2.INF
 		# No current camera (in the editor): lean as the game camera will (data/world/camera_settings.tres).
 		pitch = deg_to_rad(CameraSettings.load_default().pitch_degrees)
-	var scale_now: Vector3 = global_basis.get_scale() if is_inside_tree() else Vector3.ONE
-	var basis_now := (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch * lean) * Basis(Vector3.BACK, tilt)).scaled(scale_now)
-	if is_inside_tree():
-		_face.global_basis = basis_now
+	_face.global_basis = (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -pitch * lean) * Basis(Vector3.BACK, tilt)) \
+			.scaled(global_basis.get_scale())

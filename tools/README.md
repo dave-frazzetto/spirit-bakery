@@ -3,6 +3,13 @@
 Probes, offline builders and the Card Lab. Commands are in [CLAUDE.md](../CLAUDE.md), "Running".
 Art ownership and swapping a drawing: [art/README.md](art/README.md).
 
+## Speed: `perf/`
+
+- `perf/web_bench.mjs` measures the web build in headless Chrome on the real GPU, scene by scene: frame time, scripts,
+  drawing, the graphics chip, and what each "switch" of `perf/switches.json` (a light, a fog, all enemies...) costs. Its
+  header explains the options, the columns and how to add a switch or a scene.
+- `perf/explore_bench.tscn` is the older benchmark of the desktop build (it opens a window).
+
 ## Room probes
 
 - `rooms/dungeon_scenery_probe.gd` takes screenshots of the dungeon look: `?part=biomes&level=` 1, 2, 4, 6 or 7 (exploring

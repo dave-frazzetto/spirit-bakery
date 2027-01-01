@@ -200,6 +200,9 @@ Shared 2.5D room pieces.
 
 ### `PlaceholderBillboard` and `DustPuff`
 
+- `PlaceholderBillboard`, `GlowSprite`, `InteractionStar` and `GroundShadow` follow the camera and their thing by themselves,
+  and move their pieces only when one of them has changed. A new property that changes where a piece stands joins that
+  comparison (`_seen_*`) and `tests/unit/test_facing_camera.gd`.
 - `PlaceholderBillboard` is painted by `PlaceholderPainter`, and has `facing_away` and `play_hop_to`.
 - Its `sprite_frames` show animated pixel art on an `AnimatedSprite3D`.
 - The `idle_animation` loops (with `animation_speed_scale`), and attack, hit and death play with the fight movements.
@@ -288,7 +291,7 @@ Shared 2.5D room pieces.
 - `GuidedTour` is the dimmed spotlight tour with Obi's lines: `play(tour, area_rect, seen_flag)`.
 - It runs the recipe tour, the shop front's tours and the Go to sleep tour.
 
-### `ItemIcon`, `BlinkFrames`, `Cauldron`
+### `ItemIcon`, `BlinkFrames`, `Cauldron`, `ShapeBatch`
 
 - `ItemIcon` shows one `IngredientData`, `RecipeData` or `DrinkData` via `set_item(res, count)`.
 - It draws the art or a placeholder colour, with an "xN" badge, in SMALL, MEDIUM or LARGE.
@@ -300,11 +303,14 @@ Shared 2.5D room pieces.
 - `Cauldron` is the drawn cauldron, shared by the kitchen, Pastry Time, the save icon and the boot screen.
 - Its brew is green, with an optional stirring ladle (`drive_ladle(angle)`), a charge ring, a boil and a red jinx mix.
 - `magic_mix` is the purple flare of a hex.
+- It moves every frame, so it collects its shapes in `ShapeBatch`es, each drawn in one go. Use one for any drawing of many
+  moving shapes: every `draw_circle`, `draw_arc` or polygon is a draw call of its own, which is slow in the web build.
 
 ### `save_indicator/`, `studio_logo/` and `boot_notice/`
 
 - The `SaveIndicator` autoload shows a stirring cauldron in the bottom-right corner on every visible save, with no text.
 - The cauldron is red when the write failed.
+- Off screen it is hidden and `stepped`, so it neither animates nor redraws; `_ready` runs it in so it first shows with bubbles.
 - `studio_logo/` is the main scene: every launch starts with the logo of the studio, Fika Palace (`logo/fika_palace.png`).
 - The camera starts at the foot of the tower, climbs slowly then faster, stops at the tea room and moves in on the name.
 - Then the screen fades to black and the boot notice follows. Any input skips to the fade.

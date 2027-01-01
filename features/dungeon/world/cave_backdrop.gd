@@ -14,6 +14,8 @@ extends Node3D
 ## colour with depth so the pit has no visible bottom.
 
 const ROCK_SHADER: Shader = preload("res://features/dungeon/world/cave_rock.gdshader")
+## The same rock with [member AbyssLook.cave_haze] at 1, unlit.
+const FLAT_ROCK_SHADER: Shader = preload("res://features/dungeon/world/cave_rock_flat.gdshader")
 ## Facets of a spire or a tooth: few, for a chiselled look and a light mesh.
 const FACETS: int = 6
 
@@ -317,7 +319,9 @@ static func _inside_any(at: Vector2, rects: Array[Rect2]) -> bool:
 
 static func _rock_material(look: AbyssLook) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
-	mat.shader = ROCK_SHADER
+	mat.shader = FLAT_ROCK_SHADER if look.cave_haze >= 1.0 else ROCK_SHADER
+	# After everything else that is solid, so the rock hidden under the floor costs nothing.
+	mat.render_priority = Material.RENDER_PRIORITY_MAX
 	mat.set_shader_parameter(&"rock_color", look.rock_color)
 	mat.set_shader_parameter(&"deep_color", look.deep_color)
 	mat.set_shader_parameter(&"rim_color", look.rim_color)
@@ -500,18 +504,24 @@ static func _mote_material() -> StandardMaterial3D:
 static func warm_up(holder: Node3D, at: Vector3, facing: Basis) -> Array[Material]:
 	var glow: StandardMaterial3D = _glow_material(Color.WHITE)
 	var eye: StandardMaterial3D = _eye_material(Color.WHITE)
-	var kept: Array[Material] = [glow, eye]
+	# First drawn in the sunlit depths, rooms after the first one.
+	var flat_rock := ShaderMaterial.new()
+	flat_rock.shader = FLAT_ROCK_SHADER
+	var kept: Array[Material] = [glow, eye, flat_rock]
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * 0.2
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = quad
 	mesh.material_override = eye
+	var rock := MeshInstance3D.new()
+	rock.mesh = quad
+	rock.material_override = flat_rock
 	# The glows are a MultiMesh, which has a shader variant of its own.
 	var sheet := MultiMeshInstance3D.new()
 	sheet.multimesh = _glow_sheets(1)
 	sheet.multimesh.set_instance_transform(0, Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3.ONE * 0.2), Vector3.ZERO))
 	sheet.material_override = glow
-	for drawn: GeometryInstance3D in [mesh, sheet] as Array[GeometryInstance3D]:
+	for drawn: GeometryInstance3D in [mesh, rock, sheet] as Array[GeometryInstance3D]:
 		drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(drawn)
 		drawn.global_transform = Transform3D(facing, at)

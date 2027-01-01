@@ -38,6 +38,24 @@ float gloom_level(vec2 at) {
 	return clamp(ceil((gloom_radius - away) / gloom_band), 0.0, gloom_steps) / gloom_steps;
 }
 
+// The same, without the noise where the border cannot wander to. For soft drawings (the edge fog): the GPU may round the
+// noise another way in here, which moves a few pixels of a hard border.
+float gloom_level_soft(vec2 at) {
+	if (gloom_radius <= 0.0) {
+		return 0.0;
+	}
+	// The most the noise moves the border either way: half of the weights of its two sizes.
+	float wander = 0.675 * gloom_ragged;
+	float away = distance((floor(at * 32.0) + 0.5) / 32.0, gloom_centre);
+	if (away - wander >= gloom_radius) {
+		return 0.0;
+	}
+	if (away + wander <= gloom_radius - gloom_band * gloom_steps) {
+		return 1.0;
+	}
+	return gloom_level(at);
+}
+
 // How dark the void is in the direction ray (world) from camera: the sight line is taken to the ground it would meet below
 // the floor, but never farther north than the dark's far side. There the height counts as distance too.
 float gloom_void_level(vec3 camera, vec3 ray) {

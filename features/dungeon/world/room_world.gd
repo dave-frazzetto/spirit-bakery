@@ -1757,8 +1757,7 @@ func warm_up_effects() -> Array[Material]:
 
 ## Draws what [method warm_up_effects] drew, and the room, another way. The Compatibility renderer compiles another
 ## shader, unshaded or not, for a thing [param lamp] reaches (a later room's braziers reach all kinds of scenery), and
-## for every thing when glow is the other way than the first room has it ([param other_glow]: the sunlit depths and the
-## boss room have none).
+## for every thing when glow is the other way than the first room has it ([param other_glow], see [method glow_varies]).
 func vary_warm_up(lamp: bool, other_glow: bool) -> void:
 	if _warm_up_holder == null:
 		return
@@ -1773,6 +1772,17 @@ func vary_warm_up(lamp: bool, other_glow: bool) -> void:
 		# Where the player's settings never glow, no room will.
 		if other_glow and (not InputMode.is_touch() or InputMode.settings.world_glow):
 			_environment.environment.glow_enabled = not _environment.environment.glow_enabled
+
+
+## True when some biomes glow and others do not, so both ways need their shaders.
+func glow_varies() -> bool:
+	var glowing: int = 0
+	var looks: int = 0
+	for biome: DungeonBiome in biomes:
+		if biome != null and biome.look != null:
+			looks += 1
+			glowing += int(biome.look.glow_enabled)
+	return glowing > 0 and glowing < looks
 
 
 func end_warm_up() -> void:

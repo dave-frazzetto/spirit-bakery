@@ -222,6 +222,21 @@ func test_skipping_the_demo_counts_as_seen_and_unfreezes_the_cafe() -> void:
 	assert_false(shop.get_espresso().is_tour_playing(), "skipped counts as seen")
 
 
+## The mini game's backdrop hides the whole cafe, so the 3D world is not drawn then; every way out brings it back.
+func test_the_cafe_is_drawn_again_however_the_mini_game_ends() -> void:
+	var shop: ShopFront = await _open_shop_front()
+	var view: Viewport = shop.get_viewport()
+	var game: EspressoGame = shop.get_espresso()
+	for leave: Callable in [game.done, game.close_without_drink]:
+		game.open(DayCycle.bakery_settings(), DayCycle.drink_menu())
+		assert_true(view.disable_3d, "hidden by the backdrop")
+		leave.call()
+		assert_false(view.disable_3d, "drawn again after %s" % leave.get_method())
+	game.open(DayCycle.bakery_settings(), DayCycle.drink_menu())
+	assert_not_null(await route(&"main_menu"))
+	assert_false(view.disable_3d, "drawn again after leaving the scene with the mini game open")
+
+
 ## A clock of the live cafe: the patience left in every open bubble (it only runs while the cafe does).
 func _patience_left(session: CafeSession) -> float:
 	var total: float = 0.0

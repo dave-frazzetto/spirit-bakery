@@ -17,6 +17,8 @@ var _candidates: Array[FightOcclusion.Candidate] = []
 var _settings: SeeThroughSettings
 var _rule: SeeThroughRule
 var _wait: float = 0.0
+## What [member _rule] last looked at ([method _view_of]; empty: look again).
+var _seen: PackedVector3Array = []
 ## What a running fight must keep in view (empty: exploring).
 var _fight_cameras: Array[Vector3] = []
 var _fight_targets: Array[FightOcclusion.ActorBox] = []
@@ -82,6 +84,7 @@ func watch_fight(cameras: Array[Vector3], targets: Array[FightOcclusion.ActorBox
 	_fight_cameras = cameras.duplicate()
 	_fight_targets = targets.duplicate()
 	_wait = 0.0
+	_seen.clear()
 
 
 ## Back to what [method tick] is given.
@@ -93,6 +96,7 @@ func end_fight() -> void:
 	_covering = []
 	_fight_cameras = []
 	_fight_targets = []
+	_seen.clear()
 
 
 ## Looks again when it is time. [param exploring_targets] is only called then, and only outside fights: it returns the
@@ -111,14 +115,16 @@ func tick(delta: float, camera: Transform3D, exploring_targets: Callable) -> voi
 		_fade_covering_spots(exploring[0])
 	if _rule == null:
 		return
+	var targets: Array[FightOcclusion.ActorBox] = exploring if _fight_targets.is_empty() else _fight_targets
+	var view: PackedVector3Array = _view_of(camera, targets)
+	if view == _seen and _rule.is_settled():
+		return
+	_seen = view
 	var cameras: Array[Vector3] = [camera.origin]
 	var bases: Array[Basis] = [camera.basis]
 	for at: Vector3 in _fight_cameras:
 		cameras.append(at)
 		bases.append(_fight_basis)
-	var targets: Array[FightOcclusion.ActorBox] = _fight_targets
-	if targets.is_empty():
-		targets = exploring
 	_rule.update(_settings.check_seconds, cameras, targets, bases)
 	_fader.set_camera_position(camera.origin)
 	var through: Dictionary[int, bool] = {}
@@ -145,6 +151,16 @@ func tick(delta: float, camera: Transform3D, exploring_targets: Callable) -> voi
 		else:
 			_applied.erase(index)
 			_fader.restore(_meshes[index], _settings.fade_in_seconds)
+
+
+## Everything that can change between two looks: the camera and the boxes that must stay in view (a fight's own cameras
+## only change with [method watch_fight]).
+static func _view_of(camera: Transform3D, targets: Array[FightOcclusion.ActorBox]) -> PackedVector3Array:
+	var view := PackedVector3Array([camera.origin, camera.basis.x, camera.basis.y, camera.basis.z])
+	for target: FightOcclusion.ActorBox in targets:
+		view.append(target.feet)
+		view.append(Vector3(target.height, target.half_width, 0.0))
+	return view
 
 
 ## A spot just in front of the witch, taller than she is, is drawn over her: it turns see-through.

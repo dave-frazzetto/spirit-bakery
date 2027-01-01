@@ -28,6 +28,10 @@ var _glow: MeshInstance3D
 var _flashing: bool = false
 ## Seconds left of the rest or the flash.
 var _left: float = 0.0
+## What it was last placed for ([method _place]): the camera, the point on its thing (INF: place it again) and [member nudge_px].
+var _seen_camera: Transform3D
+var _seen_point: Vector3 = Vector3.INF
+var _seen_nudge: Vector2
 ## Its own generator: the game's seeded randomness is untouched.
 var _rng := RandomNumberGenerator.new()
 
@@ -78,13 +82,19 @@ func _set_flashing(on: bool) -> void:
 	_glow.visible = on
 
 
+## Does nothing while neither its point on the thing nor the camera has moved since the last time.
 func _place() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
-	var facing := Basis.from_euler(CameraSettings.load_default().view_rotation())
-	if camera != null:
-		facing = camera.global_basis.orthonormalized()
 	var thing := get_parent() as PlaceholderBillboard
+	# The point, not the thing's transform: the drawing hops and sways by itself.
 	var at: Vector3 = thing.get_point_global(settings.offset) if thing != null else global_position
+	if camera != null and at == _seen_point and camera.global_transform == _seen_camera and nudge_px == _seen_nudge:
+		return
+	_seen_point = at if camera != null else Vector3.INF
+	_seen_camera = camera.global_transform if camera != null else Transform3D.IDENTITY
+	_seen_nudge = nudge_px
+	var facing: Basis = camera.global_basis.orthonormalized() if camera != null \
+			else Basis.from_euler(CameraSettings.load_default().view_rotation())
 	at += (facing.x * nudge_px.x + facing.y * nudge_px.y) * settings.size / InteractionStarSettings.PIXELS_PER_METRE
 	var nearer: Vector3 = at.direction_to(camera.global_position) if camera != null else facing.z
 	at += nearer * settings.towards_camera
