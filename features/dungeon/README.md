@@ -232,7 +232,7 @@ behind that edge, or it seems to float. `attach` also takes a shadow drawing of 
 
 **The star** (`core/world/InteractionStar`, ADR `usable-things-carry-one-white-star-that-flashes-now-and-then`): gathering spots,
 centrepieces and the well carry one until they are used up, the pentagram while it is yellow. Gates have none. A new usable
-thing gets one too. It is a child of its thing, so it leaves for a fight with it; the pentagram's is in `fight_decor` itself.
+thing of the dungeon gets one too (the bakery and the cafe have none). It is a child of its thing, so it leaves for a fight with it; the pentagram's is in `fight_decor` itself.
 
 **Low walls and giant columns:** every drawing is a flat cut-out facing the camera
 (`world/InnerWalls`), laid out by the node-free `logic/InnerWallPlan`. A wall inside the room is a row of pieces along x

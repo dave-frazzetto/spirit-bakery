@@ -16,6 +16,8 @@ deciders: []
 ## Status
 
 Accepted. The order parts (order spirits first, uncollected orders filled at sleep) are superseded by `orders-removed-the-cafe-is-open-from-day-one`; the live session stands.
+The number of guests is fixed at opening, once the tables have ordered, and never above the pastries on sale (amended 2027-01-02, see
+`guests-without-a-chair-buy-at-the-counter-from-the-familiar`).
 
 ## Context
 

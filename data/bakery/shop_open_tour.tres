@@ -11,8 +11,8 @@ line = "Welcome to our shop! Everything we baked tonight waits on these trays, o
 [sub_resource type="Resource" id="step_sign"]
 script = ExtResource("2")
 area = &"sign"
-line = "When you're ready, walk up to the sign and press E to open. We open once a night for a little while, and the guests come in by themselves."
-touch_line = "When you're ready, walk up to the sign and tap the button to open. We open once a night for a little while, and the guests come in by themselves."
+line = "When you're ready, walk up to the sign and press E to open. We open once a night for a little while, and the guests come in by themselves, at most one for each pastry we baked."
+touch_line = "When you're ready, walk up to the sign and tap the button to open. We open once a night for a little while, and the guests come in by themselves, at most one for each pastry we baked."
 
 [resource]
 script = ExtResource("1")

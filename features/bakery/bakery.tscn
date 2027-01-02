@@ -18,7 +18,6 @@
 [ext_resource type="PackedScene" path="res://features/bakery/garden_panel.tscn" id="e28"]
 [ext_resource type="PackedScene" path="res://features/bakery/day_summary_popup.tscn" id="e29"]
 [ext_resource type="PackedScene" path="res://core/ui/guided_tour/guided_tour.tscn" id="e30"]
-[ext_resource type="PackedScene" path="res://core/world/interaction_star.tscn" id="e31"]
 
 [sub_resource type="Environment" id="environment_0"]
 background_mode = 1
@@ -380,8 +379,6 @@ eyes = false
 label_text = "Pantry"
 label_font_size = 96
 
-[node name="Star" parent="Props/Pantry" instance=ExtResource("e31")]
-
 [node name="Armchair" parent="Props" instance=ExtResource("e4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.7, 0, -2.3)
 block_size = Vector2(1.2, 1.15)
@@ -398,8 +395,6 @@ eyes = false
 decoration = 4
 label_text = "Compost"
 label_font_size = 80
-
-[node name="Star" parent="Props/Compost" instance=ExtResource("e31")]
 
 [node name="FernRight" parent="Props" instance=ExtResource("e4")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, 0, -2.4)

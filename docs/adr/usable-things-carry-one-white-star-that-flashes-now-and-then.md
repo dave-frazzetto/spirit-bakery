@@ -1,7 +1,7 @@
 ---
 type: Architecture Decision Record
 title: Usable things carry one white star that flashes now and then
-description: Everything the witch can use shows one small white star with a purple rim at its upper right; it flashes to full size with a pale purple glow every 1.6 to 3 s, goes out when the thing cannot be used, and white and purple now also mean friendly and usable. Exact pixels in concept_art/interaction_star.
+description: Everything the witch can use in the dungeon (not in the bakery or the cafe) shows one small white star with a purple rim at its upper right; it flashes to full size with a pale purple glow every 1.6 to 3 s, goes out when the thing cannot be used, and white and purple now also mean friendly and usable. Exact pixels in concept_art/interaction_star.
 tags: []
 generated:
   by: arkouda/0.8.0
@@ -16,6 +16,8 @@ deciders: []
 ## Status
 
 Accepted. Extends `red-marks-the-parasite-and-danger-green-is-the-brew-purple-and-white-are-the-witch-s`.
+
+Amended 2027-01-02 (Trello #166): the star is only for the dungeon. The bakery and the cafe lose theirs, doors included.
 
 ## Context
 
@@ -36,17 +38,16 @@ three floors and chose the thicker one, with no glow at rest (2026-12-29).
 - **One component:** `InteractionStar` (`core/world`), with one `InteractionStarSettings` (`data/world/interaction_star.tres`). It sits
   at the upper right of a drawing. It knows no feature: whoever owns the thing sets `usable`.
 - **Where:** everything with an interact prompt in the dungeon (gathering spots, perk centrepieces, the shopkeeper, the well), and the
-  pentagram while it says "Go home" (also as the boss's trap, `the-boss-is-summoned-by-pressing-the-pentagram`); in the bakery the cauldron, the pantry, the compost and the doors; in the cafe only the sign, the
-  trays and the espresso machine. Gates keep their yellow glow and have no star. Decorations, walk-in finds and guests have none.
-- **It goes out** when the thing is used up or cannot be used now: an empty spot, a spent perk, a fed well, a locked door, a
-  cold cauldron, an empty tray or full hands. In a fight it leaves with the decorations and comes back after it.
+  pentagram while it says "Go home" (also as the boss's trap, `the-boss-is-summoned-by-pressing-the-pentagram`). Nothing in the bakery and the cafe (amended): the
+  owner wants those rooms without stars, and their prompts within reach still say what can be used. Gates keep their yellow glow and have no star. Decorations, walk-in finds and guests have none.
+- **It goes out** when the thing is used up or cannot be used now: an empty spot, a spent perk, a fed well. In a fight it leaves with the decorations and comes back after it.
 - **It is not a `GlowSprite`.** Its glow lights up the thing it sits on, so it ignores the glow shield, and it stands high on a
   drawing, not at its foot.
 
 ## Consequences
 
-- A new usable thing gets a star in the same change, and turns it off when it is spent.
-- A cold cauldron still opens the book to read, and a fed well still answers, both without a star: it means "there is
+- A new usable thing of the dungeon gets a star in the same change, and turns it off when it is spent.
+- A fed well still answers, without a star: it means "there is
   something to do here".
 - For a fifth of a second the glow may tint a character right behind it. That is the one exception to "no glow tints a
   character" of `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`.

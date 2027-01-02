@@ -100,12 +100,6 @@ func _draw_copy(copy: Node) -> void:
 	# Panels that wait hidden for their moment are drawn too.
 	for node: Node in copy.find_children("*", "CanvasItem", true, false):
 		(node as CanvasItem).show()
-	# A star flashes only now and then: its glow is drawn too.
-	for node: Node in copy.find_children("*", "Node3D", true, false):
-		var star := node as InteractionStar
-		if star != null:
-			star.usable = true
-			star.flash()
 	await _frames(DRAWN_FRAMES)
 	_keep_materials(copy)
 	copy.queue_free()

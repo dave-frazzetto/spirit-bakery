@@ -13,8 +13,8 @@ extends RefCounted
 ##    supply ([RecipeSupply]), Substance per won enemy by fight role (the first room's guard at least the supplied
 ##    recipe's Substance). A recipe is known once the pantry covers one pastry of it, then
 ##    for good ([RecipeDiscovery]).
-## 4. The bake plan: the best plan with the slots owned ([method best_plan]: the most valuable pastries the cafe is
-##    expected to sell, never more than the pantry covers, one recipe per slot), checked pastry by pastry through the real
+## 4. The bake plan: the best plan with the slots owned ([method best_plan]: one pastry for each
+##    guest popularity can bring, the most valuable ones, never more than the pantry covers, one recipe per slot), checked pastry by pastry through the real
 ##    [BakePlanner].
 ## 5. Pastry Time: [BakeBot] plays the real [CauldronBake] of every filled slot's recipe with the profile's hands;
 ##    the slot comes out baked or jinxed, through [YieldCalculator] ([method bake_table] measures each recipe alone).
@@ -213,7 +213,8 @@ static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, d
 	var mods: BakeryModifiers = BakeryModifiers.from_owned(data.catalog, c.upgrades)
 	var slots: int = maxi(1, data.bakery.plan_slots + mods.extra_plan_slots)
 	var drinks: Array[DrinkData] = data.drinks.unlocked(c.upgrades) if data.drinks != null else [] as Array[DrinkData]
-	var demand: int = expected_pastry_demand(c.popularity, not drinks.is_empty(), data.bakery, data.seats)
+	# A guest comes only for a pastry on sale, drink-only ones included: one pastry for each guest popularity can bring.
+	var demand: int = Popularity.guests_for(c.popularity, data.bakery)
 	var plan: ShiftPlan = best_plan(known, c.pantry, slots, demand)
 	if not plan_is_legal(plan, known, c.pantry, slots):
 		c.plan_violations += 1
@@ -450,19 +451,6 @@ static func role_of(role: String) -> int:
 
 
 #region Bake plan
-## Pastries guests are expected to want at [param popularity] with [param seats] chairs: one per guest; when drinks are
-## on the menu only the pastry share of the guest mix at the tables, still one each at the counter.
-static func expected_pastry_demand(popularity: int, has_drinks: bool, settings: BakerySettings,
-		seats: int = NEW_SEATS_FALLBACK) -> int:
-	var guests: int = Popularity.guests_for(popularity, settings)
-	if not has_drinks:
-		return guests
-	var total: float = float(settings.guest_mix_pastry_only + settings.guest_mix_drink_only + settings.guest_mix_both)
-	var share: float = float(settings.guest_mix_pastry_only + settings.guest_mix_both) / maxf(total, 1.0)
-	var seated: int = mini(guests, seats)
-	return ceili(seated * share) + guests - seated
-
-
 ## The best plan for [param recipes] and [param pantry] with [param slots] slots: the counts whose [param demand]
 ## priciest pastries are worth the most (ties: more pastries, up to demand + 2), searched exhaustively over the recipes'
 ## counts. One recipe per slot; never more than the pantry covers.
