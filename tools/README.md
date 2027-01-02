@@ -95,7 +95,7 @@ Art ownership and swapping a drawing: [art/README.md](art/README.md).
 - `build_status_icons.gd` draws the status badges, `assets/art/statuses/<id>.png`, one flat icon per status.
 - The moonlight badge keeps a plain orb.
 - `build_pastry_icons.gd` draws the pastry icons.
-- `build_reveal_art.gd` draws the card back, crystal ball and fog noise.
+- `build_reveal_art.gd` draws the card backs, the sparkle and what the crystal ball's shader needs (palette colours, stars, mist noise).
 - `art/storyboard/build.sh` draws the intro's placeholder pencil sketches with headless Chrome.
 - The sketches go into `assets/art/story/intro/` and are shown by Dialogic Background events.
 

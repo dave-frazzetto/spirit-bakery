@@ -70,6 +70,15 @@ func show_offer(cards: Array[CardData], rerolls_left: int = -1, skippable: bool 
 	open()
 
 
+## Shows the table from further away: [param amount] of its size (1 = near), in the steps the card backs are drawn in.
+func set_far(amount: float) -> void:
+	var drawn: float = CardBack.drawn_scale(amount)
+	pivot_offset = size * 0.5
+	scale = Vector2(drawn, drawn)
+	for view: RewardCard in _cards:
+		view.set_far(drawn)
+
+
 ## Takes every card off the table and hides.
 func clear() -> void:
 	for view: RewardCard in _cards:

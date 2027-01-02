@@ -4,8 +4,8 @@ extends Control
 ## over the cards; [member behind] is its twin under them. Nothing here takes the pointer.
 
 const BURST: PackedScene = preload("res://features/dungeon/ui/reveal_burst.tscn")
-const RING: Texture2D = preload("res://features/dungeon/ui/reveal_ring.tres")
-const ADDITIVE: Material = preload("res://core/ui/juice/additive.tres")
+## The flash goes in this many hard steps.
+const FLASH_STEPS := 4.0
 
 ## Where effects that belong behind the cards are drawn.
 @export var behind: Control
@@ -33,18 +33,7 @@ func burst(at: Vector2, color: Color, sparkles: int, reach: float = 1.0, under_c
 
 ## A ring of light that opens behind the cards.
 func ring(at: Vector2, color: Color, width: float, seconds: float) -> void:
-	var node := Sprite2D.new()
-	node.texture = RING
-	node.material = ADDITIVE
-	node.modulate = color
-	node.position = at
-	node.scale = Vector2.ONE * 0.2
-	behind.add_child(node)
-	var tween: Tween = node.create_tween().set_parallel()
-	tween.tween_property(node, ^"scale", Vector2.ONE * width / RING.get_width(), seconds) \
-			.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	tween.tween_property(node, ^"modulate:a", 0.0, seconds).set_ease(Tween.EASE_IN)
-	tween.chain().tween_callback(node.queue_free)
+	RevealRing.open(behind, at, color, width, seconds)
 
 
 func flash(color: Color, strength: float, seconds: float) -> void:
@@ -52,7 +41,8 @@ func flash(color: Color, strength: float, seconds: float) -> void:
 	_flash.color = Color(color, strength)
 	_flash.show()
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(_flash, ^"color:a", 0.0, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_flash_tween.tween_method(func(left: float) -> void: _flash.color.a = strength * ceilf(left * FLASH_STEPS) / FLASH_STEPS,
+			1.0, 0.0, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	_flash_tween.tween_callback(_flash.hide)
 
 
@@ -66,5 +56,5 @@ func clear() -> void:
 	_end_flash()
 	for layer: Control in [self, behind]:
 		for node: Node in layer.get_children():
-			if node is Node2D:
+			if node is Node2D or node is RevealRing:
 				node.queue_free()

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwxutw08vkjl0"
-path="res://.godot/imported/crystal_ball.png-f9941f9d73b1c7eb304100b9d94d6130.ctex"
+uid="uid://br4upots2rfba"
+path="res://.godot/imported/ball_colours.png-b4cd641c8be9cdf0f833cea677dc096f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/reveal/crystal_ball.png"
-dest_files=["res://.godot/imported/crystal_ball.png-f9941f9d73b1c7eb304100b9d94d6130.ctex"]
+source_file="res://assets/art/reveal/ball_colours.png"
+dest_files=["res://.godot/imported/ball_colours.png-b4cd641c8be9cdf0f833cea677dc096f.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

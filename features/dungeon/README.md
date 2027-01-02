@@ -587,13 +587,16 @@ and contains the `RewardPicker`. The picker owns the cards (`ui/reward_card.tscn
 down and closed; the reveal turns those same nodes over in ascending rarity and then opens the picker. `DungeonRun` calls `play` per
 level, `redeal` after a reroll, `show_ready` for an offer restored from a save, `close` after the last and `cancel` on abandon. Order and steps
 are node-free in `logic/level_reveal_plan.gd`, every number is in `data/dungeon/level_reveal_settings.tres`. `instant` skips the reveal.
-The first offer of a batch opens with the ritual: a layer behind the cards (`BallInside`: halo, depth, haze) and one in front (`BallFront`: `fog.gdshader`,
-glass) scale together with the picker, so the viewer sinks into the ball while the fog clears. The backdrop is opaque: once it is fully there the
+The first offer of a batch opens with the ritual: `Ball`, one full-screen quad behind the cards (`crystal_ball.gdshader`: night,
+rim, thin mist, stars, cushion), and `Mist` in front of them (`crystal_mist.gdshader`). Both draw in whole pixels of 4 screen pixels at the radius they are
+given, so the ball grows without a pixel being stretched, and the picker comes closer with it in the steps the card backs are drawn in (`CardBack`; ADR
+`the-crystal-ball-is-drawn-by-a-shader-in-whole-pixels-at-every-size`). `Ball` is opaque: once it is fully there the
 3D behind it is off (`_cover_room`), and it is back before the screen fades out and when the scene is left. Three taps on the screen skip it
-(`logic/level_reveal_skip.gd`: never the first ritual of a save, story flag `level_reveal_seen`). Art: `tools/art/build_reveal_art.gd` bakes
-`assets/art/cards/card_back.png` and `assets/art/reveal/`; replace the PNGs to change it.
-What each flip plays comes from `LevelRevealPlan.Step`: the shake and the glow are on `RewardCard`, bursts, rings and the flash are 2D in `ui/reveal_fx.gd` (one
-layer over the cards, one under them), and a rare card flies round the viewer in `ui/card_flight.tscn`, a small 3D world that renders only while a card is in
+(`logic/level_reveal_skip.gd`: never the first ritual of a save, story flag `level_reveal_seen`). Art: `tools/art/build_reveal_art.gd` draws
+the card backs (`assets/art/cards/`) and, in `assets/art/reveal/`, the sparkle, the stars, the mist's noise and the strip of palette colours; the ball and cushion themselves are in
+`ui/crystal_ball.gdshaderinc`.
+What each flip plays comes from `LevelRevealPlan.Step`: the shake and the glow are on `RewardCard`, bursts, rings (`RevealRing`, also the ingredient reveal's) and the flash are 2D in `ui/reveal_fx.gd` (one
+layer over the cards, one under them), and a rare card flies round the viewer in `ui/card_flight.tscn`, a small 3D world (drawn at a quarter of the size, for large pixels) that renders only while a card is in
 the air. The card's sides are drawn one z step above the glows, so a glow never lies over the next card.
 Sounds: `ui/reveal_audio.gd` (`RevealAudio`) plays `data/dungeon/level_reveal_sounds.tres`, the ambient loop on the Music bus and the rest on SFX; they pause
 with the tree and stop on abandon. `tools/sfx/generate_reveal_sfx.py` writes the placeholder WAVs. Debug menu, Dungeon tab: "Reset level reveal" and "Force
