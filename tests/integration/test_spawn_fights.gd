@@ -50,7 +50,7 @@ func test_spawning_fights_end_and_hand_the_room_back() -> void:
 				assert_true(await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State]),
 						"%s seed %d: a won fight hands the room back" % [ids, run_seed])
 			else:
-				assert_not_null(await wait_for_scene(&"bakery"), "%s seed %d: a lost fight goes home" % [ids, run_seed])
+				assert_not_null(await wait_for_home(), "%s seed %d: a lost fight goes home" % [ids, run_seed])
 			gut.p("%s seed %d: %s, turns %d, enemies spawned %d" % [ids, run_seed,
 					"won" if result != null and result.won else "lost", engine.turn, _spawned(engine)])
 	assert_gt(spawned_total, 0, "the fights did spawn enemies")

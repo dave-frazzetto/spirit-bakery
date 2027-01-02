@@ -35,6 +35,8 @@ var jinxed_goods: Dictionary[StringName, int] = {}
 ## The player's persistent deck. A dungeon run works on a copy (SDD 8.2).
 var deck: Array[CardData] = []
 var max_health: int = 40
+## How many kinds of ingredient the witch can carry home from a lost run ([NewGameConfig] sets it; an upgrade may raise it).
+var carry_home_kinds: int = 3
 ## Familiar id -> bond level.
 var familiars: Dictionary[StringName, int] = {}
 ## Familiar id -> {star id -> rank, 1 or more} of the stars spent on its chart (PRD familiar-constellations). Changed
@@ -115,6 +117,7 @@ func start_new_game(config: NewGameConfig = null) -> void:
 	jinxed_goods = {}
 	deck = config.get_starting_cards()
 	max_health = config.max_health
+	carry_home_kinds = config.carry_home_kinds
 	familiars = config.starting_familiars.duplicate()
 	var had_stars: Array[StringName] = []
 	had_stars.assign(familiar_stars.keys())

@@ -21,15 +21,16 @@ extends CanvasLayer
 @onready var _main_menu_button: Button = %MainMenuButton
 @onready var _debug_button: Button = %DebugButton
 @onready var _settings_button: Button = %SettingsButton
+@onready var _confirm_panel: ConfirmPanel = %ConfirmPanel
 
 const SETTINGS_PANEL: PackedScene = preload("res://core/ui/game_menu/settings_panel.tscn")
 
 ## Label -> Callable of the current scene's extra actions, in insertion order.
 var _scene_actions: Dictionary[String, Callable] = {}
-## Label -> confirm label of the actions that need two presses.
-var _confirm_labels: Dictionary[String, String] = {}
-## Label of the two-press action armed by its first press, else "".
-var _armed_action: String = ""
+## Label -> what the [ConfirmPanel] says before the action runs, for the actions that ask first.
+var _confirm_notes: Dictionary[String, String] = {}
+## Label of the action the panel is asking about, else "".
+var _asked_action: String = ""
 ## The debug menu while it is shown over the paused scene, else null.
 var _debug_overlay: Node = null
 ## The Settings panel while it is shown over the paused scene, else null.
@@ -45,6 +46,8 @@ func _ready() -> void:
 	_main_menu_button.pressed.connect(func() -> void: _leave_to(&"main_menu"))
 	_debug_button.pressed.connect(open_debug)
 	_settings_button.pressed.connect(open_settings)
+	_confirm_panel.confirmed.connect(func() -> void: _run_scene_action(_asked_action))
+	_confirm_panel.declined.connect(_on_confirm_declined)
 	SceneRouter.scene_changed.connect(_on_scene_changed)
 	_on_scene_changed.call_deferred(SceneRouter.current_scene_id)
 
@@ -81,15 +84,26 @@ func pause_button() -> PauseButton:
 
 
 ## Adds an action for the current scene, listed under Resume; [param action] must be a method of the scene's root
-## (the menu drops it when another scene becomes current). With a [param confirm_label] it needs two presses: the
-## first relabels the button with it, the second runs the action (closing the menu disarms it).
-func add_scene_action(label: String, action: Callable, confirm_label: String = "") -> void:
+## (the menu drops it when another scene becomes current). With a [param confirm_note] (what is lost) the menu asks
+## "Are you sure?" with it first.
+func add_scene_action(label: String, action: Callable, confirm_note: String = "") -> void:
 	_scene_actions[label] = action
-	if confirm_label.is_empty():
-		_confirm_labels.erase(label)
+	if confirm_note.is_empty():
+		_confirm_notes.erase(label)
 	else:
-		_confirm_labels[label] = confirm_label
+		_confirm_notes[label] = confirm_note
 	_rebuild_scene_actions()
+
+
+## Takes the action [param label] away again (it no longer makes sense in the scene that added it).
+func remove_scene_action(label: String) -> void:
+	if _scene_actions.erase(label):
+		_confirm_notes.erase(label)
+		_rebuild_scene_actions()
+
+
+func has_scene_action(label: String) -> bool:
+	return _scene_actions.has(label)
 
 
 ## Presses the scene action [param label] as its button would (tests). Returns false when there is none.
@@ -100,17 +114,9 @@ func press_scene_action(label: String) -> bool:
 	return true
 
 
-## True when the two-press action [param label] had its first press.
-func is_scene_action_armed(label: String) -> bool:
-	return _armed_action == label
-
-
-## The text of the scene action [param label]'s button now ("" when there is none).
-func scene_action_text(label: String) -> String:
-	for button: Node in _actions_box.get_children():
-		if button.has_meta(&"action_label") and button.get_meta(&"action_label") == label and not button.is_queued_for_deletion():
-			return (button as Button).text
-	return ""
+## The "Are you sure?" over the menu (tests).
+func confirm_panel() -> ConfirmPanel:
+	return _confirm_panel
 
 
 ## Opens the menu and pauses the game (does nothing where the menu is not available or already open).
@@ -214,7 +220,8 @@ func _close(resumed: bool) -> void:
 	if not is_open() and not is_settings_open():
 		return
 	_free_settings_overlay()
-	_disarm()
+	_asked_action = ""
+	_confirm_panel.hide()
 	_overlay.hide()
 	get_tree().paused = false
 	_pause_button.visible = is_available()
@@ -243,29 +250,23 @@ func _leave_to(scene_id: StringName) -> void:
 
 
 func _on_scene_action_pressed(label: String) -> void:
-	if _confirm_labels.has(label) and _armed_action != label:
-		_disarm()
-		_armed_action = label
-		_relabel(label, _confirm_labels[label], &"ButtonWarning")
-		return
-	var action: Callable = _scene_actions[label]
+	if _confirm_notes.has(label):
+		_asked_action = label
+		_confirm_panel.ask(_confirm_notes[label])
+	else:
+		_run_scene_action(label)
+
+
+func _run_scene_action(label: String) -> void:
+	var action: Callable = _scene_actions.get(label, Callable())
 	_close(false)
-	action.call()
+	if action.is_valid():
+		action.call()
 
 
-func _disarm() -> void:
-	if _armed_action.is_empty():
-		return
-	var label: String = _armed_action
-	_armed_action = ""
-	_relabel(label, label, _resume_button.theme_type_variation)
-
-
-func _relabel(label: String, text: String, kind: StringName) -> void:
-	for child: Node in _actions_box.get_children():
-		if child.get_meta(&"action_label", "") == label:
-			(child as Button).text = text
-			(child as Button).theme_type_variation = kind
+func _on_confirm_declined() -> void:
+	_asked_action = ""
+	_resume_button.grab_focus()
 
 
 func _on_scene_changed(_scene_id: StringName) -> void:
@@ -280,20 +281,20 @@ func _on_scene_changed(_scene_id: StringName) -> void:
 		var owner_node: Object = _scene_actions[label].get_object()
 		if not is_instance_valid(owner_node) or owner_node != SceneRouter.current_scene_node:
 			_scene_actions.erase(label)
-			_confirm_labels.erase(label)
+			_confirm_notes.erase(label)
 	_rebuild_scene_actions()
 	_pause_button.visible = is_available()
 
 
 func _rebuild_scene_actions() -> void:
-	_armed_action = ""
+	_asked_action = ""
+	_confirm_panel.hide()
 	for child: Node in _actions_box.get_children():
 		_actions_box.remove_child(child)
 		child.queue_free()
 	for label: String in _scene_actions:
 		var button := Button.new()
 		button.text = label
-		button.set_meta(&"action_label", label)
 		button.custom_minimum_size = _resume_button.custom_minimum_size
 		button.theme_type_variation = _resume_button.theme_type_variation
 		button.pressed.connect(_on_scene_action_pressed.bind(label))

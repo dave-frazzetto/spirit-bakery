@@ -7,4 +7,5 @@
 script = ExtResource("1")
 starting_deck = ExtResource("2")
 max_health = 40
+carry_home_kinds = 3
 starting_obols = 0

@@ -223,7 +223,7 @@ func test_empty_reward_pool_goes_straight_back_to_exploring() -> void:
 	assert_false(dungeon.get_reward_picker().visible, "nothing to offer")
 
 
-func test_defeat_keeps_gathered_ingredients_and_substance_and_plays_obis_line() -> void:
+func test_defeat_brings_home_what_she_can_carry_and_the_substance_and_plays_obis_line() -> void:
 	watch_signals(EventBus)
 	MoonlightOnboarding.mark_done()  # Otherwise the meter's reveal line plays before Obi's defeat line.
 	GameState.set_flag(&"first_defeat_seen")  # Not the first defeat, which has its own lines.
@@ -241,10 +241,13 @@ func test_defeat_keeps_gathered_ingredients_and_substance_and_plays_obis_line() 
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [false])
 	# Obi's defeat line is the first dialogue; the bakery may then play its first-visit nudge.
 	assert_signal_emitted_with_parameters(EventBus, "dialogue_started", [&"obi_defeat"], 0)
-	var kept: Dictionary[StringName, int] = gathered.duplicate()
+	# Nothing was picked by hand: everything when there were few enough kinds, else nothing.
+	var kept: Dictionary[StringName, int] = {}
+	if gathered.size() <= GameState.carry_home_kinds:
+		kept = gathered.duplicate()
 	if substance > 0:
 		kept[_substance()] = kept.get(_substance(), 0) + substance
-	assert_eq(GameState.ingredients, kept, "gathered ingredients and won substance are kept")
+	assert_eq(GameState.ingredients, kept, "what she carried and the won substance are kept")
 	assert_eq(GameState.deck, starting_deck, "persistent deck untouched")
 	assert_true(run.ended)
 	assert_false(run.won)
@@ -357,7 +360,7 @@ func test_the_final_pentagram_ends_the_run_won_with_the_deck_reset() -> void:
 	assert_signal_emit_count(EventBus, "run_ended", 1, "ended once")
 
 
-func test_abandoning_from_the_pause_menu_needs_two_presses_and_works_mid_fight() -> void:
+func test_abandoning_from_the_pause_menu_asks_first_and_works_mid_fight() -> void:
 	watch_signals(EventBus)
 	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var label: String = dungeon.abandon_text
@@ -366,10 +369,13 @@ func test_abandoning_from_the_pause_menu_needs_two_presses_and_works_mid_fight()
 	assert_eq(dungeon.get_state(), DungeonRun.State.COMBAT)
 	GameMenu.open()
 	assert_true(GameMenu.press_scene_action(label), "the pause menu offers Abandon run")
-	assert_true(GameMenu.is_open(), "first press only arms it")
-	assert_eq(GameMenu.scene_action_text(label), dungeon.abandon_confirm_text)
+	assert_true(GameMenu.confirm_panel().visible, "it asks first")
+	assert_eq(GameMenu.confirm_panel().note_text(), dungeon.abandon_note, "and says what is lost")
+	GameMenu.confirm_panel().decline()
+	assert_true(GameMenu.is_open() and not GameMenu.confirm_panel().visible, "back to the menu")
 	assert_eq(SceneRouter.current_scene_id, &"dungeon")
 	assert_true(GameMenu.press_scene_action(label))
+	GameMenu.confirm_panel().confirm()
 	assert_false(GameMenu.is_open())
 	assert_not_null(await wait_for_scene(&"bakery"))
 	assert_signal_emit_count(EventBus, "run_ended", 1)
