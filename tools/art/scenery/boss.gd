@@ -1,6 +1,6 @@
 extends "res://tools/art/scenery/scenery_builder.gd"
-## The boss room's own pieces (the parasite eating the sunlit depths): standing and flat red growths, two dead birds of the
-## kinds that fly in the sunlit depths, the pentagram guarded and beaten, the dark circle he rises
+## The boss room's own pieces (the parasite eating the sunlit depths): standing and flat red growths,
+## the pentagram guarded and beaten, the dark circle he rises
 ## out of, and two red shapes for the screen's corners.
 ## The walls, columns and gate of that room are the infected ones of sunlit.gd.
 ##   $GODOT --headless --path . -s tools/art/scenery/boss.gd -- <folder> [part of a name]
@@ -45,10 +45,6 @@ func _draw_all() -> void:
 	piece("floor/boss_growth_flat_centre", Vector2i(128, 88), _flat_centre, false)
 	for name: String in TENDRILS:
 		piece("floor/boss_growth_flat_tendril_%s" % name, TENDRILS[name][0], _tendril.bind(name), false)
-	piece("props/boss_dead_bird_1", Vector2i(41, 16), _dead_crane, true,
-			_bird_red(Vector2(11, 11), [Rect2(19, 0, 22, 16)]))
-	piece("props/boss_dead_bird_2", Vector2i(42, 16), _dead_longtail, true,
-			_bird_red(Vector2(21, 10), [Rect2(27, 0, 15, 16), Rect2(0, 0, 9, 16), Rect2(23, 0, 4, 5)]))
 	piece("features/pentagram_dormant", Vector2i(PENTAGRAM_SIDE, PENTAGRAM_SIDE), _pentagram.bind(false), false)
 	piece("features/pentagram_active", Vector2i(PENTAGRAM_SIDE, PENTAGRAM_SIDE), _pentagram.bind(true), false)
 	strip("features/summon_circle", Vector2i(CIRCLE_SIDE, CIRCLE_SIDE), CIRCLE_GROWS.size() + CIRCLE_LIVES, _summon_circle)
@@ -166,61 +162,6 @@ func _tendril(c: Canvas, name: String) -> void:
 	for branch: Array in spec[2]:
 		_root(c, PackedVector2Array(branch), [2.2, 1.3, 0.5])
 	_root(c, PackedVector2Array(spec[1]), [6.0, 4.5, 3.0, 1.8, 0.6])
-
-
-# --- Dead birds: the grey wader and the long tail of sunlit.gd's flying ones -----------------------------------------
-# Both lie with the head to the right, a few big shapes each, so the bird reads at true size.
-
-## The red stays on the body: [param clear] keeps the head, the neck and whatever else names the bird.
-func _bird_red(at: Vector2, clear: Array[Rect2]) -> Parasite.Options:
-	var options := Parasite.Options.new()
-	options.heavy_at = at
-	options.light_at = at
-	options.growth_scale = 0.55
-	options.growths = 0
-	options.cover = 0.45
-	options.eye = Parasite.Eye.NEVER
-	options.keep_clear = clear
-	return options
-
-
-## A closed eye: a small lid curving down.
-func _closed_eye(c: Canvas, at: Vector2i) -> void:
-	c.dot(at.x, at.y, DARK)
-	c.dot(at.x + 1, at.y + 1, DARK)
-	c.dot(at.x + 2, at.y, DARK)
-
-
-## The wader: an oval body, one wing half raised and limp behind it, the long neck fallen in one S with the floor showing
-## under it, the beak flat on the ground, the two straight legs behind.
-func _dead_crane(c: Canvas) -> void:
-	for y: float in [10.5, 13.5]:
-		c.form(c.limb([Vector2(9, y - 0.5), Vector2(2, y)], [0.6, 0.6]), "Neutral", 1, 1, -1)
-	c.form(c.polygon([Vector2(17, 9), Vector2(15, 4), Vector2(11, 1.2), Vector2(6, 1), Vector2(3.5, 2.5),
-			Vector2(4.5, 5), Vector2(8, 7.5), Vector2(11, 10)]), "Neutral", 2, 1)
-	# The neck behind the body, so it grows out of it.
-	c.form(c.limb([Vector2(17, 10), Vector2(21, 5), Vector2(24.5, 3.8), Vector2(26.5, 7), Vector2(28, 11),
-			Vector2(32, 12)], [1.6, 1.6, 1.6, 1.6, 1.6, 1.6]), "Neutral", 1, 1)
-	c.form(c.ellipse(Vector2(12, 11), Vector2(7.8, 4.2)), "Neutral", 2, 2)
-	c.form(c.ellipse(Vector2(31.5, 11.3), Vector2(3.5, 3.5)), "Neutral", 1, 1)
-	c.form(c.polygon([Vector2(34.5, 11), Vector2(39.5, 14), Vector2(39, 15), Vector2(34, 15)]), "Moonlight yellow",
-			1, 1)
-	_closed_eye(c, Vector2i(30, 11))
-
-
-## The long tail: a plump body, the round head on the ground with its crest swept up clear of it, and the two long
-## feathers running from the body to their rounded flags.
-func _dead_longtail(c: Canvas) -> void:
-	for flag: Vector2 in [Vector2(4.5, 5), Vector2(4.5, 12.5)]:
-		# Shaft and flag as one shape, so no outline parts them.
-		var shaft: PackedByteArray = c.limb([Vector2(19, 10), Vector2(12, lerpf(10.0, flag.y, 0.7)), flag], [0.7, 0.7, 0.7])
-		c.form(Canvas.join(shaft, c.ellipse(flag, Vector2(3.6, 2.4), 18.0 if flag.y < 9.0 else -8.0)), "Neutral", 1, 1)
-	c.form(c.ellipse(Vector2(21.5, 10), Vector2(7.5, 5.0)), "Neutral", 2, 2)
-	# The crest first, so the head keeps its round outline in front of its root.
-	c.form(c.limb([Vector2(32, 9), Vector2(30, 3.5), Vector2(24.5, 1.8)], [1.9, 1.4, 0.5]), "Neutral", 1, 1)
-	c.form(c.ellipse(Vector2(32, 11), Vector2(4.2, 4.0)), "Neutral", 2, 1)
-	c.form(c.polygon([Vector2(35.5, 10.5), Vector2(40.5, 13), Vector2(35.5, 14.5)]), "Moonlight yellow", 1, 1)
-	_closed_eye(c, Vector2i(31, 10))
 
 
 # --- The pentagram, flat on the floor --------------------------------------------------------------------------------

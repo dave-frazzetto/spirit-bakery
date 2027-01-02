@@ -1,7 +1,7 @@
 class_name BossGloom
 extends Node3D
 ## The parasite's hold on the boss room ([BossRoomSettings], [member DungeonBiome.boss_room]): the masses round the place
-## where the boss rises, with their long roots over the floor, the growths and dead birds standing there (fight decoration),
+## where the boss rises, with their long roots over the floor, the growths standing there (fight decoration),
 ## and the dark round him: hard ragged steps over the floor and walls, and the dark abyss round the platform. The growths are
 ## there from the start; the dark closes in when he is summoned ([method close_in]), and beating him pulls it back
 ## ([method lift]) and the pale fog returns. Only to look at.

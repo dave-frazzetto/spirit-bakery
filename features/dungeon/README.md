@@ -85,8 +85,8 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
 
 - **Infected drawings.** A `SceneryArt` holds three textures: clean, `infected_1` (light) and `infected_2` (heavy); a missing one
   shows the clean drawing. `logic/InfectionPick` decides which from the place, the room's seed and the shares there. The
-  shares are one function of depth, `InfectionSettings` (`data/dungeon/infection.tres`): from the first map level to the last,
-  whatever the biome, and in the boss section on from there to the shares beside the boss, over `boss_radius`, reached at `boss_full_radius` (his whole
+  shares are one function of depth, `InfectionSettings` (`data/dungeon/infection.tres`), times the biome's `infection_multiplier`
+  (0.5 in the forest and the caves, 1 elsewhere; eyes follow, the floor's squares do not: `SceneryContext.floor_infection_at`): from the first map level to the last, and in the boss section on from there to the shares beside the boss, over `boss_radius`, reached at `boss_full_radius` (his whole
   arena); the floor's squares climb with it (`floor_beside_boss`), generated rooms beside the corridor do not, and no square under the pentagram shows any (`SceneryContext.PENTAGRAM_FLOOR_CLEAR`). The prologue is level
   1; its boss does not count. Use `SceneryContext.infection_at(point)`, then `SceneryArt.texture_at(infection)`.
 - **Never infected:** what the witch can use, and every gate. `SceneryArt.usable` is the one switch: such a drawing always shows clean
@@ -102,18 +102,18 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
 - **Clusters** (`ClusterSet`, `logic/ClusterPlan`, `world/ClusterField`): grass, mushrooms, ferns, pebbles and roots at most
   12 px high, in seeded groups (more beside walls and the floor's edge), clear of doors, spawn, spots, enemies, props and
   features; no collision. One MultiMesh per drawing (its three infections side by side on one sheet) and one for the
-  shadows (only under drawings at least `MIN_SHADOW_WIDTH` px wide). `cluster_sway.gdshader` sways the tips by whole pixels and bends them away from the witch; stones lie still.
+  shadows (only under drawings at least `MIN_SHADOW_WIDTH` px wide). `cluster_sway.gdshader` sways the tips by whole pixels and bends them away from the witch within `push_radius` of her; everything else stands still, stones always. `ClusterField` tells the shaders where she is only while she moves or a rustle dies away.
   Density and movement: `data/dungeon/scenery/{forest,caves,sunlit,boss}/*_clusters.tres` (the boss room draws the sunlit set, thinner).
   They leave in a fight. A drawing over the height is left out with a warning.
 - **Tall grass** (`TallGrassSet`, `logic/TallGrassPlan`, drawn by `ClusterField`; only a biome with `tall_grass`, the sunken
-  forest, the edge room too; a room switches it off with `RoomLayout.tall_grass`, as the prologue does): thick patches of blades up to `MAX_TALL_HEIGHT` px (about 70% of the witch) with
-  thicker low grass round them. Blades in front of the witch cover her up to the hat by plain depth, and bend away from her.
+  forest, the edge room too; a room switches it off with `RoomLayout.tall_grass`, as the prologue does, and moves its patches with `tall_grass_seed`, as the edge room does so that an ingredient can lie hidden there): patches of blades (about 1.9 in a square metre) up to `MAX_TALL_HEIGHT` px (about 70% of the witch) with
+  low grass round them. Blades in front of the witch cover about half of her body, never the hat, by plain depth, and bend away from her.
   No collision, and enemies see her in it as before. Patches keep `clear` metres (`clear_camera_side` where the blades would
   stand in front) from posts, spots, doors, features, finds and props, on top of a low cluster's distance; roaming enemies and
   Obi may still pass through. `RoomWorld.get_tall_grass()` gives a room's patches (`center`, always free ground; `contains(point)`,
   `bounds()`, `blades`), the same every time the room is built, so not different per run: what hides there is rolled from the run's seed
   (next point).
-  Cost: up to 8 patches and about 230 blades in a room, in 4 draw calls (one mesh per drawing, one for the shadows). Tuning:
+  Cost: up to 8 patches and about 120 blades in a room, in 4 draw calls (one mesh per drawing, one for the shadows). Tuning:
   `data/dungeon/scenery/forest/forest_tall_grass.tres` (a drawing listed twice comes up twice as often). Look at it:
   `dungeon_scenery_probe.gd "?part=grass&level=1"` (1-3).
 - **The hidden ingredient** (`logic/HiddenIngredientPlan`, node-free; `world/HiddenIngredient`): in about half of the rooms with tall grass
@@ -139,7 +139,7 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
   they are no flat boxes against the fog.
 - **Boss room** (`world/boss_gloom.gd`, `data/dungeon/biomes/boss_room.tres`, only the biome with `boss_room`): from the
   start a mass lies round his place with long roots over the floor (`growths_flat`: the mass first, then the roots, each
-  with its cut end at `SceneryArt.anchor_px`; cut to the floor, they stay in fights), growths and dead birds stand round
+  with its cut end at `SceneryArt.anchor_px`; cut to the floor, they stay in fights), growths stand round
   him (`growths_standing` at `standing_at`; fight decoration), each root once more farther out under a mass of its own (`outer_distance`) and from the summon on the dark closes in: hard ragged steps over floor, lip,
   gates (`world/gloom.gdshaderinc`) and walls (vertex colours, a step per drawing), and round the platform the dark abyss
   against the pale fog (`boss_void.gdshader` on a sphere, ending `void_beyond` metres north of him, past his floor;

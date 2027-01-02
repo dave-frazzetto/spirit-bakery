@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_back, unshaded;
-// The floor's low clusters and tall grass ([ClusterField]): flat drawings whose tips sway and bend away from the witch. Each row of the
+// The floor's low clusters and tall grass ([ClusterField]): flat drawings that stand still until the witch touches them, then
+// their tips sway and bend away from her. Each row of the
 // drawing shifts by whole pixels, the higher the farther, so the pixels stay hard. The sheet holds a drawing three times
 // side by side (clean, light, heavy infected), each with clear columns at its sides to shift into.
 // Per instance (MultiMesh custom data): x = which of the three, y = phase, z = how much it moves (0 = a stone).
@@ -26,7 +27,7 @@ varying flat float v_shift;
 void vertex() {
 	vec3 foot = MODEL_MATRIX[3].xyz;
 	float near = 1.0 - smoothstep(0.0, push_radius, distance(foot.xz, witch_at.xz));
-	float wind = sin(TIME * sway_speed + INSTANCE_CUSTOM.y) * sway_pixels;
+	float wind = sin(TIME * sway_speed + INSTANCE_CUSTOM.y) * sway_pixels * near;
 	float away = foot.x < witch_at.x ? -1.0 : 1.0;
 	float rustle = sin(TIME * sway_speed * 7.0 + INSTANCE_CUSTOM.y) * 0.4 * witch_motion;
 	v_shift = clamp(wind + (away + rustle) * push_pixels * near, -pad, pad) * INSTANCE_CUSTOM.z;

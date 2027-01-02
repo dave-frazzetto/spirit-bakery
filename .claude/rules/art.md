@@ -108,10 +108,10 @@ spirits made is only decoration or something you find. No Japanese shrine look (
 | Walk-in finds | ruined church | graveyard, small shrine | giant bird's nest |
 
 A decoration stands only in its biomes (owner's choice, ADR `each-decoration-names-the-biomes-it-may-stand-in`): nothing stands everywhere.
-The boss room is a biome of its own with only bone piles, hanging bones, dead birds and standing growths. The prologue is the forest.
+The boss room is a biome of its own with only bone piles, hanging bones and standing growths. The prologue is the forest.
 
 - **The boss room** ends in a long corridor running north into a large round arena, one place decorated by hand; the parasite takes
-  over more and more of the corridor on the way. It is the sunlit depths being eaten by the parasite: red growths over the moss, dead birds, pale fog on
+  over more and more of the corridor on the way. It is the sunlit depths being eaten by the parasite: red growths over the moss, pale fog on
   the lit side and the dark abyss closing in round the boss from the moment he is summoned: he floats up out of a dark circle under the
   pentagram (hard steps of the cold and neutral darks, no red). Beaten, the dark pulls back and the pale fog returns.
 - **Walls** are rows of upright flat pieces, uneven in height, never a box with a top and sides. Where a wall runs away from
@@ -134,10 +134,11 @@ The boss room is a biome of its own with only bone piles, hanging bones, dead bi
 - **Ground shadows** lie under everything that stands: dark patches with a hard edge.
 - **Clusters** (grass, mushrooms) stay below knee height, so they hide no enemy or ingredient.
 - **Tall grass** is the one exception, in the sunken forest only (ADR `tall-grass-grows-in-patches-in-the-sunken-forest-and-hides-only-the-witch`):
-  a few thick patches of blades about 70% of the witch's height, with thicker low grass round them. It covers her while she
-  walks through, her hat always shows, and it hides nothing else but, now and then, one ingredient that nothing gives away: patches stay clear of enemies' posts, gathering spots, gates,
+  a few patches of blades about 70% of the witch's height, with low grass round them. It covers about half of her body while she
+  walks through (with so few plants there are gaps), her hat always shows, and it hides nothing else but, now and then, one ingredient that nothing gives away: patches stay clear of enemies' posts, gathering spots, gates,
   the well, features, finds and props, more so on the camera's side. A few broad blades per drawing, and space
-  between the plants (about 4 in a square metre): each stays readable, packed tighter they look like spines (owner's choice). None in the prologue.
+  between the plants (about 1.9 in a square metre): each stays readable, packed tighter they look like spines (owner's choice). None in the prologue.
+- **Grass stands still** (owner's choice), low and tall, in every biome: it sways and bends only where the witch touches it.
 - **Walk-in finds** (graveyard, small shrine, giant nest, the rare ruined church) are one asset of several drawings, each at
   its own depth with a small collision box at its foot, so the witch can walk inside. The ruined church is a broken pointed
   arch, two broken pews and a fallen bell. Obi's first-time lines about finds are placeholders for now.
@@ -159,9 +160,10 @@ The boss room is a biome of its own with only bone piles, hanging bones, dead bi
   room features). Floor, edge, background, low walls, columns, gates, pentagram and flat growths stay.
 - **Infected pieces:** every piece of `pieces.png` has a clean drawing, `_infected_1` (a few red veins, one small growth)
   and `_infected_2` (red over a good part, thick growths, now and then an eye, "The parasite's eye" below): a red layer
-  over the clean drawing, hard edges, same size and footprint. Mixed by seed; the share rises evenly from room to room, whatever
-  the biome: about 2% of the decorations have an eye in room 1, about 10% in room 7, and from there it climbs towards the boss
-  (`data/dungeon/infection.tres`).
+  over the clean drawing, hard edges, same size and footprint. Mixed by seed; the share rises from room to room
+  and is halved in the sunken forest and the caves (owner's choice): about 1% of the decorations have an eye in room 1, about 4% in room 5,
+  about 10% in room 7, and from there it climbs towards the boss (`data/dungeon/infection.tres`, `infection_multiplier` of the biome).
+  The floor keeps its own share.
 - **What the witch can use is always free of the parasite** (owner's rule): no red, no eye, in every biome and the boss room.
   That is whatever carries the star ("The star" below) with all its parts, and every gate: cauldron, campfire (burning and spent),
   tea, pastries, altar, well, shopkeeper and chains, gathering spots, pentagram. Tick `usable` on its `SceneryArt` and draw no

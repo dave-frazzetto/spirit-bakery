@@ -83,8 +83,11 @@ enum Kind { FOREST = 1, CAVES = 2, SUNLIT = 4, BOSS = 8 }
 @export_range(0.0, 2.0, 0.01) var wall_brightness: float = 1.0
 
 @export_group("Parasite")
+## What the shares of infected decorations at the room's depth ([InfectionSettings]) are multiplied by, the ones with an eye
+## included: 1 = as they are, 0.5 = half as many. Not the floor's squares ([member FloorTileSet.infection_share]).
+@export_range(0.0, 1.0, 0.05) var infection_multiplier: float = 1.0
 ## Red growths lying on the floor (they stay in a fight): the mass under the boss first, then the long roots reaching from
 ## it, each with its cut end at [member SceneryArt.anchor_px]. And what stands or lies about him and leaves in a fight
-## (standing growths, dead birds), taken in turn by [member BossRoomSettings.standing_at]. [BossGloom] places them.
+## (standing growths), taken in turn by [member BossRoomSettings.standing_at]. [BossGloom] places them.
 @export var growths_flat: Array[SceneryArt] = []
 @export var growths_standing: Array[SceneryArt] = []
