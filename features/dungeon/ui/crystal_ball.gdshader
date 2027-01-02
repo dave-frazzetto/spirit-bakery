@@ -4,6 +4,8 @@ shader_type canvas_item;
 #include "crystal_ball.gdshaderinc"
 
 uniform sampler2D stars : repeat_enable, filter_nearest;
+// Where the stars have drifted to, in whole pixels.
+uniform vec2 star_drift = vec2(0.0);
 
 varying vec2 at;
 
@@ -38,7 +40,7 @@ void fragment() {
 	int index = index_at(p);
 	vec3 colour = colour_of(index);
 	if (index == MIST_DARK && dot(p, p) < radius * radius * 0.85) {
-		vec4 star = texelFetch(stars, ivec2(mod(floor(p + drift_a), vec2(textureSize(stars, 0)))), 0);
+		vec4 star = texelFetch(stars, ivec2(mod(floor(p + star_drift), vec2(textureSize(stars, 0)))), 0);
 		colour = mix(colour, star.rgb, star.a);
 	}
 	COLOR = vec4(colour, COLOR.a);

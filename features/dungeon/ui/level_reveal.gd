@@ -44,6 +44,9 @@ var _skip: LevelRevealSkip
 ## Time towards the next step of the mist, and the steps it has made.
 var _mist_clock: float = 0.0
 var _mist_steps: int = 0
+## Where the two layers of mist have drifted to, in the noise (0..1, it repeats).
+var _mist_a: Vector2 = Vector2.ZERO
+var _mist_b: Vector2 = Vector2.ZERO
 ## Where the screen shake has moved everything.
 var _jolt: Vector2 = Vector2.ZERO
 var _ball_size: float = 0.0
@@ -69,11 +72,26 @@ func _process(delta: float) -> void:
 	_mist_clock += delta * settings.mist_steps_per_second
 	if _mist_clock < 1.0:
 		return
+	var before_a: Vector2 = _drift_a(_mist_steps)
+	var before_b: Vector2 = _drift_b(_mist_steps)
 	_mist_steps += int(_mist_clock)
 	_mist_clock = fmod(_mist_clock, 1.0)
-	# Two layers that slide across each other, a pixel at a time and never both at once: the clouds change shape.
-	_set_ball(&"drift_a", Vector2(floorf(_mist_steps / 2.0), floorf(_mist_steps / 6.0)))
-	_set_ball(&"drift_b", Vector2(-floorf((_mist_steps + 1) / 2.0), floorf(_mist_steps / 4.0)))
+	# Each step counts at the size the ball has now, so the steps made before do not slide when it grows.
+	var radius: float = maxf(_ball_radius(), 1.0)
+	_mist_a = (_mist_a + (_drift_a(_mist_steps) - before_a) / radius).posmod(1.0)
+	_mist_b = (_mist_b + (_drift_b(_mist_steps) - before_b) / radius).posmod(1.0)
+	_set_ball(&"drift_a", _mist_a)
+	_set_ball(&"drift_b", _mist_b)
+	(_ball.material as ShaderMaterial).set_shader_parameter(&"star_drift", _drift_a(_mist_steps))
+
+
+## Two layers that slide across each other in small steps, never both at once: the clouds change shape.
+func _drift_a(steps: int) -> Vector2:
+	return Vector2(floorf(steps / 2.0), floorf(steps / 6.0))
+
+
+func _drift_b(steps: int) -> Vector2:
+	return Vector2(-floorf((steps + 1) / 2.0), floorf(steps / 4.0))
 
 
 ## Taps and clicks anywhere on the screen (the cards ignore the pointer until they can be picked).
@@ -286,9 +304,14 @@ func _set_ball_size(pixels: float) -> void:
 	_title.scale = Vector2.ONE * (pixels / TITLE_BALL)
 
 
+## The ball's radius now, in whole drawn pixels.
+func _ball_radius() -> float:
+	return roundf(_ball_size * 0.5 / LevelRevealSettings.PIXEL)
+
+
 ## Draws the ball in the middle of the screen at its size now, in whole drawn pixels.
 func _place_ball() -> void:
-	var radius: float = roundf(_ball_size * 0.5 / LevelRevealSettings.PIXEL)
+	var radius: float = _ball_radius()
 	var centre: Vector2 = (size * 0.5).round() + _jolt
 	_set_ball(&"radius", radius)
 	(_ball.material as ShaderMaterial).set_shader_parameter(&"centre", centre)

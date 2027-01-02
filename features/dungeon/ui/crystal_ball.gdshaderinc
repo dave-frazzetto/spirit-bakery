@@ -7,7 +7,7 @@ uniform sampler2D colours : filter_nearest;
 uniform sampler2D noise : repeat_enable, filter_linear;
 uniform float radius = 80.0;
 uniform vec2 centre = vec2(960.0, 540.0);
-// Where the two layers of mist have drifted to, in whole pixels.
+// Where the two layers of mist have drifted to, in the noise (not in pixels: a growing ball must not move them).
 uniform vec2 drift_a = vec2(0.0);
 uniform vec2 drift_b = vec2(0.0);
 
@@ -42,8 +42,8 @@ vec2 pixel_at(vec2 at) {
 float mist_at(vec2 p) {
 	vec2 u = p / radius;
 	float bulge = 0.34 + 0.14 * dot(u, u);
-	float a = texture(noise, u * bulge + drift_a / radius).r;
-	float b = texture(noise, u * bulge * 2.1 + drift_b / radius + 0.37).r;
+	float a = texture(noise, u * bulge + drift_a).r;
+	float b = texture(noise, u * bulge * 2.1 + drift_b + 0.37).r;
 	return a * 0.66 + b * 0.34;
 }
 

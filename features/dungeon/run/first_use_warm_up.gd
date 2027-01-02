@@ -37,6 +37,8 @@ func _init() -> void:
 	_cover.color = Color.BLACK
 	_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_cover.mouse_filter = Control.MOUSE_FILTER_STOP
+	# Over everything on the stage, whatever z step it is drawn at (a card of the level-up is one step up).
+	_cover.z_index = RenderingServer.CANVAS_ITEM_Z_MAX
 	add_child(_cover)
 	var loading := Label.new()
 	loading.theme_type_variation = &"TextHeading"
