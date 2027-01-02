@@ -103,6 +103,8 @@ per point (`MAX_PIXEL_RATIO` in `web/head_include.html`), with no dungeon glow a
 - Art direction (palette, what colours mean, sprite rules, dungeon art, sizes, references) is `.claude/rules/art.md`: it
   holds for every drawing. Never write over a drawing that is not yours: `tools/art/README.md` (ADR
   `art-ownership-is-a-list-of-fingerprints-of-the-files-claude-drew`).
+- UI looks come from the pixel-art set in the project theme: plain controls or a named kind (`PanelSmall`, `ButtonWarning`, `BarHealth`), never a
+  `StyleBoxFlat` of your own; nothing stands under the pause button. Guide: [core/ui/UI_SET.md](core/ui/UI_SET.md); change it with `tools/ui_set/bake.sh`.
 - Icons, not names (SDD `7_remove_orders_cafe_from_day_one`): ingredients, pastries and drinks show their `ItemIcon` (from the data resource) with a small "xN" / "+N"; the name lives only in the tooltip (hover, long press in touch mode). A gathering spot shows no icon or amount (what you get is shown by the ingredients flying into the bag).
 - A feature may use `core/` and `data/` only. Cross-feature communication goes through `GameState` (persistent data),
   `SceneRouter` (scene switches with payloads) and `EventBus` (signals). Narrative is data: a host announces a moment with `await StoryDirector.fire(StoryTriggers.X,

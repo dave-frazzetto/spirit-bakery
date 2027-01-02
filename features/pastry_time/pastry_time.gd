@@ -684,7 +684,7 @@ func _input(event: InputEvent) -> void:
 	_pointer_position = button.position
 	if not button.pressed:
 		_stop_stirring()
-	elif _phase == Phase.BAKES and not GameMenu.is_over_corner_button(button.position) \
+	elif _phase == Phase.BAKES and not GameMenu.is_over_pause_button(button.position) \
 			and _pointer_position.distance_to(_pot_centre()) <= _stir_radius():
 		_tracker.reset()
 		_stirring = true

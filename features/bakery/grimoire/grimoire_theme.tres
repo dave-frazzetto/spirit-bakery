@@ -1,9 +1,9 @@
-[gd_resource type="Theme" format=3 uid="uid://ir506oksgyj6"]
+[gd_resource type="Theme" format=3]
 
-[ext_resource type="FontFile" uid="uid://l7aghoh67qv8" path="res://assets/fonts/alegreya/alegreya_italic.ttf" id="1_7ehyo"]
-[ext_resource type="FontFile" uid="uid://c53krx0bdhcny" path="res://assets/fonts/alegreya/alegreya_bold.ttf" id="2_7pyll"]
-[ext_resource type="FontFile" uid="uid://b3dqvf7lgesmy" path="res://assets/fonts/alegreya/alegreya_regular.ttf" id="3_7q2n5"]
-[ext_resource type="FontFile" uid="uid://d3t1kd2lcd7ln" path="res://assets/fonts/alegreya/alegreya_bold_italic.ttf" id="4_tlmyp"]
+[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_italic.ttf" id="1_7ehyo"]
+[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_bold.ttf" id="2_7pyll"]
+[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_regular.ttf" id="3_7q2n5"]
+[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_bold_italic.ttf" id="4_tlmyp"]
 
 [sub_resource type="StyleBoxFlat" id="ink_button_disabled"]
 content_margin_left = 18.0
@@ -443,6 +443,7 @@ GrimoireBrewButton/colors/font_focus_color = Color(1, 0.88, 0.6, 1)
 GrimoireBrewButton/colors/font_hover_color = Color(1, 0.96, 0.8, 1)
 GrimoireBrewButton/colors/font_pressed_color = Color(1, 0.88, 0.6, 1)
 GrimoireBrewButton/font_sizes/font_size = 39
+GrimoireBrewButton/fonts/font = ExtResource("2_7pyll")
 GrimoireBrewButton/styles/disabled = SubResource("brew_disabled")
 GrimoireBrewButton/styles/focus = SubResource("brew_hover")
 GrimoireBrewButton/styles/hover = SubResource("brew_hover")
@@ -456,6 +457,7 @@ GrimoireBrewButtonSmall/colors/font_focus_color = Color(1, 0.88, 0.6, 1)
 GrimoireBrewButtonSmall/colors/font_hover_color = Color(1, 0.96, 0.8, 1)
 GrimoireBrewButtonSmall/colors/font_pressed_color = Color(1, 0.88, 0.6, 1)
 GrimoireBrewButtonSmall/font_sizes/font_size = 32
+GrimoireBrewButtonSmall/fonts/font = ExtResource("2_7pyll")
 GrimoireBrewButtonSmall/styles/disabled = SubResource("brew_disabled")
 GrimoireBrewButtonSmall/styles/focus = SubResource("brew_hover")
 GrimoireBrewButtonSmall/styles/hover = SubResource("brew_hover")
@@ -472,6 +474,7 @@ GrimoireCoverButton/colors/font_focus_color = Color(0.95, 0.82, 0.55, 1)
 GrimoireCoverButton/colors/font_hover_color = Color(1, 0.92, 0.7, 1)
 GrimoireCoverButton/colors/font_pressed_color = Color(0.95, 0.82, 0.55, 1)
 GrimoireCoverButton/font_sizes/font_size = 28
+GrimoireCoverButton/fonts/font = ExtResource("2_7pyll")
 GrimoireCoverButton/styles/hover = SubResource("soft_hover")
 GrimoireCoverButton/styles/hover_pressed = SubResource("soft_hover")
 GrimoireCoverButton/styles/normal = SubResource("soft")
@@ -500,6 +503,7 @@ GrimoireMedallion/styles/normal = SubResource("empty")
 GrimoireMedallion/styles/pressed = SubResource("empty")
 GrimoireNavButton/base_type = &"ButtonSmall"
 GrimoireNavButton/font_sizes/font_size = 25
+GrimoireNavButton/fonts/font = ExtResource("2_7pyll")
 GrimoireNote/base_type = &"TextBodyItalic"
 GrimoireNote/colors/font_color = Color(0.38, 0.26, 0.16, 1)
 GrimoireNote/font_sizes/font_size = 28
@@ -536,6 +540,7 @@ GrimoireStrikeButton/colors/font_color = Color(0.5, 0.1, 0.07, 1)
 GrimoireStrikeButton/colors/font_hover_color = Color(0.5, 0.1, 0.07, 1)
 GrimoireStrikeButton/colors/font_pressed_color = Color(0.5, 0.1, 0.07, 1)
 GrimoireStrikeButton/font_sizes/font_size = 28
+GrimoireStrikeButton/fonts/font = ExtResource("2_7pyll")
 GrimoireStrikeButton/styles/hover = SubResource("strike_hover")
 GrimoireStrikeButton/styles/hover_pressed = SubResource("strike_hover")
 GrimoireStrikeButton/styles/normal = SubResource("strike")
@@ -572,6 +577,7 @@ StageButton/colors/font_focus_color = Color(1, 0.9, 0.62, 1)
 StageButton/colors/font_hover_color = Color(1, 0.96, 0.8, 1)
 StageButton/colors/font_pressed_color = Color(1, 0.96, 0.8, 1)
 StageButton/font_sizes/font_size = 28
+StageButton/fonts/font = ExtResource("2_7pyll")
 StageButton/styles/disabled = SubResource("stage_button_disabled")
 StageButton/styles/hover = SubResource("stage_button_hover")
 StageButton/styles/hover_pressed = SubResource("stage_button_hover")

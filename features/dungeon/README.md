@@ -632,15 +632,15 @@ block (`SaveFile.SAVE_VERSION`). Fight effects (Obi's Paw, Moonlight, damage per
 
 The inventory is the shared `core/ui/inventory_view.tscn` (`InventoryView`, also the bakery pantry). It shows everything
 in `GameState` and marks this run's gains (`RunState.gains_by_ingredient`) with "+N this run", and the run's bones ("Bones: N", `InventoryView.set_run_bones`). It opens with `I` or the HUD's bag
-button (end of the EXP row; in touch mode it is the only on-screen way, with a finger-sized tap area). Like the map it opens only
+button (bottom right; in touch mode it is the only on-screen way). Like the map it opens only
 while exploring (not during a fight, reward, perk overlay, the map or the deck overlay) and exploring pauses while it is open.
 
-HUD (`run/dungeon_hud.tscn`): health and Obi's EXP; at the end of the health row a bone counter (the spendable
-`RunState.bones`, held back while bones fly like the EXP bar and bumped on landing), at the end of the EXP row the bag
-button (`ui/hud_bag_button.gd`: a code-drawn randoseru (`HudIcon.Shape.BAG`), the units of every ingredient owned,
-`GameState.total_ingredient_count()`, and an "(I)" hint hidden in touch mode; it opens the inventory;
-`get_bag_target()`, `hold_ingredients` / `land_ingredients` let ingredients fly into it); Deck; the GameMenu corner
-button sits in the bar's right slot (ADR `the-dungeon-hud-counts-bones-and-ingredients-beside-the-meters-the-bag-is-the-inventory-button`).
+HUD (`run/dungeon_hud.tscn`, in the UI set of `core/ui/UI_SET.md`): bottom left Obi's EXP above health; bottom right the bone
+counter (the spendable `RunState.bones`, held back while bones fly like the EXP bar and bumped on landing) beside the bag button
+(`ui/hud_bag_button.gd`: the units of every ingredient owned, `GameState.total_ingredient_count()`; it opens the inventory;
+`get_bag_target()`, `hold_ingredients` / `land_ingredients` let ingredients fly into it); top right Deck, left of the pause button.
+The top left stays empty, it is kept for quests. The bottom corners hide while a dialogue plays. In touch mode the action buttons
+stand above the bag and the meters take no touches, so the stick also works over them (ADR `one-pause-button-at-one-place-top-right`).
 Abandoning is the pause menu's "Abandon run" action (two presses: "Really leave?"), not in the prologue:
 `DungeonRun.abandon()` works from any state (exploring, map, inventory, dialogue, mid-fight, reward, perk), frees a
 running fight or perk overlay, ends the run as lost (no Obi line in the dungeon, gathered items kept), announces `run_abandoned` and goes to the bakery (ADR

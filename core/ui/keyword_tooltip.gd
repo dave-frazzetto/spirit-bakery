@@ -17,14 +17,9 @@ extends CanvasLayer
 ## Space between two keyword blocks.
 @export_range(0, 40) var block_spacing: int = 8
 ## Colour of the keyword names.
-@export var keyword_color: Color = Color(1.0, 0.82, 0.4)
+@export var keyword_color: Color = Color(1.0, 0.8235294, 0.24705882)
 ## Colour of the explanations.
-@export var description_color: Color = Color(0.9, 0.88, 0.95)
-## Box background and border.
-@export var background_color: Color = Color(0.08, 0.06, 0.11, 0.94)
-@export var border_color: Color = Color(0.55, 0.45, 0.7, 0.9)
-## Inner padding of the box.
-@export_range(0, 40) var padding: int = 10
+@export var description_color: Color = Color(0.9607843, 0.8509804, 0.65882355)
 
 @onready var _panel: PanelContainer = %Panel
 @onready var _blocks: VBoxContainer = %Blocks
@@ -34,13 +29,6 @@ var _width: float = 0.0
 
 
 func _ready() -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = background_color
-	style.border_color = border_color
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	style.set_content_margin_all(padding)
-	_panel.add_theme_stylebox_override(&"panel", style)
 	_blocks.add_theme_constant_override(&"separation", block_spacing)
 	hide_tooltip()
 	# Hover has no end when the card is not freed but the game menu covers it or the scene is swapped.
@@ -92,7 +80,7 @@ func show_entries(entries: Array[KeywordEntry], anchor: Control, kind_card: Card
 func _set_width(width: float, descriptions: Array[Label]) -> void:
 	_width = width
 	for label: Label in descriptions:
-		label.custom_minimum_size.x = width - 2.0 * padding
+		label.custom_minimum_size.x = width - _panel.get_theme_stylebox(&"panel").get_minimum_size().x
 		# A wrapped label knows its height only at its real width.
 		label.size.x = label.custom_minimum_size.x
 

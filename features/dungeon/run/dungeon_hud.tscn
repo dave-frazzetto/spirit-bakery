@@ -3,139 +3,11 @@
 [ext_resource type="Script" path="res://features/dungeon/run/dungeon_hud.gd" id="1"]
 [ext_resource type="Script" path="res://core/ui/touch/touch_only.gd" id="3"]
 [ext_resource type="Script" path="res://core/ui/touch/touch_action_button.gd" id="4"]
-[ext_resource type="Script" path="res://features/dungeon/ui/hud_icon.gd" id="5"]
-[ext_resource type="Script" path="res://features/dungeon/ui/bone_icon.gd" id="6"]
 [ext_resource type="Script" path="res://features/dungeon/ui/hud_bag_button.gd" id="7"]
-
-[sub_resource type="StyleBoxFlat" id="HealthFill"]
-bg_color = Color(0.85, 0.25, 0.3, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="ExpFill"]
-bg_color = Color(0.6, 0.35, 0.9, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="MeterBack"]
-bg_color = Color(0.16, 0.12, 0.2, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="BarBack"]
-bg_color = Color(0.06, 0.05, 0.09, 0.75)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-
-[sub_resource type="StyleBoxEmpty" id="BagNormal"]
-
-[sub_resource type="StyleBoxFlat" id="BagHover"]
-bg_color = Color(1, 0.9, 1, 0.12)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
-[sub_resource type="StyleBoxFlat" id="BagPressed"]
-bg_color = Color(1, 0.9, 1, 0.24)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
-[sub_resource type="StyleBoxFlat" id="StickBase"]
-bg_color = Color(0.1, 0.08, 0.16, 0.35)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.85, 0.8, 1, 0.45)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
-[sub_resource type="StyleBoxFlat" id="StickBasePressed"]
-bg_color = Color(0.1, 0.08, 0.16, 0.5)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.95, 0.9, 1, 0.8)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
-[sub_resource type="StyleBoxFlat" id="StickTip"]
-bg_color = Color(0.85, 0.8, 1, 0.55)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
-[sub_resource type="StyleBoxFlat" id="StickTipPressed"]
-bg_color = Color(0.95, 0.9, 1, 0.9)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
-[sub_resource type="StyleBoxFlat" id="TouchButton"]
-bg_color = Color(0.12, 0.09, 0.18, 0.78)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.7, 0.62, 0.9, 0.9)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
-[sub_resource type="StyleBoxFlat" id="TouchButtonPressed"]
-bg_color = Color(0.35, 0.26, 0.5, 0.92)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(1, 0.95, 1, 1)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
-[sub_resource type="StyleBoxFlat" id="InteractButton"]
-bg_color = Color(0.2, 0.42, 0.16, 0.88)
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_width_bottom = 5
-border_color = Color(0.75, 1, 0.6, 1)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
-[sub_resource type="StyleBoxFlat" id="InteractButtonPressed"]
-bg_color = Color(0.35, 0.65, 0.28, 0.95)
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_width_bottom = 5
-border_color = Color(1, 1, 0.9, 1)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
+[ext_resource type="Texture2D" path="res://data/ui/ui_set/icons/ankh.tres" id="ankh"]
+[ext_resource type="Texture2D" path="res://data/ui/ui_set/icons/heart.tres" id="heart"]
+[ext_resource type="Texture2D" path="res://data/ui/ui_set/icons/bone.tres" id="bone"]
+[ext_resource type="Texture2D" path="res://data/ui/ui_set/icons/bag.tres" id="bag"]
 
 [node name="DungeonHud" type="Control"]
 layout_mode = 3
@@ -147,114 +19,49 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1")
 
-[node name="TopBar" type="PanelContainer" parent="."]
+[node name="Meters" type="PanelContainer" parent="."]
+theme_type_variation = &"PanelSmall"
 layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 24.0
-offset_top = 16.0
-offset_right = -24.0
-offset_bottom = 124.0
-grow_horizontal = 2
-theme_override_styles/panel = SubResource("BarBack")
-
-[node name="Row" type="HBoxContainer" parent="TopBar"]
-layout_mode = 2
-theme_override_constants/separation = 28
-
-[node name="Spacer0" type="Control" parent="TopBar/Row"]
-custom_minimum_size = Vector2(8, 0)
-layout_mode = 2
-
-[node name="Meters" type="VBoxContainer" parent="TopBar/Row"]
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_constants/separation = 8
-
-[node name="HealthRow" type="HBoxContainer" parent="TopBar/Row/Meters"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="HeartIcon" type="Control" parent="TopBar/Row/Meters/HealthRow"]
-custom_minimum_size = Vector2(40, 40)
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("5")
-
-[node name="HealthBar" type="ProgressBar" parent="TopBar/Row/Meters/HealthRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 40)
-layout_mode = 2
-size_flags_vertical = 4
-max_value = 40.0
-value = 40.0
-theme_override_styles/background = SubResource("MeterBack")
-theme_override_styles/fill = SubResource("HealthFill")
-show_percentage = false
-
-[node name="HealthLabel" type="Label" parent="TopBar/Row/Meters/HealthRow/HealthBar"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
+anchors_preset = 2
+anchor_top = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.2, 0.02, 0.05, 1)
-theme_override_constants/outline_size = 6
-text = "40 / 40"
-horizontal_alignment = 1
-vertical_alignment = 1
+offset_left = 32.0
+offset_top = -160.0
+offset_right = 528.0
+offset_bottom = -28.0
+grow_vertical = 0
+mouse_filter = 2
 
-[node name="BoneCounter" type="HBoxContainer" parent="TopBar/Row/Meters/HealthRow"]
-unique_name_in_owner = true
-layout_mode = 2
-tooltip_text = "Bones"
-theme_override_constants/separation = 6
-
-[node name="BoneIcon" type="Control" parent="TopBar/Row/Meters/HealthRow/BoneCounter"]
-custom_minimum_size = Vector2(40, 40)
+[node name="Rows" type="VBoxContainer" parent="Meters"]
 layout_mode = 2
 mouse_filter = 2
-script = ExtResource("6")
-tilt_degrees = -35.0
+theme_override_constants/separation = 12
 
-[node name="BonesLabel" type="Label" parent="TopBar/Row/Meters/HealthRow/BoneCounter"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"TextButtonBold"
-theme_override_colors/font_color = Color(0.98, 0.95, 0.86, 1)
-theme_override_colors/font_outline_color = Color(0.1, 0.07, 0.05, 1)
-theme_override_constants/outline_size = 6
-text = "0"
-vertical_alignment = 1
-
-[node name="ExpRow" type="HBoxContainer" parent="TopBar/Row/Meters"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="AnkhIcon" type="Control" parent="TopBar/Row/Meters/ExpRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 40)
+[node name="ExpRow" type="HBoxContainer" parent="Meters/Rows"]
 layout_mode = 2
 mouse_filter = 2
-script = ExtResource("5")
-shape = 1
-fill_color = Color(0.78, 0.6, 1, 1)
+theme_override_constants/separation = 12
 
-[node name="ExpBar" type="ProgressBar" parent="TopBar/Row/Meters/ExpRow"]
+[node name="AnkhIcon" type="TextureRect" parent="Meters/Rows/ExpRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 40)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
-size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("ankh")
+stretch_mode = 3
+
+[node name="ExpBar" type="ProgressBar" parent="Meters/Rows/ExpRow"]
+theme_type_variation = &"BarExp"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 44)
+layout_mode = 2
+mouse_filter = 2
 max_value = 1.0
 step = 0.0
-theme_override_styles/background = SubResource("MeterBack")
-theme_override_styles/fill = SubResource("ExpFill")
 show_percentage = false
 
-[node name="LevelLabel" type="Label" parent="TopBar/Row/Meters/ExpRow/ExpBar"]
+[node name="LevelLabel" type="Label" parent="Meters/Rows/ExpRow/ExpBar"]
+theme_type_variation = &"TextBodyBold"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -263,27 +70,105 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.04, 0.2, 1)
-theme_override_constants/outline_size = 6
+theme_override_colors/font_outline_color = Color(0.078431375, 0.0627451, 0.12156863, 1)
+theme_override_constants/outline_size = 8
 text = "Lv 0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="BagButton" type="Button" parent="TopBar/Row/Meters/ExpRow"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 40)
+[node name="HealthRow" type="HBoxContainer" parent="Meters/Rows"]
 layout_mode = 2
-size_flags_vertical = 4
-tooltip_text = "Ingredients"
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="HeartIcon" type="TextureRect" parent="Meters/Rows/HealthRow"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("heart")
+stretch_mode = 3
+
+[node name="HealthBar" type="ProgressBar" parent="Meters/Rows/HealthRow"]
+theme_type_variation = &"BarHealth"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 44)
+layout_mode = 2
+mouse_filter = 2
+max_value = 40.0
+value = 40.0
+show_percentage = false
+
+[node name="HealthLabel" type="Label" parent="Meters/Rows/HealthRow/HealthBar"]
+theme_type_variation = &"TextBodyBold"
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.078431375, 0.0627451, 0.12156863, 1)
+theme_override_constants/outline_size = 8
+text = "40 / 40"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Counters" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = -140.0
+offset_right = -36.0
+offset_bottom = -28.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 24
+alignment = 2
+
+[node name="BoneCounter" type="PanelContainer" parent="Counters"]
+theme_type_variation = &"PanelSmall"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(176, 112)
+layout_mode = 2
+tooltip_text = "Bones"
+
+[node name="Content" type="HBoxContainer" parent="Counters/BoneCounter"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="BoneIcon" type="TextureRect" parent="Counters/BoneCounter/Content"]
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("bone")
+stretch_mode = 3
+
+[node name="BonesLabel" type="Label" parent="Counters/BoneCounter/Content"]
+theme_type_variation = &"TextButtonBold"
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.078431375, 0.0627451, 0.12156863, 1)
+theme_override_constants/outline_size = 8
+text = "0"
+vertical_alignment = 1
+
+[node name="BagButton" type="Button" parent="Counters"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(188, 112)
+layout_mode = 2
+tooltip_text = "Ingredients (I)"
 focus_mode = 0
-theme_override_styles/normal = SubResource("BagNormal")
-theme_override_styles/hover = SubResource("BagHover")
-theme_override_styles/pressed = SubResource("BagPressed")
-theme_override_styles/hover_pressed = SubResource("BagPressed")
-theme_override_styles/focus = SubResource("BagNormal")
 script = ExtResource("7")
 
-[node name="Content" type="HBoxContainer" parent="TopBar/Row/Meters/ExpRow/BagButton"]
+[node name="Content" type="HBoxContainer" parent="Counters/BagButton"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -291,56 +176,40 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 12
+alignment = 1
 
-[node name="BagIcon" type="Control" parent="TopBar/Row/Meters/ExpRow/BagButton/Content"]
+[node name="BagIcon" type="TextureRect" parent="Counters/BagButton/Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
 mouse_filter = 2
-script = ExtResource("5")
-shape = 2
-fill_color = Color(0.82, 0.14, 0.18, 1)
+texture = ExtResource("bag")
+stretch_mode = 3
 
-[node name="IngredientsLabel" type="Label" parent="TopBar/Row/Meters/ExpRow/BagButton/Content"]
+[node name="IngredientsLabel" type="Label" parent="Counters/BagButton/Content"]
+theme_type_variation = &"TextButtonBold"
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"TextButtonBold"
-theme_override_colors/font_color = Color(1, 0.94, 0.9, 1)
-theme_override_colors/font_outline_color = Color(0.15, 0.03, 0.05, 1)
-theme_override_constants/outline_size = 6
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.078431375, 0.0627451, 0.12156863, 1)
+theme_override_constants/outline_size = 8
 text = "0"
 vertical_alignment = 1
 
-[node name="KeyHint" type="Label" parent="TopBar/Row/Meters/ExpRow/BagButton/Content"]
-layout_mode = 2
-theme_type_variation = &"TextSmall"
-theme_override_colors/font_color = Color(0.85, 0.8, 0.95, 0.85)
-text = "(I)"
-vertical_alignment = 1
-
-[node name="RoomSpacer" type="Control" parent="TopBar/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-
-[node name="DeckButton" type="Button" parent="TopBar/Row"]
+[node name="DeckButton" type="Button" parent="."]
 theme_type_variation = &"ButtonBody"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 60)
-layout_mode = 2
-size_flags_vertical = 4
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -352.0
+offset_top = 24.0
+offset_right = -144.0
+offset_bottom = 96.0
+grow_horizontal = 0
 focus_mode = 0
 text = "Deck (0)"
-
-[node name="MenuSlot" type="Control" parent="TopBar/Row"]
-custom_minimum_size = Vector2(84, 0)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Spacer1" type="Control" parent="TopBar/Row"]
-custom_minimum_size = Vector2(8, 0)
-layout_mode = 2
 
 [node name="HintLabel" type="Label" parent="."]
 theme_type_variation = &"TextButton"
@@ -380,17 +249,13 @@ grow_horizontal = 2
 grow_vertical = 2
 joystick_mode = 1
 joystick_size = 260.0
-tip_size = 110.0
+tip_size = 108.0
 deadzone_ratio = 0.12
-initial_offset_ratio = Vector2(0.32, 0.68)
+initial_offset_ratio = Vector2(0.32, 0.62)
 action_left = &"move_left"
 action_right = &"move_right"
 action_up = &"move_up"
 action_down = &"move_down"
-theme_override_styles/normal_joystick = SubResource("StickBase")
-theme_override_styles/pressed_joystick = SubResource("StickBasePressed")
-theme_override_styles/normal_tip = SubResource("StickTip")
-theme_override_styles/pressed_tip = SubResource("StickTipPressed")
 
 [node name="Buttons" type="VBoxContainer" parent="TouchControls"]
 layout_mode = 1
@@ -419,24 +284,16 @@ alignment = 2
 unique_name_in_owner = true
 custom_minimum_size = Vector2(118, 118)
 layout_mode = 2
-theme_override_styles/normal = SubResource("TouchButton")
-theme_override_styles/hover = SubResource("TouchButton")
-theme_override_styles/pressed = SubResource("TouchButtonPressed")
-theme_override_styles/focus = SubResource("TouchButton")
 text = "Map"
 script = ExtResource("4")
 action = &"toggle_map"
 
 [node name="InteractButton" type="Button" parent="TouchControls/Buttons"]
-theme_type_variation = &"ButtonTitle"
+theme_type_variation = &"ButtonTitleGo"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(260, 260)
 layout_mode = 2
 size_flags_horizontal = 8
-theme_override_styles/normal = SubResource("InteractButton")
-theme_override_styles/hover = SubResource("InteractButton")
-theme_override_styles/pressed = SubResource("InteractButtonPressed")
-theme_override_styles/focus = SubResource("InteractButton")
 text = "Gather"
 script = ExtResource("4")
 action = &"interact"

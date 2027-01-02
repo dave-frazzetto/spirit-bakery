@@ -76,6 +76,20 @@ neither is anything else in combat: a shape, a number or a word says it too ("Ca
   any ramp but Parasite red, and goes once a card has its own art.
 - Oni cards and the Spore keep their older look until they are restyled.
 
+## UI
+
+ADR `the-ui-is-one-pixel-art-set-baked-into-the-project-theme`; how to use and change it: `core/ui/UI_SET.md`.
+
+- **One pixel-art set** for every frame, button, slot, bar, tab, tooltip and small icon. Bakery brown (the ramp "Bakery warm")
+  everywhere, with a dark outline, a light upper left edge and hard pixels. No rounded flat boxes, no soft shadows, no gradients.
+- **One scale:** a drawn pixel is 4 screen pixels. Never scale a piece; sizes and gaps are multiples of 4.
+- **Fights wear the familiar's colours** (Obi: the blues of his cards) on panels, slots and his own buttons. What belongs to the game
+  and not to the familiar stays brown: End Turn, Turn, Speed and the pause button.
+- **Buttons:** calm brown; dark red only for what cannot be undone; green for the one thing to do next.
+- **Bars:** health red, EXP purple, mana blue, good green, anything else gold. An icon or a number always says which it is.
+- **The pause button** is always the same size at the same place top right, with nothing under it.
+- Text keeps its smooth font (`TextStyle`); only what is drawn is pixel art.
+
 ## Dungeon art
 
 ADR `dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world`; the game stays 2.5D. What
@@ -235,6 +249,7 @@ set, and whose it is.
 | Enemy | its own, feet on the bottom row, facing left | `assets/art/enemies/<id>/<id>.pxo` | `tools/art/character_frames` |
 | Portrait | 64x80 | `assets/art/characters/<id>/portraits/` | the character's `.dch` |
 | Card art and placeholders; mana gem; card page, border, studs | 94x66; 29x29; 126x175 | `assets/art/cards/<school>/` | `art` of its card; `data/ui/<school>_card_page.tres` |
+| UI piece; small UI icon | 5-32 px, nine-patch; at most 16x16 | `assets/art/ui/set/`; `assets/art/ui/icons/` | `tools/ui_set/bake.sh` |
 | Card kind symbol | 19x19 | `assets/art/ui/card_kinds/` | `data/ui/card_kind_symbols.tres` |
 | Ingredient, pastry, drink, status icon | 128x128 | `assets/art/<kind>/` | the resource's icon |
 

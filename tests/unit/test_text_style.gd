@@ -20,7 +20,7 @@ func test_no_scene_or_script_sets_its_own_font_or_size() -> void:
 	var checked: int = 0
 	for folder: String in FOLDERS:
 		for path: String in _files(folder):
-			if path in ALLOWED:
+			if path in ALLOWED or path.begins_with(FamiliarColours.THEME_FOLDER):
 				continue
 			var text: String = FileAccess.get_file_as_string(path)
 			checked += 1

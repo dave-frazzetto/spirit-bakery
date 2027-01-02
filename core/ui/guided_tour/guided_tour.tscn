@@ -3,47 +3,6 @@
 [ext_resource type="Script" path="res://core/ui/touch/touch_text.gd" id="touch_text"]
 [ext_resource type="Script" path="res://core/ui/guided_tour/guided_tour.gd" id="1"]
 
-[sub_resource type="StyleBoxFlat" id="frame_style"]
-draw_center = false
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_width_bottom = 5
-border_color = Color(1, 0.86, 0.45, 1)
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
-shadow_color = Color(1, 0.8, 0.35, 0.45)
-shadow_size = 14
-
-[sub_resource type="StyleBoxFlat" id="box_style"]
-bg_color = Color(0.16, 0.1, 0.08, 0.95)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.85, 0.6, 0.3, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-content_margin_left = 30.0
-content_margin_top = 18.0
-content_margin_right = 30.0
-content_margin_bottom = 18.0
-
-[sub_resource type="StyleBoxFlat" id="name_style"]
-bg_color = Color(0.85, 0.6, 0.3, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-content_margin_left = 16.0
-content_margin_top = 2.0
-content_margin_right = 16.0
-content_margin_bottom = 2.0
-
 [node name="GuidedTour" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -74,34 +33,27 @@ layout_mode = 0
 mouse_filter = 2
 
 [node name="Frame" type="Panel" parent="."]
+theme_type_variation = &"PanelHighlight"
 unique_name_in_owner = true
 layout_mode = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("frame_style")
 
 [node name="SpeechBox" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1400, 180)
 layout_mode = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("box_style")
 
 [node name="VBox" type="VBoxContainer" parent="SpeechBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="NameTag" type="PanelContainer" parent="SpeechBox/VBox"]
-layout_mode = 2
-size_flags_horizontal = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("name_style")
-
-[node name="SpeakerName" type="Label" parent="SpeechBox/VBox/NameTag"]
-theme_type_variation = &"TextButton"
+[node name="SpeakerName" type="Label" parent="SpeechBox/VBox"]
+theme_type_variation = &"TextButtonBold"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.2, 0.12, 0.08, 1)
+theme_override_colors/font_color = Color(0.8196079, 0.5686275, 0.3529412, 1)
 text = "Obi"
 
 [node name="LineLabel" type="Label" parent="SpeechBox/VBox"]
@@ -109,7 +61,6 @@ theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(1300, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
 text = "Line"
 autowrap_mode = 3
 
@@ -138,7 +89,7 @@ horizontal_alignment = 2
 [node name="SkipButton" type="Button" parent="SpeechBox/VBox/Footer"]
 theme_type_variation = &"ButtonSmall"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 44)
+custom_minimum_size = Vector2(140, 52)
 layout_mode = 2
 mouse_filter = 0
 focus_mode = 0

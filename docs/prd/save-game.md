@@ -30,8 +30,8 @@ closes. The game is played on phones and in the browser, where closing a tab is 
 ## Approach
 
 One autosaved game (no slots), written at the moments listed below, restored by a Continue button on the main menu.
-A boot notice before the main menu tells the player what the saving icon means, and a small stirring cauldron in the
-bottom-right corner shows while a save is written. Slice 1 saves everything outside the dungeon; slice 2 resumes
+A boot notice before the main menu tells the player what the saving icon means, and a small stirring cauldron at the
+right edge under the pause button shows while a save is written. Slice 1 saves everything outside the dungeon; slice 2 resumes
 dungeon runs.
 
 ## Requirements

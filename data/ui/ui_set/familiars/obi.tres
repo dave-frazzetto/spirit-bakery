@@ -1,0 +1,277 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="Texture2D" path="res://data/ui/ui_set/obi_atlas.tres" id="1_swatk"]
+[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_bold.ttf" id="2_tnl4i"]
+
+[sub_resource type="StyleBoxTexture" id="obi_bar_4_4_4_4"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+region_rect = Rect2(156, 404, 20, 20)
+
+[sub_resource type="StyleBoxTexture" id="obi_fill_plain_4_4_4_4"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 4.0
+texture_margin_top = 8.0
+texture_margin_right = 4.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(300, 404, 20, 20)
+
+[sub_resource type="StyleBoxTexture" id="obi_button_disabled_16_8_16_8"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(0, 372, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="obi_focus_16_8_16_8"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+region_rect = Rect2(288, 372, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="obi_button_hover_16_8_16_8"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(128, 372, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="obi_button_pressed_16_12_16_4"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 4.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(160, 372, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="obi_button_16_8_16_8"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(464, 324, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="obi_panel_28_24_28_24"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 12.0
+texture_margin_bottom = 12.0
+region_rect = Rect2(324, 324, 36, 36)
+
+[sub_resource type="StyleBoxTexture" id="obi_slot_12_12_12_12"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(320, 372, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="obi_slot_selected_12_12_12_12"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(352, 372, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="obi_panel_20_16_20_16"]
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 16.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 12.0
+texture_margin_bottom = 12.0
+region_rect = Rect2(324, 324, 36, 36)
+
+[resource]
+BarFamiliar/base_type = &"ProgressBar"
+BarFamiliar/styles/background = SubResource("obi_bar_4_4_4_4")
+BarFamiliar/styles/fill = SubResource("obi_fill_plain_4_4_4_4")
+ButtonBannerFamiliar/base_type = &"ButtonBanner"
+ButtonBannerFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonBannerFamiliar/colors/font_disabled_color = Color(0.23921569, 0.5764706, 0.8784314, 1)
+ButtonBannerFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonBannerFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonBannerFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonBannerFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonBannerFamiliar/constants/h_separation = 12
+ButtonBannerFamiliar/font_sizes/font_size = 74
+ButtonBannerFamiliar/fonts/font = ExtResource("2_tnl4i")
+ButtonBannerFamiliar/styles/disabled = SubResource("obi_button_disabled_16_8_16_8")
+ButtonBannerFamiliar/styles/focus = SubResource("obi_focus_16_8_16_8")
+ButtonBannerFamiliar/styles/hover = SubResource("obi_button_hover_16_8_16_8")
+ButtonBannerFamiliar/styles/hover_pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonBannerFamiliar/styles/normal = SubResource("obi_button_16_8_16_8")
+ButtonBannerFamiliar/styles/pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonBodyFamiliar/base_type = &"ButtonBody"
+ButtonBodyFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonBodyFamiliar/colors/font_disabled_color = Color(0.23921569, 0.5764706, 0.8784314, 1)
+ButtonBodyFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonBodyFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonBodyFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonBodyFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonBodyFamiliar/constants/h_separation = 12
+ButtonBodyFamiliar/font_sizes/font_size = 28
+ButtonBodyFamiliar/fonts/font = ExtResource("2_tnl4i")
+ButtonBodyFamiliar/styles/disabled = SubResource("obi_button_disabled_16_8_16_8")
+ButtonBodyFamiliar/styles/focus = SubResource("obi_focus_16_8_16_8")
+ButtonBodyFamiliar/styles/hover = SubResource("obi_button_hover_16_8_16_8")
+ButtonBodyFamiliar/styles/hover_pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonBodyFamiliar/styles/normal = SubResource("obi_button_16_8_16_8")
+ButtonBodyFamiliar/styles/pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonButtonFamiliar/base_type = &"ButtonButton"
+ButtonButtonFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonButtonFamiliar/colors/font_disabled_color = Color(0.23921569, 0.5764706, 0.8784314, 1)
+ButtonButtonFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonButtonFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonButtonFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonButtonFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonButtonFamiliar/constants/h_separation = 12
+ButtonButtonFamiliar/font_sizes/font_size = 32
+ButtonButtonFamiliar/fonts/font = ExtResource("2_tnl4i")
+ButtonButtonFamiliar/styles/disabled = SubResource("obi_button_disabled_16_8_16_8")
+ButtonButtonFamiliar/styles/focus = SubResource("obi_focus_16_8_16_8")
+ButtonButtonFamiliar/styles/hover = SubResource("obi_button_hover_16_8_16_8")
+ButtonButtonFamiliar/styles/hover_pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonButtonFamiliar/styles/normal = SubResource("obi_button_16_8_16_8")
+ButtonButtonFamiliar/styles/pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonFamiliar/base_type = &"Button"
+ButtonFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonFamiliar/colors/font_disabled_color = Color(0.23921569, 0.5764706, 0.8784314, 1)
+ButtonFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonFamiliar/constants/h_separation = 12
+ButtonFamiliar/font_sizes/font_size = 32
+ButtonFamiliar/fonts/font = ExtResource("2_tnl4i")
+ButtonFamiliar/styles/disabled = SubResource("obi_button_disabled_16_8_16_8")
+ButtonFamiliar/styles/focus = SubResource("obi_focus_16_8_16_8")
+ButtonFamiliar/styles/hover = SubResource("obi_button_hover_16_8_16_8")
+ButtonFamiliar/styles/hover_pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonFamiliar/styles/normal = SubResource("obi_button_16_8_16_8")
+ButtonFamiliar/styles/pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonHeadingFamiliar/base_type = &"ButtonHeading"
+ButtonHeadingFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonHeadingFamiliar/colors/font_disabled_color = Color(0.23921569, 0.5764706, 0.8784314, 1)
+ButtonHeadingFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonHeadingFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonHeadingFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonHeadingFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonHeadingFamiliar/constants/h_separation = 12
+ButtonHeadingFamiliar/font_sizes/font_size = 39
+ButtonHeadingFamiliar/fonts/font = ExtResource("2_tnl4i")
+ButtonHeadingFamiliar/styles/disabled = SubResource("obi_button_disabled_16_8_16_8")
+ButtonHeadingFamiliar/styles/focus = SubResource("obi_focus_16_8_16_8")
+ButtonHeadingFamiliar/styles/hover = SubResource("obi_button_hover_16_8_16_8")
+ButtonHeadingFamiliar/styles/hover_pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonHeadingFamiliar/styles/normal = SubResource("obi_button_16_8_16_8")
+ButtonHeadingFamiliar/styles/pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonHugeFamiliar/base_type = &"ButtonHuge"
+ButtonHugeFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonHugeFamiliar/colors/font_disabled_color = Color(0.23921569, 0.5764706, 0.8784314, 1)
+ButtonHugeFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonHugeFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonHugeFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonHugeFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonHugeFamiliar/constants/h_separation = 12
+ButtonHugeFamiliar/font_sizes/font_size = 138
+ButtonHugeFamiliar/fonts/font = ExtResource("2_tnl4i")
+ButtonHugeFamiliar/styles/disabled = SubResource("obi_button_disabled_16_8_16_8")
+ButtonHugeFamiliar/styles/focus = SubResource("obi_focus_16_8_16_8")
+ButtonHugeFamiliar/styles/hover = SubResource("obi_button_hover_16_8_16_8")
+ButtonHugeFamiliar/styles/hover_pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonHugeFamiliar/styles/normal = SubResource("obi_button_16_8_16_8")
+ButtonHugeFamiliar/styles/pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonSmallFamiliar/base_type = &"ButtonSmall"
+ButtonSmallFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonSmallFamiliar/colors/font_disabled_color = Color(0.23921569, 0.5764706, 0.8784314, 1)
+ButtonSmallFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonSmallFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonSmallFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonSmallFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonSmallFamiliar/constants/h_separation = 12
+ButtonSmallFamiliar/font_sizes/font_size = 25
+ButtonSmallFamiliar/fonts/font = ExtResource("2_tnl4i")
+ButtonSmallFamiliar/styles/disabled = SubResource("obi_button_disabled_16_8_16_8")
+ButtonSmallFamiliar/styles/focus = SubResource("obi_focus_16_8_16_8")
+ButtonSmallFamiliar/styles/hover = SubResource("obi_button_hover_16_8_16_8")
+ButtonSmallFamiliar/styles/hover_pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonSmallFamiliar/styles/normal = SubResource("obi_button_16_8_16_8")
+ButtonSmallFamiliar/styles/pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonTitleFamiliar/base_type = &"ButtonTitle"
+ButtonTitleFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonTitleFamiliar/colors/font_disabled_color = Color(0.23921569, 0.5764706, 0.8784314, 1)
+ButtonTitleFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonTitleFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonTitleFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonTitleFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonTitleFamiliar/constants/h_separation = 12
+ButtonTitleFamiliar/font_sizes/font_size = 51
+ButtonTitleFamiliar/fonts/font = ExtResource("2_tnl4i")
+ButtonTitleFamiliar/styles/disabled = SubResource("obi_button_disabled_16_8_16_8")
+ButtonTitleFamiliar/styles/focus = SubResource("obi_focus_16_8_16_8")
+ButtonTitleFamiliar/styles/hover = SubResource("obi_button_hover_16_8_16_8")
+ButtonTitleFamiliar/styles/hover_pressed = SubResource("obi_button_pressed_16_12_16_4")
+ButtonTitleFamiliar/styles/normal = SubResource("obi_button_16_8_16_8")
+ButtonTitleFamiliar/styles/pressed = SubResource("obi_button_pressed_16_12_16_4")
+PanelFamiliar/base_type = &"PanelContainer"
+PanelFamiliar/styles/panel = SubResource("obi_panel_28_24_28_24")
+PanelSlotFamiliar/base_type = &"PanelContainer"
+PanelSlotFamiliar/styles/panel = SubResource("obi_slot_12_12_12_12")
+PanelSlotSelectedFamiliar/base_type = &"PanelContainer"
+PanelSlotSelectedFamiliar/styles/panel = SubResource("obi_slot_selected_12_12_12_12")
+PanelSmallFamiliar/base_type = &"PanelContainer"
+PanelSmallFamiliar/styles/panel = SubResource("obi_panel_20_16_20_16")

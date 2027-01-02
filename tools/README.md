@@ -35,6 +35,7 @@ Art ownership and swapping a drawing: [art/README.md](art/README.md).
 - `art/scenery/` draws the dungeon's scenery, clean and infected, one builder per biome; `art/check_scenery.gd` checks it and
   `art/install_locked.sh` installs it (how: `art/README.md`).
 - `art/new_pxo.gd` makes a new Pixelorama project from PNG frames, never over an existing file.
+- `ui_set/bake.sh` draws the pixel-art UI set and bakes it into the project theme (`core/ui/UI_SET.md`).
 - `art/check_sprite.gd` is the check that ends every drawing: palette, size, light, and side by side with the witch
   and Obi.
 

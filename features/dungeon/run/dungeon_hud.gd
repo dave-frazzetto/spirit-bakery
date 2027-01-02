@@ -1,18 +1,19 @@
 class_name DungeonHud
 extends Control
-## The exploring HUD of a dungeon run: the meters (a heart left of the red health bar with "cur / max" inside it, an
-## ankh left of Obi's purple EXP bar with "Lv N" inside it, filling toward the next level, [ObiLevel]), at the end
-## of the health row the bone counter (the run's spendable bones, [member RunState.bones]) and at the end of the EXP
-## row the bag button (the units of every ingredient owned, [method GameState.total_ingredient_count], and an "(I)"
-## hint; it opens the inventory), the Deck button and the controls hint (the GameMenu's corner button sits in the
-## bar's right slot; abandoning is its "Abandon run" action). Presents only; it reports the buttons upward and the
-## host decides. Bones fly to [method get_bones_target] (the ankh) after a won fight and fill the EXP bar and the
-## bone counter as they land (a level reached opens the crystal ball at once, [LevelReveal]). The well's blood drops
-## fill the health bar the same way ([method hold_health] / [method land_health]); ingredients flown into the bag
-## can be held back the same way ([method get_bag_target], [method hold_ingredients] / [method land_ingredients]).
+## The exploring HUD of a dungeon run, in the pixel-art UI set. Bottom left the meters: Obi's purple EXP bar (an ankh and "Lv N",
+## filling toward the next level, [ObiLevel]) on top of the red health bar (a heart and "cur / max"). Bottom right the bone
+## counter (the run's spendable bones, [member RunState.bones]) and the bag button (the units of every ingredient owned,
+## [method GameState.total_ingredient_count]; it opens the inventory). Top right the Deck button, left of the game menu's
+## [PauseButton] (abandoning is an action of that menu). The top left corner stays empty: it is kept for quests.
+## The corners hide while a dialogue plays ([signal EventBus.dialogue_started]): its box covers them.
+## Presents only; it reports the buttons upward and the host decides. Bones fly to [method get_bones_target] (the ankh)
+## after a won fight and fill the EXP bar and the bone counter as they land (a level reached opens the crystal ball at
+## once, [LevelReveal]). The well's blood drops fill the health bar the same way ([method hold_health] /
+## [method land_health]); ingredients flown into the bag can be held back the same way ([method get_bag_target],
+## [method hold_ingredients] / [method land_ingredients]).
 ## Touch mode ([InputMode]) adds on-screen controls that press the same Input Map actions as the keys: a stick
-## (left half; it appears under the thumb), Map, and a big interact button that shows only while there is
-## something to gather or use ([method set_interaction]); the bag's key hint hides and its tap area grows.
+## (left half; it appears under the thumb, also over the meters, which take no touches), Map, and a big interact button
+## above the bag that shows only while there is something to gather or use ([method set_interaction]).
 
 ## The Deck button was pressed.
 signal deck_requested
@@ -40,7 +41,8 @@ signal inventory_requested
 @onready var _touch_controls: TouchOnly = %TouchControls
 @onready var _stick: Control = %Stick
 @onready var _interact_button: Button = %InteractButton
-@onready var _top_bar: Control = $TopBar
+@onready var _meters: Control = $Meters
+@onready var _counters: Control = $Counters
 @onready var _map_row: Control = $TouchControls/Buttons/Row
 
 ## Bones already earned in the run but still flying (not counted as landed yet).
@@ -66,6 +68,7 @@ var _level_settings: DungeonSettings
 var _bump_tween: Tween
 var _health_tween: Tween
 var _walk_only: bool = false
+var _talking: bool = false
 
 
 func _ready() -> void:
@@ -76,6 +79,8 @@ func _ready() -> void:
 	_refresh_ingredients()
 	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
 	_refresh_hint()
+	EventBus.dialogue_started.connect(func(_timeline: StringName) -> void: _set_talking(true))
+	EventBus.dialogue_finished.connect(func(_timeline: StringName) -> void: _set_talking(false))
 
 
 ## Presses the bag button (tests).
@@ -90,13 +95,29 @@ func _refresh_hint() -> void:
 		_hint_label.text = walk_only_hint if _walk_only else controls_hint
 
 
-## Walk-only mode (the prologue): only moving is shown (the stick and the hint); the top bar (meters, counters,
-## bag, deck) and the Map button are hidden.
+## Walk-only mode (the prologue): only moving is shown (the stick and the hint); the meters, counters, bag,
+## Deck and Map buttons are hidden.
 func set_walk_only(walk_only: bool) -> void:
 	_walk_only = walk_only
-	_top_bar.visible = not walk_only
+	_refresh_corners()
 	_map_row.visible = not walk_only
 	_refresh_hint()
+
+
+func _set_talking(talking: bool) -> void:
+	_talking = talking
+	_refresh_corners()
+
+
+func _refresh_corners() -> void:
+	_meters.visible = not _walk_only and not _talking
+	_counters.visible = not _walk_only and not _talking
+	_deck_button.visible = not _walk_only
+
+
+## True while the meters, counters and bag are on screen (tests).
+func shows_run() -> bool:
+	return _meters.visible and _counters.visible
 
 
 ## Touch mode: what the interact button does now ("gather", "use", "talk", "approach", "go home"; "" hides it).
@@ -105,7 +126,7 @@ func set_interaction(verb: String) -> void:
 	_interact_button.visible = not verb.is_empty()
 
 
-## Touch mode: the stick and the interact button apply only while exploring (Map and the top bar's bag stay to
+## Touch mode: the stick and the interact button apply only while exploring (Map and the bag stay to
 ## close their overlays).
 func set_exploring(exploring: bool) -> void:
 	_stick.visible = exploring

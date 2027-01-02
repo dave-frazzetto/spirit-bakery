@@ -90,7 +90,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - A hated jinxed pastry sends its guest away unpaid.
 - What she carries floats at her right and left, one `ui/HeldItemBadge` per hand, with the wisp when jinxed.
 - Serving happens at a table, on the nearer matching chair.
-- The HUD's small `ui/ShiftClock` shows the time left under Close shop.
+- The HUD's small `ui/ShiftClock` shows the time left beside Close shop, left of the pause button; Obols and popularity stand top left, the status line bottom left.
 - Close shop, and the leave-through-the-door confirm (`ShopHud`), end the shift early.
 - Every session ends with `ui/SessionEndCard`, whose title says closed, closed early or time's up.
 - The card has a row for the tables (a table icon) and one for the counter (the `core/ui/FamiliarIcon`), then the total.

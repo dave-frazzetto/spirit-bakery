@@ -1,0 +1,7 @@
+[gd_resource type="AtlasTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://data/ui/ui_set/bakery_atlas.tres" id="1_sp7ai"]
+
+[resource]
+atlas = ExtResource("1_sp7ai")
+region = Rect2(284, 324, 36, 36)

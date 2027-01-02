@@ -4,49 +4,6 @@
 [ext_resource type="Script" path="res://core/ui/touch/touch_only.gd" id="2"]
 [ext_resource type="Script" path="res://core/ui/touch/touch_action_button.gd" id="3"]
 
-[sub_resource type="StyleBoxFlat" id="StickBase"]
-bg_color = Color(0.1, 0.08, 0.16, 0.35)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.85, 0.8, 1, 0.45)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
-[sub_resource type="StyleBoxFlat" id="StickTip"]
-bg_color = Color(0.85, 0.8, 1, 0.55)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
-[sub_resource type="StyleBoxFlat" id="InteractButton"]
-bg_color = Color(0.2, 0.42, 0.16, 0.88)
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_width_bottom = 5
-border_color = Color(0.75, 1, 0.6, 1)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
-[sub_resource type="StyleBoxFlat" id="InteractButtonPressed"]
-bg_color = Color(0.35, 0.65, 0.28, 0.95)
-border_width_left = 5
-border_width_top = 5
-border_width_right = 5
-border_width_bottom = 5
-border_color = Color(1, 1, 0.9, 1)
-corner_radius_top_left = 999
-corner_radius_top_right = 999
-corner_radius_bottom_right = 999
-corner_radius_bottom_left = 999
-
 [node name="WorldControls" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -107,20 +64,16 @@ grow_horizontal = 2
 grow_vertical = 2
 joystick_mode = 1
 joystick_size = 260.0
-tip_size = 110.0
+tip_size = 108.0
 deadzone_ratio = 0.12
 initial_offset_ratio = Vector2(0.32, 0.68)
 action_left = &"move_left"
 action_right = &"move_right"
 action_up = &"move_up"
 action_down = &"move_down"
-theme_override_styles/normal_joystick = SubResource("StickBase")
-theme_override_styles/pressed_joystick = SubResource("StickBase")
-theme_override_styles/normal_tip = SubResource("StickTip")
-theme_override_styles/pressed_tip = SubResource("StickTip")
 
 [node name="InteractButton" type="Button" parent="TouchControls"]
-theme_type_variation = &"ButtonTitle"
+theme_type_variation = &"ButtonTitleGo"
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 3
@@ -134,11 +87,6 @@ offset_right = -40.0
 offset_bottom = -40.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_override_styles/normal = SubResource("InteractButton")
-theme_override_styles/hover = SubResource("InteractButton")
-theme_override_styles/pressed = SubResource("InteractButtonPressed")
-theme_override_styles/focus = SubResource("InteractButton")
 text = "Kitchen"
 script = ExtResource("3")
 action = &"interact"
-
