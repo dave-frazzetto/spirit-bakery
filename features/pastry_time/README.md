@@ -20,7 +20,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 
 - It shows the title and, once per save, Obi's intro.
 - Each slot then shows the recipe's icon, name and "N of M", with ingredients dropping in.
-- Two `scenes/BakeGauge`s stand beside the big cauldron.
+- Two `scenes/BakeGauge`s stand beside the big cauldron. Gauges and touch pads are drawn with `PixelBatch` (`core/ui/UI_SET.md`): green is the zone, red jinxes.
 - Space (`pastry_press`) pumps heat.
 - Holding the left button on the pot and circling stirs.
 - On touch, `scenes/FirePad` and `scenes/StirPad` (`BakeTouchPad`) each follow their own finger.

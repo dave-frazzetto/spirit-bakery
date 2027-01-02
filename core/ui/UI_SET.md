@@ -10,6 +10,7 @@ project theme, so a plain `Button` or `PanelContainer` already wears it. ADR `th
 2. Need another kind? Set its name as `theme_type_variation` (tables below). Never make a `StyleBoxFlat` of your own.
 3. Text takes its role from `TextStyle` (`TextHeading`, `TextSmall`...); never type a font or a size.
 4. Put sizes and gaps on multiples of 4: one drawn pixel is 4 screen pixels (`UiSetBaker.PIXEL`). Never scale a piece.
+5. A shape that changes while playing (a meter, a clock, a line between stars) is drawn with `PixelBatch`, below.
 
 ### Panels (`PanelContainer` or `Panel`)
 
@@ -19,8 +20,12 @@ project theme, so a plain `Button` or `PanelContainer` already wears it. ADR `th
 | `PanelLarge` | the same with wide edges, for a menu in the middle of the screen |
 | `PanelSmall` | the same with narrow edges: HUD parts, tooltips |
 | `PanelPage` | light paper, for what is read (dark text) |
-| `PanelPageSlot` | a field on a page |
+| `PanelPageSlot`, `PanelPageSlotSelected` | a field on a page, and the one something may be dropped on |
+| `PanelPageRow`, `PanelPageRowSelected` | a line of a list on a page, with a rule under it |
+| `PanelNight` | dark blue instead of paper: star map, hexes |
 | `PanelSlot`, `PanelSlotSelected` | a place for one item, and the chosen one |
+| `PanelCell`, `PanelCellSelected`, `PanelCellShort` | an icon in a row of icons: nothing round it, lit, or red because there is too little |
+| `PanelBubble`, `PanelBubbleHappy`, `PanelBubbleSad` | speech bubbles; `SpeechBubble` in the cafe adds the tail |
 | `PanelPlate` | see-through dark plate behind text that lies on the game |
 | `PanelHighlight` | a golden frame with nothing inside, round what a tour shows |
 
@@ -41,8 +46,15 @@ Plain is gold. `BarHealth` red, `BarExp` purple, `BarPopularity`, `BarGood` gree
 
 ### Icons
 
-`data/ui/ui_set/icons/<name>.tres`: pause, heart, ankh, bone, bag, coin, moon, clock, sequence, more. Use one as the `icon` of a
+`data/ui/ui_set/icons/<name>.tres`: pause, heart, ankh, bone, bag, coin, moon, clock, sequence, more, tick, cross. Use one as the `icon` of a
 `Button` or the `texture` of a `TextureRect` with `stretch_mode` Keep Centered, at its own size.
+
+### Shapes drawn in code
+
+`PixelBatch` (`core/ui/pixel_batch.gd`) draws rects, frames, discs, rings, pies, polygons and lines in hard pixels of the same 4, all
+of a control in one draw call: add the shapes in `_draw`, back to front, then `draw_on(self)`. Colours come by their palette name,
+`PixelBatch.colour("Bakery warm dark")`; export the name (`*_colour`), not a `Color`. Redraw only when a whole pixel changes. ADR
+`shapes-drawn-in-code-are-hard-pixels-in-one-batch-with-colours-by-palette-name`.
 
 ## The familiar's colours (fights)
 
@@ -69,5 +81,7 @@ scene with the game menu. No scene places its own and nothing stands under it. W
   `data/ui/base_theme.tres`, `data/ui/ui_set/` and the text style. Run it after any change; `test_ui_set` fails on a stale bake.
 - A new piece: its drawing, its margins in `UiSetBaker.MARGINS`, and a kind in `apply_to_theme`.
 - `UiSetBaker` owns the style boxes, icons and colours of the theme, `TextStyleBaker` the fonts and sizes. Either can run alone.
+- The bake also writes the palette into the theme (type `Palette`) and the ink colours of the spell book's own theme
+  (`features/bakery/grimoire/grimoire_theme.tres`), which holds text kinds only.
 - Never draw in `assets/art/ui/atlas/` or edit `data/ui/ui_set/` and `base_theme.tres` by hand: they are generated.
 - Hard pixels come from a `CanvasTexture` with nearest filtering inside each style box, so the text of the same control stays smooth.

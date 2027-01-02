@@ -8,12 +8,13 @@ extends Control
 ## The foam strokes drawn so far, in local pixels.
 var _strokes: Array[PackedVector2Array] = []
 var _drawing: bool = false
+var _batch := PixelBatch.new()
 
 @export_group("Look")
-@export var rim_color: Color = Color(0.97, 0.95, 0.9)
-@export var crema_color: Color = Color(0.62, 0.38, 0.18)
-@export var milk_color: Color = Color(0.86, 0.72, 0.52)
-@export var foam_color: Color = Color(1, 0.98, 0.92)
+@export var rim_colour: String = "Witch white base"
+@export var crema_colour: String = "Bakery warm shadow"
+@export var milk_colour: String = "Bakery warm base"
+@export var foam_colour: String = "Witch white light"
 @export_range(1.0, 40.0, 0.5) var stroke_width: float = 12.0
 ## Pixels the pointer must move before a new point is added to a stroke.
 @export_range(1.0, 30.0, 0.5) var min_step: float = 4.0
@@ -83,13 +84,14 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	var c: Vector2 = _centre()
 	var r: float = _radius()
-	draw_circle(c, r + 10.0, rim_color)
-	draw_circle(c, r, crema_color)
-	draw_circle(c, r * 0.62, milk_color)
+	_batch.add_disc(c, r + 10.0, PixelBatch.colour(rim_colour))
+	_batch.add_disc(c, r, PixelBatch.colour(crema_colour))
+	_batch.add_disc(c, r * 0.62, PixelBatch.colour(milk_colour))
 	for stroke: PackedVector2Array in _strokes:
 		if stroke.size() == 1:
-			draw_circle(stroke[0], stroke_width * 0.5, foam_color)
+			_batch.add_disc(stroke[0], stroke_width * 0.5, PixelBatch.colour(foam_colour))
 		else:
-			draw_polyline(stroke, foam_color, stroke_width, true)
-			draw_circle(stroke[0], stroke_width * 0.5, foam_color)
-			draw_circle(stroke[stroke.size() - 1], stroke_width * 0.5, foam_color)
+			_batch.add_polyline(stroke, PixelBatch.colour(foam_colour), roundi(stroke_width / PixelBatch.PIXEL))
+			_batch.add_disc(stroke[0], stroke_width * 0.5, PixelBatch.colour(foam_colour))
+			_batch.add_disc(stroke[stroke.size() - 1], stroke_width * 0.5, PixelBatch.colour(foam_colour))
+	_batch.draw_on(self)

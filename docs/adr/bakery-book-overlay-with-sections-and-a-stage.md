@@ -32,7 +32,8 @@ the ledger looked like generic UI. Agreed with the owner on 2026-12-09: one book
   `features/bakery/planning_panel.tscn`, unique name `%PlanningPanel` in `bakery.tscn`) so its planning API, the
   onboarding tour areas and the tests stay unchanged.
 - Layout: the left ~45% is a single tall grimoire page (parchment, the grimoire theme); the right ~55% is a STAGE drawn
-  in the world, not on paper (`StageBackdrop`: a warm hearth-lit kitchen, or a night sky for familiars). Three bookmark
+  in the world, not on paper (`StageBackdrop`: a warm hearth-lit kitchen, or a night sky for familiars; since 2027-01-02 a paper page instead of the
+  kitchen, in the pixel-art UI set). Three bookmark
   ribbons sticking out of the book jump to a section; the previous / next arrows page through the whole book, crossing
   sections; every move plays the page-turn sheet; the book always opens on the first recipe page.
 - Sections, each a page part and a stage part:

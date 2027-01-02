@@ -12,6 +12,9 @@ signal grabbed
 ## The player let the jug go; [param at] is the pointer's global position.
 signal released(at: Vector2)
 
+## Redraws per second of the smoke.
+const SMOKE_FRAMES := 15.0
+
 ## Milk in the jug, 0 empty to 1 full.
 @export_range(0.0, 1.0, 0.01) var fill: float = 0.0:
 	set(value):
@@ -44,20 +47,20 @@ signal released(at: Vector2)
 @export var draggable: bool = true
 
 @export_group("Look")
-@export var steel_color: Color = Color(0.74, 0.76, 0.8)
-@export var steel_shade_color: Color = Color(0.5, 0.52, 0.57)
-@export var milk_color: Color = Color(0.96, 0.94, 0.86)
-@export var warm_milk_color: Color = Color(0.98, 0.88, 0.74)
-@export var foam_color: Color = Color(1, 1, 0.97)
-@export var ruined_color: Color = Color(0.96, 0.94, 0.86)
-@export var scalded_color: Color = Color(0.45, 0.25, 0.12)
-@export var smoke_color: Color = Color(0.35, 0.33, 0.32, 0.75)
+@export var steel_colour: String = "Dungeon cold light"
+@export var steel_shade_colour: String = "Dungeon cold base"
+@export var milk_colour: String = "Witch white base"
+@export var warm_milk_colour: String = "Bakery warm light"
+@export var foam_colour: String = "Witch white light"
+@export var ruined_colour: String = "Witch white base"
+@export var scalded_colour: String = "Bakery warm shadow"
 ## Scale of the jug while it is held.
-@export_range(1.0, 1.5, 0.01) var held_scale: float = 1.08
+@export_range(1.0, 1.5, 0.01) var held_scale: float = 1.0
 
 var _dragging: bool = false
 var _grab: Vector2 = Vector2.ZERO
 var _smoke_time: float = 0.0
+var _batch := PixelBatch.new()
 
 
 func _ready() -> void:
@@ -71,8 +74,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	# Smoke in hard pixels moves in steps, so it is drawn again only then.
+	var before: int = floori(_smoke_time * SMOKE_FRAMES)
 	_smoke_time += delta
-	queue_redraw()
+	if floori(_smoke_time * SMOKE_FRAMES) != before:
+		queue_redraw()
 
 
 func is_dragging() -> bool:
@@ -118,34 +124,35 @@ func _draw() -> void:
 	var w: float = size.x
 	var h: float = size.y
 	var body: PackedVector2Array = _body()
-	draw_colored_polygon(body, steel_shade_color)
+	_batch.add_polygon(body, PixelBatch.colour(steel_shade_colour))
 	if fill > 0.0:
-		var milk: Color = milk_color.lerp(warm_milk_color, clampf(warmth, 0.0, 1.0))
+		var milk: Color = PixelBatch.colour(warm_milk_colour) if warmth >= 0.5 else PixelBatch.colour(milk_colour)
 		if ruined:
-			milk = scalded_color if scalded else ruined_color
-		draw_colored_polygon(_band(0.0, fill), milk)
+			milk = PixelBatch.colour(scalded_colour) if scalded else PixelBatch.colour(ruined_colour)
+		_batch.add_polygon(_band(0.0, fill), milk)
 		if foamed:
-			draw_colored_polygon(_band(maxf(fill - 0.12, 0.0), fill), foam_color)
+			_batch.add_polygon(_band(maxf(fill - 0.12, 0.0), fill), PixelBatch.colour(foam_colour))
 	# A steel front band so the jug reads as metal with a window of milk.
-	draw_colored_polygon(_band(0.0, 0.08), steel_color)
+	_batch.add_polygon(_band(0.0, 0.08), PixelBatch.colour(steel_colour))
 	# Spout and handle.
-	draw_colored_polygon(PackedVector2Array([body[0], Vector2(w * 0.02, h * 0.02), Vector2(w * 0.24, h * 0.2)]),
-			steel_color)
-	draw_arc(Vector2(w * 0.8, h * 0.45), w * 0.16, -PI * 0.45, PI * 0.45, 16, steel_color, maxf(w * 0.07, 3.0), true)
+	_batch.add_polygon(PackedVector2Array([body[0], Vector2(w * 0.02, h * 0.02), Vector2(w * 0.24, h * 0.2)]),
+			PixelBatch.colour(steel_colour))
+	_batch.add_pie(Vector2(w * 0.8, h * 0.45), w * 0.2, -PI * 0.45, PI * 0.45, PixelBatch.colour(steel_colour), PixelBatch.PIXEL * 2.0)
 	if ruined and not scalded:
 		# Milk overflowing the rim, running down both sides into a puddle.
-		var milk_w: float = maxf(w * 0.07, 3.0)
-		draw_circle(Vector2(w * 0.46, h * 0.08), w * 0.22, ruined_color)
-		draw_line(Vector2(w * 0.2, h * 0.08), Vector2(w * 0.12, h * 0.8), ruined_color, milk_w)
-		draw_line(Vector2(w * 0.72, h * 0.08), Vector2(w * 0.8, h * 0.62), ruined_color, milk_w)
-		draw_circle(Vector2(w * 0.12, h * 0.8), milk_w * 0.7, ruined_color)
-		draw_rect(Rect2(Vector2(-w * 0.05, h * 0.95), Vector2(w * 0.9, h * 0.05)), ruined_color)
+		var milk_w: float = PixelBatch.PIXEL * 2.0
+		_batch.add_disc(Vector2(w * 0.46, h * 0.08), w * 0.22, PixelBatch.colour(ruined_colour))
+		_batch.add_line(Vector2(w * 0.2, h * 0.08), Vector2(w * 0.12, h * 0.8), PixelBatch.colour(ruined_colour), 2)
+		_batch.add_line(Vector2(w * 0.72, h * 0.08), Vector2(w * 0.8, h * 0.62), PixelBatch.colour(ruined_colour), 2)
+		_batch.add_disc(Vector2(w * 0.12, h * 0.8), milk_w * 0.7, PixelBatch.colour(ruined_colour))
+		_batch.add_rect(Rect2(Vector2(-w * 0.05, h * 0.95), Vector2(w * 0.9, h * 0.05)), PixelBatch.colour(ruined_colour))
 	elif ruined:
 		# Smoke curling up from the scorched milk.
 		for i: int in 3:
 			var t: float = fmod(_smoke_time * 0.6 + float(i) / 3.0, 1.0)
 			var at := Vector2(w * (0.3 + 0.18 * float(i)) + sin(t * TAU + float(i)) * w * 0.06, h * 0.05 - t * h * 0.45)
-			draw_circle(at, w * (0.08 + 0.1 * t), Color(smoke_color, smoke_color.a * (1.0 - t)))
+			_batch.add_disc(at, w * (0.08 + 0.1 * t), PixelBatch.colour("Neutral shadow", 0.75 if t < 0.5 else 0.4))
 	var outline := body.duplicate()
 	outline.append(body[0])
-	draw_polyline(outline, steel_color.lightened(0.3), maxf(w * 0.03, 2.0), true)
+	_batch.add_polyline(outline, PixelBatch.colour("Witch white base"), 1)
+	_batch.draw_on(self)

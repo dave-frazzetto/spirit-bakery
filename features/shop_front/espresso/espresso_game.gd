@@ -460,7 +460,7 @@ func _refresh(place_cup: bool) -> void:
 	var loaded: bool = stage in [EspressoBrew.Stage.LOADED, EspressoBrew.Stage.PLACED, EspressoBrew.Stage.BREWING]
 	_portafilter.label_text = portafilter_loaded_text.format({"shots": _brew.grounds()}) if loaded \
 			else portafilter_empty_text
-	_portafilter.color = Color(0.35, 0.24, 0.16) if loaded else Color(0.55, 0.55, 0.58)
+	_portafilter.color = PixelBatch.colour("Bakery warm dark" if loaded else "Neutral base")
 	_brew_button.disabled = not _brew.can_brew()
 	_cup_stack.disabled = _brew.has_cup()
 	_grinder.disabled = not _brew.can_grind() and stage != EspressoBrew.Stage.GROUND

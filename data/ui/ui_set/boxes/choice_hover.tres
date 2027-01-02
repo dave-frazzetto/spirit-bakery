@@ -12,4 +12,4 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(128, 372, 28, 28)
+region_rect = Rect2(292, 372, 28, 28)

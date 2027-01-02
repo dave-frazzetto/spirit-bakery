@@ -4,28 +4,11 @@
 [ext_resource type="PackedScene" path="res://core/ui/item_icon.tscn" id="2"]
 [ext_resource type="Script" path="res://core/ui/coin_icon.gd" id="3"]
 
-[sub_resource type="StyleBoxFlat" id="empty_slot"]
-content_margin_left = 10.0
-content_margin_top = 4.0
-content_margin_right = 8.0
-content_margin_bottom = 4.0
-bg_color = Color(0.98, 0.94, 0.82, 0.35)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.45, 0.3, 0.18, 0.45)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
 [node name="PlanSlotView" type="PanelContainer"]
 custom_minimum_size = Vector2(0, 96)
 mouse_filter = 0
-theme_type_variation = &"GrimoireBatch"
+theme_type_variation = &"PanelPageSlot"
 script = ExtResource("1")
-empty_style = SubResource("empty_slot")
 
 [node name="HBox" type="HBoxContainer" parent="."]
 layout_mode = 2
@@ -68,7 +51,7 @@ layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "One pastry less"
 mouse_default_cursor_shape = 2
-theme_type_variation = &"GrimoireNavButton"
+theme_type_variation = &"ButtonSmall"
 text = "-"
 
 [node name="Count" type="Label" parent="HBox/Filled"]
@@ -86,7 +69,7 @@ layout_mode = 2
 size_flags_vertical = 4
 tooltip_text = "One pastry more"
 mouse_default_cursor_shape = 2
-theme_type_variation = &"GrimoireNavButton"
+theme_type_variation = &"ButtonSmall"
 text = "+"
 
 [node name="Worth" type="HBoxContainer" parent="HBox/Filled"]
@@ -104,7 +87,7 @@ theme_type_variation = &"GrimoireHeading"
 text = "0"
 
 [node name="Coin" type="Control" parent="HBox/Filled/Worth"]
-custom_minimum_size = Vector2(28, 28)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2

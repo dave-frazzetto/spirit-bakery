@@ -72,7 +72,7 @@ custom_minimum_size = Vector2(320, 72)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_default_cursor_shape = 2
-theme_type_variation = &"GrimoireBrewButton"
+theme_type_variation = &"ButtonHeadingGo"
 disabled = true
 text = "Hex for 20 Obols"
 

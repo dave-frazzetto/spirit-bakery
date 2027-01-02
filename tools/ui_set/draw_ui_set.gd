@@ -17,6 +17,7 @@ const KEY: Dictionary[String, String] = {
 	"V": "Witch purple shadow", "P": "Witch purple base", "p": "Witch purple light",
 	"Q": "Link pink shadow", "q": "Link pink base", "z": "Link pink light",
 	"v": "Obi blue shadow", "U": "Obi blue base", "u": "Obi blue light",
+	"C": "Dungeon cold dark", "H": "Neutral base", "x": "Witch white shadow",
 }
 
 const PANEL: Array[String] = [
@@ -48,6 +49,12 @@ const SLOT: Array[String] = [
 	".kkkkk.",
 ]
 const PAGE_SLOT: Array[String] = ["mmmmm", "m...m", "m...m", "m...m", "mmmmm"]
+## An entry of a list on a page: only a line under it.
+const PAGE_ROW: Array[String] = ["...", "...", "...", "mmm"]
+## The night sky behind a star map.
+const NIGHT: Array[String] = [".kkkkk.", "kkCCCkk", "kCCCCCk", "kCCCCCk", "kCCCCCk", "kkCCCkk", ".kkkkk."]
+## Somebody says something; its tail is drawn by [SpeechBubble].
+const BUBBLE: Array[String] = ["..kkk..", ".kwwwk.", "kwwwwwk", "kwwwwwk", "kwwwwwk", ".kccck.", "..kkk.."]
 ## The ring round something a tour points at; clear in the middle.
 const HIGHLIGHT: Array[String] = [
 	".kkkkkkk.",
@@ -239,6 +246,8 @@ const ICONS: Dictionary[String, Array] = {
 	],
 	"coin": ["..kkkkk..", ".klyyyYk.", "klykkkyYk", "kykyyyYYk", "kykyyyYYk", "kykyyyYYk", "kyykkkYYk", ".kYYYYYk.", "..kkkkk.."],
 	"moon": ["...kkkk..", ".kkllk...", ".klyk....", "klyk.....", "klyk.....", "klyyk..kk", ".klyykkyk", ".kkyyyYk.", "...kkkk.."],
+	"tick": [".......kk.", "......khhk", ".....khhek", ".kk.kheek.", "khhkheek..", "kheheek...", ".kheek....", "..kek.....", "...k......"],
+	"cross": [".kk...kk.", "kook.kook", "korrkrrrk", ".krrrrrk.", "..krrrk..", ".krrrrrk.", "krrrkrrRk", "krRk.krRk", ".kk...kk."],
 	"clock": ["..kkkkk..", ".kwwkwwk.", "kwwwkwwwk", "kwwwkwwwk", "kwwwkkkwk", "kwwwwwwgk", "kwwwwwggk", ".kwwggwk.", "..kkkkk.."],
 	"sequence": ["kkkkkkkkk..................", "kwwwwwwwkkkkkkkkkk.........", "kwwwwwwwkkwwwwwwwkkkkkkkkkk", "kwwwkwwwkkwwwwwwwkkwwwwwwwk", "kwwkkwwwkkwwkkwwwkkwwwwwwwk", "kwwwkwwwkkwwwwkwwkkwwwwwwwk", "kwwwkwwwkkwwwkwwwkkwwwwwwwk", "kwwkkkwwkkwwkwwwwkkwwwwwwwk", "kwwwwwwwkkwwkkkwwkkwkwkwkwk", "kwwwwwwwkkwwwwwwwkkwwwwwwwk", "kgggggggkkwwwwwwwkkwwwwwwwk", "kkkkkkkkkkgggggggkkwwwwwwwk", ".........kkkkkkkkkkgggggggk", "..................kkkkkkkkk"],
 }
@@ -253,7 +262,14 @@ func _initialize() -> void:
 	_piece("page", PAGE)
 	_piece("slot", SLOT)
 	_piece("slot_selected", _swap(SLOT, {"b": "c"}))
+	_piece("slot_short", _swap(SLOT, {"b": "r"}))
 	_piece("page_slot", PAGE_SLOT)
+	_piece("page_slot_selected", _swap(PAGE_SLOT, {"m": "b"}))
+	_piece("page_row", PAGE_ROW)
+	_piece("night", NIGHT)
+	_piece("bubble", BUBBLE)
+	_piece("bubble_happy", _swap(BUBBLE, {"w": "h", "c": "e"}))
+	_piece("bubble_sad", _swap(BUBBLE, {"w": "g", "c": "H"}))
 	_piece("highlight", HIGHLIGHT)
 	_piece("plate", PLATE)
 	_piece("focus", FOCUS)

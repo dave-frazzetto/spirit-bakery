@@ -1,9 +1,9 @@
 class_name StarButton
 extends Control
 ## One star on a familiar's star chart ([StarChartView], PRD familiar-constellations): a small control centred on the
-## star, so hit testing, the hover tooltip and focus work per star. Drawn in [method _draw] (placeholder art): a lit
-## star is bright gold with a soft glow, a lightable one pulses gently, a blocked one is dim, a star of a hidden
-## constellation is a faint blurred outline that takes no input. Presentation only: a click (a tap in touch mode, or
+## star, so hit testing, the hover tooltip and focus work per star. Drawn in hard pixels ([PixelBatch]): a lit star is
+## bright gold with rays, a lightable one pulses gently, a blocked one is dim, a star of a hidden constellation is a faint
+## ring that takes no input. Presentation only: a click (a tap in touch mode, or
 ## ui_accept with focus) emits [signal pressed]; the chart decides what happens and calls [method flare] or
 ## [method shake].
 
@@ -17,7 +17,7 @@ enum State {
 	LIGHTABLE,
 	## Revealed but not lightable now (a required star is unlit, or the Obols are short): dim.
 	BLOCKED,
-	## Its constellation is hidden: faint blurred outline, no input.
+	## Its constellation is hidden: faint ring, no input.
 	HIDDEN,
 }
 
@@ -25,12 +25,14 @@ enum State {
 enum LabelSide {BELOW, LEFT, RIGHT, ABOVE}
 
 @export_range(2.0, 30.0, 0.5) var core_radius: float = 13.0
-@export var lit_color: Color = Color(1.0, 0.84, 0.4)
-@export var lit_glow_color: Color = Color(1.0, 0.68, 0.22, 0.5)
-@export var lightable_color: Color = Color(0.86, 0.9, 1.0)
-@export var blocked_color: Color = Color(0.55, 0.6, 0.78, 0.55)
-@export var hidden_color: Color = Color(0.62, 0.66, 0.92, 0.1)
-@export var focus_color: Color = Color(1.0, 0.9, 0.6, 0.7)
+## Palette colours: a lit star, its edge and its middle; a star that can be lit; one that cannot; a hidden one; the focus ring.
+@export var lit_colour: String = "Moonlight yellow base"
+@export var lit_edge_colour: String = "Moonlight yellow shadow"
+@export var lit_middle_colour: String = "Moonlight yellow light"
+@export var lightable_colour: String = "Witch white base"
+@export var blocked_colour: String = "Dungeon cold base"
+@export var hidden_colour: String = "Dungeon cold shadow"
+@export var focus_colour: String = "Bakery warm light"
 ## Seconds of one breath of a lightable star's pulse.
 @export_range(0.3, 5.0, 0.05) var pulse_seconds: float = 1.3
 ## How much bigger a star swells when it flares (lighting it).
@@ -38,10 +40,10 @@ enum LabelSide {BELOW, LEFT, RIGHT, ABOVE}
 ## Pixels between the star's centre and its name label.
 @export_range(0.0, 80.0, 1.0) var label_gap: float = 24.0
 ## Pixels between the rank pips, their radius, and how far under the star's centre they sit.
-@export_range(4.0, 30.0, 0.5) var pip_spacing: float = 13.0
-@export_range(1.0, 10.0, 0.5) var pip_radius: float = 4.0
+@export_range(4.0, 30.0, 0.5) var pip_spacing: float = 16.0
+@export_range(1.0, 10.0, 0.5) var pip_radius: float = 6.0
 @export_range(10.0, 60.0, 1.0) var pip_drop: float = 25.0
-@export var pip_empty_color: Color = Color(0.7, 0.75, 0.95, 0.5)
+@export var pip_empty_colour: String = "Dungeon cold base"
 ## Pixels a blocked star moves sideways when it shakes.
 @export_range(0.0, 30.0, 0.5) var shake_pixels: float = 6.0
 
@@ -55,8 +57,11 @@ var spendable: bool = false
 ## 0..1, the lightable star's breath (driven by a looping tween).
 var pulse: float = 0.0:
 	set(value):
-		pulse = value
-		queue_redraw()
+		# In steps of one drawn pixel, so a star is drawn again only when it looks different.
+		var step: float = snappedf(value, 0.25)
+		if step != pulse:
+			pulse = step
+			queue_redraw()
 ## 0..1, the burst of light when the star is lit (tweened back to 0).
 var flare_amount: float = 0.0:
 	set(value):
@@ -75,6 +80,7 @@ var _pulse_tween: Tween = null
 var _flare_tween: Tween = null
 var _shake_tween: Tween = null
 var _gesture: TouchGesture = TouchGesture.new()
+var _batch := PixelBatch.new()
 
 @onready var _name_label: Label = %NameLabel
 
@@ -120,7 +126,7 @@ func set_label_side(side: LabelSide) -> void:
 
 ## Places the star's centre at [param centre] (parent coordinates).
 func place(centre: Vector2) -> void:
-	_home = centre - size * 0.5
+	_home = ((centre - size * 0.5) / PixelBatch.PIXEL).round() * PixelBatch.PIXEL
 	if _shake_tween == null or not _shake_tween.is_running():
 		position = _home
 
@@ -257,59 +263,58 @@ func _is_spendable() -> bool:
 
 
 func _draw() -> void:
-	var c: Vector2 = size * 0.5
+	# The middle of a drawn pixel, so that the star is even on both sides.
+	var c: Vector2 = size * 0.5 + Vector2.ONE * PixelBatch.PIXEL * 0.5
 	var r: float = core_radius * swell
+	var ring: float = PixelBatch.PIXEL
 	match state:
 		State.HIDDEN:
-			# A blurred smudge: stacked, very faint discs and a soft ring, no core.
-			_draw_glow(c, r * 2.0, hidden_color, 6)
-			for i: int in 3:
-				var ring: Color = Color(hidden_color, hidden_color.a * (0.8 - i * 0.25))
-				draw_arc(c, r * (0.9 + i * 0.22), 0.0, TAU, 28, ring, 4.0 + i * 3.0, true)
+			_batch.add_ring(c, Vector2(r, r), ring, PixelBatch.colour(hidden_colour))
 		State.LIT:
-			_draw_glow(c, r * (2.6 + flare_amount * 2.4), lit_glow_color, 7)
-			_draw_rays(c, r * (1.9 + flare_amount * 2.0), Color(lit_color, 0.7 + flare_amount * 0.3), 2.0)
-			draw_circle(c, r * 1.05, lit_color)
-			draw_circle(c, r * 0.5, Color(1.0, 0.98, 0.88))
+			_batch.add_disc(c, r * 2.0, PixelBatch.colour(lit_edge_colour, 0.25 + flare_amount * 0.25))
+			_add_rays(c, r * (1.9 + flare_amount * 2.0), PixelBatch.colour(lit_colour))
+			_batch.add_disc(c, r + ring, PixelBatch.colour(lit_edge_colour))
+			_batch.add_disc(c, r, PixelBatch.colour(lit_colour))
+			_batch.add_disc(c, r * 0.5, PixelBatch.colour(lit_middle_colour))
 			if flare_amount > 0.0:
-				draw_arc(c, r * (1.5 + (1.0 - flare_amount) * 3.5), 0.0, TAU, 40, Color(lit_color, flare_amount * 0.8), 3.0, true)
+				var wave: float = r * (1.5 + (1.0 - flare_amount) * 3.5)
+				_batch.add_ring(c, Vector2(wave, wave), ring, PixelBatch.colour(lit_colour))
 			if spendable:
-				draw_arc(c, r * (1.5 + pulse * 0.3), 0.0, TAU, 32, Color(lit_color, 0.25 + pulse * 0.45), 2.0, true)
+				_add_pulse(c, r)
 		State.LIGHTABLE:
-			_draw_glow(c, r * (1.6 + pulse * 1.0), Color(lightable_color, 0.1 + pulse * 0.18), 5)
-			draw_arc(c, r * (1.35 + pulse * 0.35), 0.0, TAU, 32, Color(lit_color, 0.35 + pulse * 0.45), 2.0, true)
-			_draw_rays(c, r * (1.3 + pulse * 0.4), Color(lightable_color, 0.35 + pulse * 0.35), 1.5)
-			draw_circle(c, r * 0.8, lightable_color)
+			_add_pulse(c, r)
+			_add_rays(c, r * (1.3 + pulse * 0.4), PixelBatch.colour(lightable_colour))
+			_batch.add_disc(c, r * 0.8, PixelBatch.colour(lightable_colour))
 		_:
-			_draw_glow(c, r * 1.5, Color(blocked_color, blocked_color.a * 0.25), 3)
-			draw_circle(c, r * 0.55, blocked_color)
-	_draw_pips(c)
+			_batch.add_disc(c, r * 0.7, PixelBatch.colour(blocked_colour))
+	_add_pips(c)
 	if state != State.HIDDEN and (_hovered or has_focus()):
-		draw_arc(c, r * 2.1, 0.0, TAU, 36, focus_color, 2.0, true)
+		_batch.add_ring(c, Vector2(r, r) * 2.3, ring, PixelBatch.colour(focus_colour))
+	_batch.draw_on(self)
 
 
-## A soft halo: [param steps] stacked translucent discs (a cheap blur that renders the same on the web).
-func _draw_glow(c: Vector2, radius: float, color: Color, steps: int) -> void:
-	for i: int in steps:
-		var t: float = float(i + 1) / float(steps)
-		draw_circle(c, radius * (1.0 - t * 0.75), Color(color, color.a * t * 0.5))
+## The ring that breathes round a star that can take one more.
+func _add_pulse(c: Vector2, r: float) -> void:
+	var wide: float = r + PixelBatch.PIXEL * (2.0 + roundf(pulse * 2.0))
+	_batch.add_ring(c, Vector2(wide, wide), PixelBatch.PIXEL, PixelBatch.colour(lit_colour if pulse >= 0.5 else lit_edge_colour))
 
 
 ## A four-pointed twinkle.
-func _draw_rays(c: Vector2, length: float, color: Color, width: float) -> void:
-	draw_line(c - Vector2(length, 0.0), c + Vector2(length, 0.0), color, width, true)
-	draw_line(c - Vector2(0.0, length), c + Vector2(0.0, length), color, width, true)
+func _add_rays(c: Vector2, length: float, color: Color) -> void:
+	var half: float = PixelBatch.PIXEL * 0.5
+	_batch.add_rect(Rect2(c - Vector2(length, half), Vector2(length, half) * 2.0), color)
+	_batch.add_rect(Rect2(c - Vector2(half, length), Vector2(half, length) * 2.0), color)
 
 
 ## One pip per rank of a star with several ranks, centred under it: filled gold for the ranks spent.
-func _draw_pips(c: Vector2) -> void:
+func _add_pips(c: Vector2) -> void:
 	if star == null or state == State.HIDDEN or star.max_rank < 2:
 		return
 	var first: float = -pip_spacing * float(star.max_rank - 1) * 0.5
 	for i: int in star.max_rank:
 		var at: Vector2 = c + Vector2(first + pip_spacing * float(i), pip_drop)
+		var box := Rect2(at - Vector2.ONE * pip_radius, Vector2.ONE * pip_radius * 2.0)
 		if i < rank:
-			draw_circle(at, pip_radius + 1.5, Color(lit_glow_color, 0.5))
-			draw_circle(at, pip_radius, lit_color)
+			_batch.add_rect(box, PixelBatch.colour(lit_colour))
 		else:
-			draw_arc(at, pip_radius, 0.0, TAU, 16, pip_empty_color, 1.5, true)
+			_batch.add_frame(box, PixelBatch.colour(pip_empty_colour))

@@ -13,7 +13,7 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(156, 404, 20, 20)
+region_rect = Rect2(368, 408, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="obi_fill_plain_4_4_4_4"]
 content_margin_left = 4.0
@@ -25,7 +25,7 @@ texture_margin_left = 4.0
 texture_margin_top = 8.0
 texture_margin_right = 4.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(300, 404, 20, 20)
+region_rect = Rect2(0, 440, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_disabled_16_8_16_8"]
 content_margin_left = 16.0
@@ -37,7 +37,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(0, 372, 28, 28)
+region_rect = Rect2(164, 372, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_focus_16_8_16_8"]
 content_margin_left = 16.0
@@ -49,7 +49,7 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(288, 372, 28, 28)
+region_rect = Rect2(452, 372, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_hover_16_8_16_8"]
 content_margin_left = 16.0
@@ -61,7 +61,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(128, 372, 28, 28)
+region_rect = Rect2(292, 372, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_pressed_16_12_16_4"]
 content_margin_left = 16.0
@@ -73,7 +73,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(160, 372, 28, 28)
+region_rect = Rect2(324, 372, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_16_8_16_8"]
 content_margin_left = 16.0
@@ -85,7 +85,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(464, 324, 28, 28)
+region_rect = Rect2(132, 372, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_panel_28_24_28_24"]
 content_margin_left = 28.0
@@ -97,7 +97,7 @@ texture_margin_left = 12.0
 texture_margin_top = 12.0
 texture_margin_right = 12.0
 texture_margin_bottom = 12.0
-region_rect = Rect2(324, 324, 36, 36)
+region_rect = Rect2(408, 324, 36, 36)
 
 [sub_resource type="StyleBoxTexture" id="obi_slot_12_12_12_12"]
 content_margin_left = 12.0
@@ -109,7 +109,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(320, 372, 28, 28)
+region_rect = Rect2(0, 408, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_slot_selected_12_12_12_12"]
 content_margin_left = 12.0
@@ -121,7 +121,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(352, 372, 28, 28)
+region_rect = Rect2(32, 408, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_panel_20_16_20_16"]
 content_margin_left = 20.0
@@ -133,7 +133,7 @@ texture_margin_left = 12.0
 texture_margin_top = 12.0
 texture_margin_right = 12.0
 texture_margin_bottom = 12.0
-region_rect = Rect2(324, 324, 36, 36)
+region_rect = Rect2(408, 324, 36, 36)
 
 [resource]
 BarFamiliar/base_type = &"ProgressBar"

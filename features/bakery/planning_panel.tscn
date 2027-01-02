@@ -4,7 +4,6 @@
 [ext_resource type="Script" path="res://features/bakery/planning_panel.gd" id="1"]
 [ext_resource type="Script" path="res://features/bakery/plan_drop_box.gd" id="2"]
 [ext_resource type="Theme" path="res://features/bakery/grimoire/grimoire_theme.tres" id="3"]
-[ext_resource type="Script" path="res://features/bakery/grimoire/grimoire_page.gd" id="4"]
 [ext_resource type="Script" path="res://features/bakery/grimoire/bookmark_ribbon.gd" id="5"]
 [ext_resource type="Script" path="res://core/ui/coin_icon.gd" id="coin"]
 [ext_resource type="PackedScene" path="res://features/bakery/pantry_strip.tscn" id="pantry_strip"]
@@ -50,10 +49,10 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 1
-theme_override_constants/margin_left = 30
-theme_override_constants/margin_top = 22
-theme_override_constants/margin_right = 30
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 16
 
 [node name="VBox" type="VBoxContainer" parent="Window"]
 layout_mode = 2
@@ -71,14 +70,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 45.0
 mouse_filter = 1
-theme_type_variation = &"GrimoireCover"
+theme_type_variation = &"PanelSmall"
 
 [node name="BookPage" type="PanelContainer" parent="Window/VBox/Body/BookCover"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 1
-theme_type_variation = &"GrimoirePageLeft"
-script = ExtResource("4")
+theme_type_variation = &"PanelPage"
 
 [node name="VBox" type="VBoxContainer" parent="Window/VBox/Body/BookCover/BookPage"]
 layout_mode = 2
@@ -94,7 +92,6 @@ horizontal_alignment = 1
 
 [node name="Rule" type="HSeparator" parent="Window/VBox/Body/BookCover/BookPage/VBox"]
 layout_mode = 2
-theme_type_variation = &"GrimoireRule"
 
 [node name="RecipeSection" type="VBoxContainer" parent="Window/VBox/Body/BookCover/BookPage/VBox"]
 unique_name_in_owner = true
@@ -157,12 +154,12 @@ alignment = 1
 
 [node name="PrevPageButton" type="Button" parent="Window/VBox/Body/BookCover/BookPage/VBox/PageNav"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 44)
+custom_minimum_size = Vector2(172, 56)
 layout_mode = 2
 tooltip_text = "Turn back a page"
 mouse_default_cursor_shape = 2
-theme_type_variation = &"GrimoireNavButton"
-text = "<  previous"
+theme_type_variation = &"ButtonSmall"
+text = "previous"
 
 [node name="PageLabel" type="Label" parent="Window/VBox/Body/BookCover/BookPage/VBox/PageNav"]
 unique_name_in_owner = true
@@ -174,21 +171,21 @@ horizontal_alignment = 1
 
 [node name="NextPageButton" type="Button" parent="Window/VBox/Body/BookCover/BookPage/VBox/PageNav"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(170, 44)
+custom_minimum_size = Vector2(172, 56)
 layout_mode = 2
 tooltip_text = "Turn the page"
 mouse_default_cursor_shape = 2
-theme_type_variation = &"GrimoireNavButton"
-text = "next  >"
+theme_type_variation = &"ButtonSmall"
+text = "next"
 
 [node name="Tabs" type="VBoxContainer" parent="Window/VBox/Body"]
 custom_minimum_size = Vector2(176, 0)
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/separation = 14
+theme_override_constants/separation = 16
 
 [node name="TopGap" type="Control" parent="Window/VBox/Body/Tabs"]
-custom_minimum_size = Vector2(0, 70)
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 mouse_filter = 1
 
@@ -213,14 +210,13 @@ alignment = 0
 
 [node name="FamiliarsTab" type="PanelContainer" parent="Window/VBox/Body/Tabs"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(152, 0)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 1
 theme_type_variation = &"GrimoireRibbon"
 script = ExtResource("5")
-ribbon_color = Color(0.2, 0.22, 0.52, 1)
-fold_color = Color(0.09, 0.1, 0.3, 1)
+ramp = "Obi blue"
 
 [node name="FamiliarsTabButton" type="Button" parent="Window/VBox/Body/Tabs/FamiliarsTab"]
 unique_name_in_owner = true
@@ -234,14 +230,13 @@ alignment = 0
 
 [node name="UpgradesTab" type="PanelContainer" parent="Window/VBox/Body/Tabs"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(152, 0)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 1
 theme_type_variation = &"GrimoireRibbon"
 script = ExtResource("5")
-ribbon_color = Color(0.2, 0.4, 0.18, 1)
-fold_color = Color(0.1, 0.22, 0.08, 1)
+ramp = "Green"
 
 [node name="UpgradesTabButton" type="Button" parent="Window/VBox/Body/Tabs/UpgradesTab"]
 unique_name_in_owner = true
@@ -255,14 +250,13 @@ alignment = 0
 
 [node name="HexesTab" type="PanelContainer" parent="Window/VBox/Body/Tabs"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(152, 0)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 1
 theme_type_variation = &"GrimoireRibbon"
 script = ExtResource("5")
-ribbon_color = Color(0.42, 0.18, 0.55, 1)
-fold_color = Color(0.22, 0.08, 0.32, 1)
+ramp = "Witch purple"
 
 [node name="HexesTabButton" type="Button" parent="Window/VBox/Body/Tabs/HexesTab"]
 unique_name_in_owner = true
@@ -280,9 +274,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_stretch_ratio = 55.0
 mouse_filter = 1
-theme_override_styles/panel = SubResource("stage_panel")
+theme_type_variation = &"PanelSmall"
 
-[node name="StageBackdrop" type="Control" parent="Window/VBox/Body/Stage"]
+[node name="StageBackdrop" type="Panel" parent="Window/VBox/Body/Stage"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -291,16 +285,16 @@ script = ExtResource("8")
 [node name="StageMargin" type="MarginContainer" parent="Window/VBox/Body/Stage"]
 layout_mode = 2
 mouse_filter = 1
-theme_override_constants/margin_left = 34
-theme_override_constants/margin_top = 22
-theme_override_constants/margin_right = 34
-theme_override_constants/margin_bottom = 22
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 24
 
 [node name="RecipeStage" type="PanelContainer" parent="Window/VBox/Body/Stage/StageMargin"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 1
-theme_type_variation = &"GrimoirePageRight"
+theme_override_styles/panel = SubResource("stage_panel")
 
 [node name="VBox" type="VBoxContainer" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage"]
 layout_mode = 2
@@ -315,7 +309,6 @@ horizontal_alignment = 1
 
 [node name="Rule" type="HSeparator" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage/VBox"]
 layout_mode = 2
-theme_type_variation = &"GrimoireRule"
 
 [node name="PlanArea" type="PanelContainer" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage/VBox"]
 unique_name_in_owner = true
@@ -358,7 +351,7 @@ theme_type_variation = &"GrimoireHeading"
 text = "0 pastries, worth 0"
 
 [node name="TotalsCoin" type="Control" parent="Window/VBox/Body/Stage/StageMargin/RecipeStage/VBox/Totals"]
-custom_minimum_size = Vector2(30, 30)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -371,7 +364,7 @@ layout_mode = 2
 size_flags_horizontal = 4
 tooltip_text = "Start baking: Pastry Time"
 mouse_default_cursor_shape = 2
-theme_type_variation = &"GrimoireBrewButton"
+theme_type_variation = &"ButtonHeadingGo"
 disabled = true
 text = "Start baking"
 
@@ -407,7 +400,7 @@ visible = false
 layout_mode = 2
 
 [node name="PauseGap" type="Control" parent="Window/VBox/Body"]
-custom_minimum_size = Vector2(114, 0)
+custom_minimum_size = Vector2(112, 0)
 layout_mode = 2
 mouse_filter = 2
 
@@ -422,11 +415,11 @@ alignment = 1
 
 [node name="CloseButton" type="Button" parent="Window/VBox/Footer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 48)
+custom_minimum_size = Vector2(260, 52)
 layout_mode = 2
 tooltip_text = "Close the book (Esc)"
 mouse_default_cursor_shape = 2
-theme_type_variation = &"GrimoireCoverButton"
+theme_type_variation = &"ButtonBody"
 text = "Close the book"
 
 [node name="TurnSheet" type="PanelContainer" parent="."]
@@ -436,8 +429,7 @@ layout_mode = 0
 offset_right = 700.0
 offset_bottom = 900.0
 mouse_filter = 2
-theme_type_variation = &"GrimoirePageLeft"
-script = ExtResource("4")
+theme_type_variation = &"PanelPage"
 
 [node name="HexConfirmPopup" type="Control" parent="."]
 unique_name_in_owner = true
@@ -456,7 +448,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.5)
+color = Color(0.05, 0.03, 0.08, 0.6)
 
 [node name="Center" type="CenterContainer" parent="HexConfirmPopup"]
 layout_mode = 1
@@ -469,11 +461,11 @@ grow_vertical = 2
 [node name="Box" type="PanelContainer" parent="HexConfirmPopup/Center"]
 custom_minimum_size = Vector2(760, 0)
 layout_mode = 2
-theme_type_variation = &"GrimoirePopup"
+theme_type_variation = &"PanelPage"
 
 [node name="VBox" type="VBoxContainer" parent="HexConfirmPopup/Center/Box"]
 layout_mode = 2
-theme_override_constants/separation = 26
+theme_override_constants/separation = 28
 
 [node name="Title" type="Label" parent="HexConfirmPopup/Center/Box/VBox"]
 theme_type_variation = &"GrimoirePopupTitle"
@@ -490,7 +482,7 @@ autowrap_mode = 3
 
 [node name="Buttons" type="HBoxContainer" parent="HexConfirmPopup/Center/Box/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 30
+theme_override_constants/separation = 32
 alignment = 1
 
 [node name="HexConfirmBackButton" type="Button" parent="HexConfirmPopup/Center/Box/VBox/Buttons"]
@@ -502,7 +494,7 @@ mouse_default_cursor_shape = 2
 text = "Not now"
 
 [node name="HexConfirmYesButton" type="Button" parent="HexConfirmPopup/Center/Box/VBox/Buttons"]
-theme_type_variation = &"GrimoireBrewButtonSmall"
+theme_type_variation = &"ButtonWarning"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(280, 64)
 layout_mode = 2

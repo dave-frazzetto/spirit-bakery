@@ -41,25 +41,24 @@ signal released(at: Vector2)
 @export var draggable: bool = true
 
 @export_group("Look")
-@export var glass_color: Color = Color(1, 1, 1, 0.3)
-@export var rim_color: Color = Color(0.97, 0.95, 0.9)
-@export var saucer_color: Color = Color(0.92, 0.88, 0.82)
-@export var grounds_color: Color = Color(0.52, 0.33, 0.18)
-@export var grounds_speck_color: Color = Color(0.24, 0.13, 0.06)
-@export var espresso_color: Color = Color(0.25, 0.12, 0.05)
-@export var crema_color: Color = Color(0.82, 0.56, 0.3)
-@export var milk_color: Color = Color(0.86, 0.72, 0.52)
-@export var foam_color: Color = Color(1, 0.98, 0.92)
+@export var rim_colour: String = "Witch white base"
+@export var saucer_colour: String = "Earth light"
+@export var grounds_colour: String = "Bakery warm shadow"
+@export var grounds_speck_colour: String = "Bakery warm dark"
+@export var espresso_colour: String = "Earth dark"
+@export var crema_colour: String = "Bakery warm base"
+@export var milk_colour: String = "Bakery warm light"
+@export var foam_colour: String = "Witch white light"
 ## Share of the cup's inside height a single's grounds fill (a double fills twice as much).
 @export_range(0.05, 0.5, 0.01) var single_grounds_height: float = 0.2
-@export var rejected_color: Color = Color(0.85, 0.15, 0.12)
-@export var caption_color: Color = Color(1, 0.93, 0.78)
-@export var caption_back_color: Color = Color(0.1, 0.06, 0.04, 0.85)
+@export var rejected_colour: String = "Parasite red base"
+@export var caption_colour: String = "Bakery warm light"
 ## Scale of the cup while it is held.
-@export_range(1.0, 1.5, 0.01) var held_scale: float = 1.08
+@export_range(1.0, 1.5, 0.01) var held_scale: float = 1.0
 
 var _dragging: bool = false
 var _grab: Vector2 = Vector2.ZERO
+var _batch := PixelBatch.new()
 
 
 func _ready() -> void:
@@ -123,14 +122,14 @@ func _draw() -> void:
 	var body: PackedVector2Array = _body()
 	# Saucer.
 	var saucer := Rect2(Vector2(w * 0.02, h * 0.73), Vector2(w * 0.9, h * 0.07))
-	draw_rect(saucer, saucer_color)
-	draw_rect(saucer, saucer_color.darkened(0.35), false, 2.0)
+	_batch.add_rect(saucer, PixelBatch.colour(saucer_colour))
+	_batch.add_frame(saucer, PixelBatch.colour("Earth shadow"))
 	# Glass.
-	draw_colored_polygon(body, glass_color)
+	_batch.add_polygon(body, PixelBatch.colour("Witch white light", 0.3))
 	var ground_top: float = 0.0
 	if grounds > 0:
 		ground_top = single_grounds_height * grounds
-		draw_colored_polygon(_band(0.0, ground_top), grounds_color)
+		_batch.add_polygon(_band(0.0, ground_top), PixelBatch.colour(grounds_colour))
 		# A few specks so the grounds read as grounds.
 		var band: PackedVector2Array = _band(0.0, ground_top)
 		for i: int in 7 * grounds:
@@ -138,35 +137,36 @@ func _draw() -> void:
 			var row: float = fmod(float(i) * 0.37, 1.0)
 			var left: Vector2 = band[3].lerp(band[0], row)
 			var right: Vector2 = band[2].lerp(band[1], row)
-			draw_circle(left.lerp(right, t), maxf(w * 0.018, 1.5), grounds_speck_color)
+			_batch.add_disc(left.lerp(right, t), maxf(w * 0.018, 1.5), PixelBatch.colour(grounds_speck_colour))
 	if fill > 0.0:
 		var top: float = minf(ground_top + fill * (0.9 - ground_top), 0.9)
-		draw_colored_polygon(_band(ground_top, top), espresso_color)
-		draw_colored_polygon(_band(maxf(top - 0.06, ground_top), top), crema_color)
+		_batch.add_polygon(_band(ground_top, top), PixelBatch.colour(espresso_colour))
+		_batch.add_polygon(_band(maxf(top - 0.06, ground_top), top), PixelBatch.colour(crema_colour))
 		if milk:
 			var milk_from: float = ground_top + (top - ground_top) * 0.45
-			draw_colored_polygon(_band(milk_from, top), milk_color)
-			draw_colored_polygon(_band(maxf(top - 0.1, milk_from), top), foam_color)
+			_batch.add_polygon(_band(milk_from, top), PixelBatch.colour(milk_colour))
+			_batch.add_polygon(_band(maxf(top - 0.1, milk_from), top), PixelBatch.colour(foam_colour))
 	# Handle and rim.
 	var handle_c := Vector2(w * 0.78, h * 0.4)
-	draw_arc(handle_c, w * 0.12, -PI * 0.45, PI * 0.45, 16, rim_color, maxf(w * 0.05, 3.0), true)
+	_batch.add_pie(handle_c, w * 0.14, -PI * 0.45, PI * 0.45, PixelBatch.colour(rim_colour), PixelBatch.PIXEL * 2.0)
 	var outline := body.duplicate()
 	outline.append(body[0])
-	draw_polyline(outline, rim_color, maxf(w * 0.035, 2.5), true)
+	_batch.add_polyline(outline, PixelBatch.colour(rim_colour), 2)
 	if rejected:
 		var c := Vector2(w * 0.82, h * 0.1)
-		var r: float = w * 0.14
-		draw_circle(c, r, rejected_color)
-		draw_arc(c, r, 0.0, TAU, 24, Color.WHITE, maxf(w * 0.02, 2.0), true)
-		var k: float = r * 0.5
-		draw_line(c + Vector2(-k, -k), c + Vector2(k, k), Color.WHITE, maxf(w * 0.035, 3.0), true)
-		draw_line(c + Vector2(-k, k), c + Vector2(k, -k), Color.WHITE, maxf(w * 0.035, 3.0), true)
+		var r: float = PixelBatch.snap(w * 0.14)
+		_batch.add_disc(c, r, PixelBatch.colour("Witch white light"))
+		_batch.add_disc(c, r - PixelBatch.PIXEL, PixelBatch.colour(rejected_colour))
+		var k: float = r * 0.45
+		_batch.add_line(c + Vector2(-k, -k), c + Vector2(k, k), PixelBatch.colour("Witch white light"), 2)
+		_batch.add_line(c + Vector2(-k, k), c + Vector2(k, -k), PixelBatch.colour("Witch white light"), 2)
+	_batch.draw_on(self)
 	if caption.is_empty():
 		return
 	var font: Font = get_theme_default_font()
 	var text_w: float = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_CENTER, -1, TextStyle.px(TextStyle.Role.BODY)).x
 	var at := Vector2((w - text_w) * 0.5, h * 0.82 + font.get_ascent(TextStyle.px(TextStyle.Role.BODY)))
-	var pad := Vector2(10, 3)
-	draw_rect(Rect2(Vector2(at.x, h * 0.82) - pad, Vector2(text_w, font.get_height(TextStyle.px(TextStyle.Role.BODY))) + pad * 2.0),
-			caption_back_color)
-	draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.px(TextStyle.Role.BODY), caption_color)
+	var line_h: float = font.get_height(TextStyle.px(TextStyle.Role.BODY))
+	_batch.add_rect(Rect2(at.x - 12.0, h * 0.82 - 4.0, text_w + 24.0, line_h + 8.0), PixelBatch.colour("Neutral dark", 0.75))
+	_batch.draw_on(self)
+	draw_string(font, at, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.px(TextStyle.Role.BODY), PixelBatch.colour(caption_colour))
