@@ -604,11 +604,11 @@ region_rect = Rect2(204, 404, 20, 20)
 atlas = ExtResource("1_waso1")
 region = Rect2(76, 324, 36, 44)
 
-[sub_resource type="StyleBoxTexture" id="bakery_tab_20_10_20_8_50_50"]
-content_margin_left = 20.0
-content_margin_top = 10.0
-content_margin_right = 20.0
-content_margin_bottom = 8.0
+[sub_resource type="StyleBoxTexture" id="bakery_tab_28_20_28_16_50_50"]
+content_margin_left = 28.0
+content_margin_top = 20.0
+content_margin_right = 28.0
+content_margin_bottom = 16.0
 texture = ExtResource("1_waso1")
 texture_margin_left = 8.0
 texture_margin_top = 8.0
@@ -617,11 +617,11 @@ texture_margin_bottom = 4.0
 region_rect = Rect2(48, 404, 32, 24)
 modulate_color = Color(1, 1, 1, 0.5)
 
-[sub_resource type="StyleBoxTexture" id="bakery_tab_hover_20_10_20_8"]
-content_margin_left = 20.0
-content_margin_top = 10.0
-content_margin_right = 20.0
-content_margin_bottom = 8.0
+[sub_resource type="StyleBoxTexture" id="bakery_tab_hover_28_20_28_16"]
+content_margin_left = 28.0
+content_margin_top = 20.0
+content_margin_right = 28.0
+content_margin_bottom = 16.0
 texture = ExtResource("1_waso1")
 texture_margin_left = 8.0
 texture_margin_top = 8.0
@@ -629,11 +629,11 @@ texture_margin_right = 8.0
 texture_margin_bottom = 4.0
 region_rect = Rect2(84, 404, 32, 24)
 
-[sub_resource type="StyleBoxTexture" id="bakery_tab_selected_20_10_20_8"]
-content_margin_left = 20.0
-content_margin_top = 10.0
-content_margin_right = 20.0
-content_margin_bottom = 8.0
+[sub_resource type="StyleBoxTexture" id="bakery_tab_selected_28_20_28_16"]
+content_margin_left = 28.0
+content_margin_top = 20.0
+content_margin_right = 28.0
+content_margin_bottom = 16.0
 texture = ExtResource("1_waso1")
 texture_margin_left = 8.0
 texture_margin_top = 8.0
@@ -1470,22 +1470,22 @@ TabBar/colors/font_hovered_color = Color(1, 1, 1, 1)
 TabBar/colors/font_selected_color = Color(0.9607843, 0.8509804, 0.65882355, 1)
 TabBar/colors/font_unselected_color = Color(1, 1, 1, 1)
 TabBar/font_sizes/font_size = 32
-TabBar/styles/tab_disabled = SubResource("bakery_tab_20_10_20_8_50_50")
+TabBar/styles/tab_disabled = SubResource("bakery_tab_28_20_28_16_50_50")
 TabBar/styles/tab_focus = SubResource("bakery_focus_4_4_4_4")
-TabBar/styles/tab_hovered = SubResource("bakery_tab_hover_20_10_20_8")
-TabBar/styles/tab_selected = SubResource("bakery_tab_selected_20_10_20_8")
-TabBar/styles/tab_unselected = SubResource("bakery_tab_20_10_20_8_50_50")
+TabBar/styles/tab_hovered = SubResource("bakery_tab_hover_28_20_28_16")
+TabBar/styles/tab_selected = SubResource("bakery_tab_selected_28_20_28_16")
+TabBar/styles/tab_unselected = SubResource("bakery_tab_28_20_28_16_50_50")
 TabContainer/colors/font_disabled_color = Color(0.81960785, 0.5686275, 0.3529412, 1)
 TabContainer/colors/font_hovered_color = Color(1, 1, 1, 1)
 TabContainer/colors/font_selected_color = Color(0.9607843, 0.8509804, 0.65882355, 1)
 TabContainer/colors/font_unselected_color = Color(1, 1, 1, 1)
 TabContainer/font_sizes/font_size = 32
 TabContainer/styles/panel = SubResource("bakery_panel_20_16_20_16")
-TabContainer/styles/tab_disabled = SubResource("bakery_tab_20_10_20_8_50_50")
+TabContainer/styles/tab_disabled = SubResource("bakery_tab_28_20_28_16_50_50")
 TabContainer/styles/tab_focus = SubResource("bakery_focus_4_4_4_4")
-TabContainer/styles/tab_hovered = SubResource("bakery_tab_hover_20_10_20_8")
-TabContainer/styles/tab_selected = SubResource("bakery_tab_selected_20_10_20_8")
-TabContainer/styles/tab_unselected = SubResource("bakery_tab_20_10_20_8_50_50")
+TabContainer/styles/tab_hovered = SubResource("bakery_tab_hover_28_20_28_16")
+TabContainer/styles/tab_selected = SubResource("bakery_tab_selected_28_20_28_16")
+TabContainer/styles/tab_unselected = SubResource("bakery_tab_28_20_28_16_50_50")
 TextBanner/base_type = &"Label"
 TextBanner/font_sizes/font_size = 74
 TextBanner/fonts/font = ExtResource("1_c04ig")

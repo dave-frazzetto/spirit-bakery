@@ -9,6 +9,11 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - It is also reached in game from the `GameMenu`'s Debug button, as an overlay over the paused scene.
 - A `TabContainer` has one tab per area, and each tab changes `GameState` directly or calls `DayCycle`.
 - A new area adds a tab.
+- Each tab is a `ScrollContainer`: wheel, scroll bar, or a finger dragging anywhere, also on a button. The title, the tab bar and
+  the bottom bar (with Back at the right end) stay in place.
+- It wears the project's UI set. `_fit_for_thumbs` makes every button and field at least `control_height` (80) high, also those
+  built in code, so a new control needs no size. Use `_make_row(title)` for a row: it wraps when the screen is narrow.
+- Code finds nodes by unique name (`%DungeonBox`, `%UpgradesCol`, `%CombatBox`), never by path.
 - A status line shows day, Obols, popularity, deck, pantry and stars lit.
 - Changes to a live run go through `LiveSession` (`core/debug/`).
 
@@ -41,6 +46,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 
 ## Cards tab
 
+- The two lists scroll on their own, so the buttons under them stay near.
 - Add any card of `data/cards`, and remove cards.
 - Hex or unhex a copy for free.
 - Reset to the starting deck.
