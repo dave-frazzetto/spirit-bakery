@@ -46,8 +46,12 @@ touch Bag button).
 Amended by `abandoning-the-first-run-teaches-the-cauldron-through-a-flag-only-story-beat-fired-at-once`:
 the first abandoned run of a new player gets Obi's lines and the cauldron glow at home.
 
+Amended by `a-lost-run-brings-home-three-kinds-and-an-abandoned-run-never-happened`:
+the pause menu asks "Are you sure?" and says what is lost instead of wanting a second press, and abandoning brings back the state
+from before the run (nothing gathered is kept, the day's expedition is open again). A run that is already lost cannot be abandoned.
+
 ## Consequences
 
-- A fight can be left mid-turn; it counts as a lost run and the fight gives nothing.
+- A fight can be left mid-turn; the run ends as not won and leaves nothing behind.
 - Pending coroutines of the run (story waits, bone flight) stop on an `_abandoned` flag.
-- Other scenes can reuse two-press menu actions.
+- Other scenes can add menu actions that ask first.

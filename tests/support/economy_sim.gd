@@ -403,7 +403,7 @@ static func run_summary(run: Dictionary) -> Dictionary:
 
 ## What [param run] brings home: ingredient id -> units (Substance included). Spots of a cleared room are all gathered,
 ## half (rounded down) of the room she died in; the first room's recipe supply is always gathered (it stands before
-## its guard).
+## its guard). A lost run brings everything home here too: the game's limit of three kinds ([BringHome]) is not modelled.
 static func haul_of(run: Dictionary, run_seed: int, data: Data) -> Dictionary[StringName, int]:
 	var haul: Dictionary[StringName, int] = {}
 	var cheapest: RecipeData = RecipeSupply.cheapest(data.book)

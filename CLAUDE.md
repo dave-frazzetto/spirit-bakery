@@ -48,7 +48,7 @@ Decisions are ADRs in `docs/adr/` (run `arkouda list -l`); the prototype scope i
 | [`features/bakery`](features/bakery/README.md) | `bakery` | The walkable hut and the spell book (bake plan, familiars, upgrades, hexes) |
 | [`features/shop_front`](features/shop_front/README.md) | `shop_front` | The live cafe shift and the espresso mini game |
 | [`features/pastry_time`](features/pastry_time/README.md) | `pastry_time`, `shift_results` | The bake at the cauldron and its results |
-| [`features/dungeon`](features/dungeon/README.md) | `dungeon`, `prologue` | The run: map, stitched rooms, gathering, perks, rewards, resume |
+| [`features/dungeon`](features/dungeon/README.md) | `dungeon`, `prologue`, `bring_home` | The run: map, stitched rooms, gathering, perks, rewards, resume; what a lost run brings home |
 | [`features/combat`](features/combat/README.md) | `combat`, `combat_test` | The node-free combat engine, its scene, the Oni familiar (Combat Test only) |
 | [`features/dialogue`](features/dialogue/README.md) | (none) | `DialogueManager` over Dialogic: timelines, characters, portraits |
 
@@ -61,7 +61,7 @@ Detail: [docs/game-loop.md](docs/game-loop.md).
 3. Summary > bakery: the cauldron opens the spell book's bake plan > Pastry Time > results.
 4. Shop front: one live cafe session a day pays Obols and changes popularity.
 5. Go to sleep > next morning. Each day has one expedition and one bake; only sleeping unlocks both.
-6. A lost or abandoned run goes home; what was gathered or won is kept.
+6. A lost run goes home with up to 3 kinds of what it gathered, and all its Substance; an abandoned run never happened.
 7. Obols buy bakery upgrades and familiar stars; Substance is only for recipes.
 
 ## Readability (every platform)

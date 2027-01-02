@@ -29,7 +29,7 @@ project theme, so a plain `Button` or `PanelContainer` already wears it. ADR `th
 | Kind | For |
 | --- | --- |
 | (none), `ButtonSmall`, `ButtonHeading`... | calm: nearly every button; the name is the size of its text |
-| `ButtonWarning` | cannot be undone, or the second press of "Really leave?" |
+| `ButtonWarning` | cannot be undone, such as the "Yes" of `ConfirmPanel` |
 | `ButtonGo` | the one thing to do next on this screen |
 | `ButtonSmallWarning`, `ButtonTitleGo`... | size and kind together |
 

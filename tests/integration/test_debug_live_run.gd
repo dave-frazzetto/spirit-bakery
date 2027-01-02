@@ -76,7 +76,7 @@ func test_zero_run_hp_ends_the_run_like_a_lost_fight_when_the_menu_closes() -> v
 	LiveSession.run.set_health(0)
 	assert_false(run.ended, "nothing happens while the menu is open")
 	EventBus.game_menu_closed.emit(true)
-	assert_not_null(await wait_for_scene(&"bakery"), "the run goes home")
+	assert_not_null(await wait_for_home(), "the run goes home")
 	assert_true(run.ended)
 	assert_false(run.won)
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [false])
@@ -114,7 +114,7 @@ func test_live_fight_hp_is_set_through_the_contract_and_zero_loses() -> void:
 	fight.set_health(0)
 	assert_true(scene.get_engine().is_over())
 	EventBus.game_menu_closed.emit(true)
-	assert_not_null(await wait_for_scene(&"bakery"), "the lost fight goes home")
+	assert_not_null(await wait_for_home(), "the lost fight goes home")
 	assert_null(LiveSession.active_fight())
 
 

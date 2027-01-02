@@ -48,8 +48,10 @@ const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 @export_range(1, 100) var popularity_step: int = 10
 ## Familiar whose star chart the Familiars tab toggles.
 @export var stars_familiar: StringName = &"obi"
-## Colour of the "last action" line.
-@export var action_color: Color = Color(0.7, 1.0, 0.7)
+## Every button, number field and text field is at least this high: room for a thumb on a phone.
+@export_range(64, 160, 4) var control_height: int = 80
+## How far a finger moves, in view pixels, before a tap becomes a scroll.
+@export_range(0, 100) var scroll_deadzone: int = 24
 
 @onready var _status_label: Label = %StatusLabel
 @onready var _action_label: Label = %ActionLabel
@@ -69,9 +71,9 @@ const LEVEL_REVEAL_FLAG := &"level_reveal_seen"
 @onready var _max_hp_spin: SpinBox = %MaxHpSpin
 @onready var _set_max_hp_button: Button = %SetMaxHpButton
 @onready var _unlock_door_button: Button = %UnlockDoorButton
-@onready var _dungeon_box: VBoxContainer = $Margin/VBox/Tabs/Dungeon/VBox
-@onready var _bakery_col: VBoxContainer = $Margin/VBox/Tabs/Bakery/Columns/UpgradesCol
-@onready var _combat_box: VBoxContainer = $Margin/VBox/Tabs/Combat/VBox
+@onready var _dungeon_box: VBoxContainer = %DungeonBox
+@onready var _bakery_col: VBoxContainer = %UpgradesCol
+@onready var _combat_box: VBoxContainer = %CombatBox
 @onready var _deck_label: Label = %DeckLabel
 @onready var _all_cards_list: ItemList = %AllCardsList
 @onready var _deck_list: ItemList = %DeckList
@@ -134,18 +136,20 @@ func _ready() -> void:
 	_popularity_plus_button.pressed.connect(func() -> void: change_popularity(popularity_step))
 	_set_max_hp_button.pressed.connect(func() -> void: set_max_health(int(_max_hp_spin.value)))
 	_unlock_door_button.pressed.connect(unlock_door)
-	_run_hp = HpControl.new(_dungeon_box, "Current HP (exploring)", "No run is active",
+	_run_hp = HpControl.new(_dungeon_box, _make_row("Current HP (exploring)"), "No run is active",
 			func(value: int) -> void: set_run_health(value))
 	_build_bone_buttons()
 	_build_room_seed_controls()
 	_build_reveal_controls()
-	_fight_hp = HpControl.new(_combat_box, "Current HP (live fight)", "No fight is running",
+	_fight_hp = HpControl.new(_combat_box, _make_row("Current HP (live fight)"), "No fight is running",
 			func(value: int) -> void: set_fight_health(value))
 	_win_fight_button = Button.new()
 	_win_fight_button.text = "Win current fight"
 	_win_fight_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_win_fight_button.pressed.connect(win_fight)
 	_combat_box.add_child(_win_fight_button)
+	for list: ItemList in [_all_cards_list, _deck_list]:
+		list.gui_input.connect(_drag_list.bind(list))
 	_add_card_button.pressed.connect(_on_add_card_pressed)
 	_all_cards_list.item_activated.connect(func(_index: int) -> void: _on_add_card_pressed())
 	_remove_card_button.pressed.connect(_on_remove_card_pressed)
@@ -168,9 +172,37 @@ func _ready() -> void:
 	_grant_star_button.pressed.connect(grant_star)
 	EventBus.familiar_stars_changed.connect(func(_familiar_id: StringName) -> void: _refresh())
 	_max_hp_spin.value = GameState.max_health
-	_action_label.add_theme_color_override(&"font_color", action_color)
 	_action_label.text = ""
+	_fit_for_thumbs(self)
 	_refresh()
+
+
+## Makes every control below [param node], built in the scene or in code, [member control_height] high, and lets a finger that
+## starts on a button scroll its tab.
+func _fit_for_thumbs(node: Node) -> void:
+	var scroll := node as ScrollContainer
+	if scroll != null:
+		scroll.scroll_deadzone = scroll_deadzone
+	elif node is BaseButton or node is SpinBox or node is LineEdit:
+		var control := node as Control
+		control.custom_minimum_size.y = maxf(control.custom_minimum_size.y, control_height)
+		if not node is SpinBox:
+			control.mouse_filter = Control.MOUSE_FILTER_PASS
+	for child: Node in node.get_children():
+		_fit_for_thumbs(child)
+
+
+## A row of controls that goes on below when the screen is too narrow, with its name in front.
+static func _make_row(title: String = "") -> HFlowContainer:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override(&"h_separation", 16)
+	row.add_theme_constant_override(&"v_separation", 12)
+	if not title.is_empty():
+		var label := Label.new()
+		label.text = title
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(label)
+	return row
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -279,8 +311,7 @@ func set_max_health(value: int) -> void:
 
 ## The Dungeon tab's "+N bones" and "+1 level" for the live run (their level-up offers open when play resumes).
 func _build_bone_buttons() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 16)
+	var row: HFlowContainer = _make_row()
 	var bones_button := Button.new()
 	bones_button.text = "+%d bones (live run)" % debug_bones
 	bones_button.pressed.connect(func() -> void: add_run_bones(debug_bones))
@@ -290,15 +321,13 @@ func _build_bone_buttons() -> void:
 	row.add_child(bones_button)
 	row.add_child(level_button)
 	_dungeon_box.add_child(row)
-	_build_start_at_buttons(row)
+	_build_start_at_buttons()
 
 
-## The Dungeon tab's "New run at" buttons: a new run straight into a room of each biome. They share [param row] with the
-## bone buttons: the tab has no height to spare.
-func _build_start_at_buttons(row: HBoxContainer) -> void:
-	var label := Label.new()
-	label.text = "New run at"
-	row.add_child(label)
+## The Dungeon tab's "New run at" buttons: a new run straight into a room of each biome.
+func _build_start_at_buttons() -> void:
+	var row: HFlowContainer = _make_row("New run at")
+	_dungeon_box.add_child(row)
 	for target: Array in START_AT:
 		var level: int = target[1]
 		var button := Button.new()
@@ -314,20 +343,16 @@ func _build_start_at_buttons(row: HBoxContainer) -> void:
 ## The Dungeon tab's stitched-room controls: the seed of the room on screen and a rebuild from a seed (empty = the
 ## node's own).
 func _build_room_seed_controls() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 16)
-	var label := Label.new()
-	label.text = "Room seed (stitched room)"
+	var row: HFlowContainer = _make_row("Room seed (stitched room)")
 	var field := LineEdit.new()
 	field.placeholder_text = "seed (empty: the node's own)"
-	field.custom_minimum_size = Vector2(320, 0)
+	field.custom_minimum_size = Vector2(420, 0)
 	var show := Button.new()
 	show.text = "Show seed"
 	show.pressed.connect(func() -> void: field.text = room_seed_text())
 	var rebuild := Button.new()
 	rebuild.text = "Rebuild room"
 	rebuild.pressed.connect(func() -> void: rebuild_room(field.text))
-	row.add_child(label)
 	row.add_child(field)
 	row.add_child(show)
 	row.add_child(rebuild)
@@ -336,17 +361,13 @@ func _build_room_seed_controls() -> void:
 	_remove_enemies_button.pressed.connect(remove_room_enemies)
 	row.add_child(_remove_enemies_button)
 	_dungeon_box.add_child(row)
-	var map_row := HBoxContainer.new()
-	map_row.add_theme_constant_override(&"separation", 16)
-	var map_label := Label.new()
-	map_label.text = "Map seed (the dungeon map of this run)"
+	var map_row: HFlowContainer = _make_row("Map seed (the dungeon map of this run)")
 	var map_field := LineEdit.new()
 	map_field.editable = false
 	map_field.custom_minimum_size = Vector2(320, 0)
 	var map_show := Button.new()
 	map_show.text = "Show map seed"
 	map_show.pressed.connect(func() -> void: map_field.text = map_seed_text())
-	map_row.add_child(map_label)
 	map_row.add_child(map_field)
 	map_row.add_child(map_show)
 	_dungeon_box.add_child(map_row)
@@ -421,16 +442,14 @@ func _build_reveal_controls() -> void:
 	var reset := Button.new()
 	reset.text = "Reset level reveal (the next one cannot be skipped)"
 	reset.pressed.connect(reset_level_reveal)
+	reset.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_dungeon_box.add_child(reset)
 	var reset_moon := Button.new()
 	reset_moon.text = "Reset Moonlight onboarding (hidden meter, forced first offer, reveal)"
 	reset_moon.pressed.connect(reset_moonlight_onboarding)
+	reset_moon.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_dungeon_box.add_child(reset_moon)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 16)
-	var label := Label.new()
-	label.text = "Force rarities (live run)"
-	row.add_child(label)
+	var row: HFlowContainer = _make_row("Force rarities (live run)")
 	var forced: Array[int] = []
 	if LiveSession.run != null:
 		forced = LiveSession.run.get_forced_rarities()
@@ -583,6 +602,13 @@ func reset_deck() -> void:
 	_done("%s reset to the starting deck" % _deck_name().capitalize())
 
 
+## An [ItemList] scrolls by wheel and bar only: this lets a finger drag its lines.
+func _drag_list(event: InputEvent, list: ItemList) -> void:
+	var drag := event as InputEventScreenDrag
+	if drag != null:
+		list.get_v_scroll_bar().value -= drag.relative.y
+
+
 func _on_add_card_pressed() -> void:
 	var selected: PackedInt32Array = _all_cards_list.get_selected_items()
 	if selected.is_empty():
@@ -655,6 +681,7 @@ func _build_star_toggles() -> void:
 		var effect: String = star.effect_text()
 		name_label.text = "%s%s" % [star.display_name, ("  (per rank: " + effect + ")") if not effect.is_empty() else ""]
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(name_label)
 		var spin := SpinBox.new()
 		spin.min_value = 0
@@ -680,10 +707,7 @@ func start_fresh_game_at_bakery() -> void:
 
 ## Bakery tab row: a day SpinBox and "Jump to day" ([method jump_to_day]).
 func _build_day_jump_controls() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override(&"separation", 16)
-	var label := Label.new()
-	label.text = "New game on day"
+	var row: HFlowContainer = _make_row("New game on day")
 	var spin := SpinBox.new()
 	spin.min_value = 1
 	spin.max_value = max_jump_day
@@ -692,7 +716,6 @@ func _build_day_jump_controls() -> void:
 	jump.text = "Jump to day"
 	jump.tooltip_text = "A new game on that morning with the stars, Obols, popularity and upgrades of data/balance/day_progress.tres"
 	jump.pressed.connect(func() -> void: jump_to_day(int(spin.value)))
-	row.add_child(label)
 	row.add_child(spin)
 	row.add_child(jump)
 	var header := Label.new()
@@ -850,7 +873,7 @@ func _card_line(card: CardData) -> String:
 			"" if card.is_active() else " (inactive)", card.cost]
 
 
-## One "Current HP" control: a SpinBox 0..max with "Full heal" and "Set to 1". [member apply] gets the new value;
+## One "Current HP" control in the row it is given: a SpinBox 0..max with "Full heal" and "Set to 1". [member apply] gets the new value;
 ## [method refresh] shows the live health, or [member idle_text] and disabled buttons when there is nothing to edit.
 class HpControl:
 	extends RefCounted
@@ -863,35 +886,29 @@ class HpControl:
 	var note: Label
 	var _max: int = 1
 
-	func _init(parent: Container, title: String, p_idle_text: String, p_apply: Callable) -> void:
+	func _init(parent: Container, row: Container, p_idle_text: String, p_apply: Callable) -> void:
 		apply = p_apply
 		idle_text = p_idle_text
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override(&"separation", 20)
 		parent.add_child(row)
-		var label := Label.new()
-		label.text = title
-		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(label)
 		spin = SpinBox.new()
-		spin.custom_minimum_size = Vector2(180, 64)
+		spin.custom_minimum_size = Vector2(180, 0)
 		spin.min_value = 0
 		spin.max_value = 999
 		spin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(spin)
 		var set_button := Button.new()
 		set_button.text = "Set HP"
-		set_button.custom_minimum_size = Vector2(180, 64)
+		set_button.custom_minimum_size = Vector2(180, 0)
 		set_button.pressed.connect(func() -> void: apply.call(int(spin.value)))
 		row.add_child(set_button)
 		full_button = Button.new()
 		full_button.text = "Full heal"
-		full_button.custom_minimum_size = Vector2(180, 64)
+		full_button.custom_minimum_size = Vector2(180, 0)
 		full_button.pressed.connect(func() -> void: apply.call(_max))
 		row.add_child(full_button)
 		one_button = Button.new()
 		one_button.text = "Set to 1"
-		one_button.custom_minimum_size = Vector2(180, 64)
+		one_button.custom_minimum_size = Vector2(180, 0)
 		one_button.pressed.connect(func() -> void: apply.call(1))
 		row.add_child(one_button)
 		note = Label.new()

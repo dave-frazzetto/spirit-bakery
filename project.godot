@@ -62,6 +62,7 @@ directories/dtl_directory={
 "campfire": "res://features/dialogue/timelines/campfire.dtl",
 "intro": "res://features/dialogue/timelines/intro.dtl",
 "obi_bakery_nudge": "res://features/dialogue/timelines/obi_bakery_nudge.dtl",
+"obi_bring_home": "res://features/dialogue/timelines/obi_bring_home.dtl",
 "obi_defeat": "res://features/dialogue/timelines/obi_defeat.dtl",
 "obi_find_church": "res://features/dialogue/timelines/obi_find_church.dtl",
 "obi_find_gravestones": "res://features/dialogue/timelines/obi_find_gravestones.dtl",

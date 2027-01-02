@@ -96,7 +96,7 @@ func test_a_lost_first_fight_plays_no_friend_beat_and_keeps_its_flag_unset() -> 
 	var dungeon: DungeonRun = await _edge_dungeon()
 	var scene: CombatScene = await start_fight(dungeon, guard_for(dungeon.get_world(), 0))
 	scene.finish(false)
-	await wait_for_scene(&"bakery")
+	await wait_for_home()
 	assert_false(GameState.get_flag(&"obi_friend_freed_seen"), "nobody was freed")
 
 
