@@ -5,8 +5,9 @@ extends Control
 ## over one by one in ascending rarity; then the player picks on the same cards ([RewardPicker], a child of this scene).
 ## It stays up for the whole batch.
 ##
-## The ball has a layer behind the cards (its inside) and one in front (fog and glass); both and the cards scale
-## together ([method _set_ball_size]), so the cards lie inside the ball all the way in.
+## The ball is pixel art that is never stretched: one shader draws it, with the night and the cushion, at the radius it has
+## now ([code]crystal_ball.gdshader[/code], one full-screen quad), a second the mist in front of the cards. Everything
+## moves and grows by whole drawn pixels ([constant LevelRevealSettings.PIXEL]); the cards come closer with the ball.
 ##
 ## The host ([DungeonRun]) owns the offers: it calls [method play] for each one, [method redeal] after a reroll,
 ## [method show_ready] for an offer restored from a save and [method close] when none is left, and listens to the
@@ -16,15 +17,14 @@ extends Control
 signal revealed()
 
 const CARD_FLIGHT: PackedScene = preload("res://features/dungeon/ui/card_flight.tscn")
+const REWARD_CARD: PackedScene = preload("res://features/dungeon/ui/reward_card.tscn")
+## The ball size "LEVEL UP!" is laid out for.
+const TITLE_BALL := 1024.0
 
 @export var settings: LevelRevealSettings
 
-@onready var _backdrop: ColorRect = %Backdrop
-@onready var _ball_inside: Control = %BallInside
-@onready var _ball_front: Control = %BallFront
-@onready var _fog: ColorRect = %Fog
-@onready var _haze: ColorRect = %Haze
-@onready var _glass: TextureRect = %Glass
+@onready var _ball: ColorRect = %Ball
+@onready var _mist: ColorRect = %Mist
 ## "LEVEL UP!" inside the ball: it comes closer with the ball and goes with the fog.
 @onready var _title: Label = %Title
 @onready var _picker: RewardPicker = %RewardPicker
@@ -41,7 +41,15 @@ var _quake: Tween
 var _taken: int = -1
 ## Set while the ritual plays and taps count towards skipping it.
 var _skip: LevelRevealSkip
-var _drift: float = 0.0
+## Time towards the next step of the mist, and the steps it has made.
+var _mist_clock: float = 0.0
+var _mist_steps: int = 0
+## Where the two layers of mist have drifted to, in the noise (0..1, it repeats).
+var _mist_a: Vector2 = Vector2.ZERO
+var _mist_b: Vector2 = Vector2.ZERO
+## Where the screen shake has moved everything.
+var _jolt: Vector2 = Vector2.ZERO
+var _ball_size: float = 0.0
 var _zoom: float = 1.0
 var _thickness: float = 0.0
 
@@ -49,6 +57,7 @@ var _thickness: float = 0.0
 func _ready() -> void:
 	_picker.card_chosen.connect(func(card: CardData) -> void: _taken = _picker.get_offer().find(card))
 	_picker.skipped.connect(func() -> void: _taken = -1)
+	resized.connect(_place_ball)
 	cancel()
 
 
@@ -60,9 +69,29 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	_drift += delta * settings.fog_speed
-	_set_fog(&"drift", _drift)
-	(_haze.material as ShaderMaterial).set_shader_parameter(&"drift", -_drift * 0.6)
+	_mist_clock += delta * settings.mist_steps_per_second
+	if _mist_clock < 1.0:
+		return
+	var before_a: Vector2 = _drift_a(_mist_steps)
+	var before_b: Vector2 = _drift_b(_mist_steps)
+	_mist_steps += int(_mist_clock)
+	_mist_clock = fmod(_mist_clock, 1.0)
+	# Each step counts at the size the ball has now, so the steps made before do not slide when it grows.
+	var radius: float = maxf(_ball_radius(), 1.0)
+	_mist_a = (_mist_a + (_drift_a(_mist_steps) - before_a) / radius).posmod(1.0)
+	_mist_b = (_mist_b + (_drift_b(_mist_steps) - before_b) / radius).posmod(1.0)
+	_set_ball(&"drift_a", _mist_a)
+	_set_ball(&"drift_b", _mist_b)
+	(_ball.material as ShaderMaterial).set_shader_parameter(&"star_drift", _drift_a(_mist_steps))
+
+
+## Two layers that slide across each other in small steps, never both at once: the clouds change shape.
+func _drift_a(steps: int) -> Vector2:
+	return Vector2(floorf(steps / 2.0), floorf(steps / 6.0))
+
+
+func _drift_b(steps: int) -> Vector2:
+	return Vector2(-floorf((steps + 1) / 2.0), floorf(steps / 4.0))
 
 
 ## Taps and clicks anywhere on the screen (the cards ignore the pointer until they can be picked).
@@ -78,19 +107,27 @@ func tap() -> void:
 		_skip_ritual()
 
 
-## Draws the fog, the ball and a rare card's flight on [param stage] (under [FirstUseWarmUp]'s cover), so the first offer
-## does not freeze. Everything goes away with the stage. Returns the materials to keep.
+## Draws the ball, the mist, a card's glow, the ring, the sparkles and a rare card's flight on [param stage] (under
+## [FirstUseWarmUp]'s cover), so the first offer does not freeze. Everything goes away with the stage. Returns the materials to keep.
 func warm_up(stage: Control) -> Array[Material]:
-	var fog := ColorRect.new()
-	fog.material = _fog.material
-	fog.size = Vector2(64, 64)
-	stage.add_child(fog)
-	var glass := TextureRect.new()
-	glass.texture = _glass.texture
-	stage.add_child(glass)
+	var kept: Array[Material] = [_ball.material, _mist.material]
+	for material_to_draw: Material in kept:
+		var quad := ColorRect.new()
+		quad.material = material_to_draw
+		quad.size = Vector2(64, 64)
+		stage.add_child(quad)
+	var card := REWARD_CARD.instantiate() as RewardCard
+	stage.add_child(card)
+	card.glow_strength = 1.0
+	var ring := (load(RevealRing.SCENE_PATH) as PackedScene).instantiate() as RevealRing
+	ring.size = Vector2(64, 64)
+	stage.add_child(ring)
+	var burst := RevealFx.BURST.instantiate() as CPUParticles2D
+	stage.add_child(burst)
+	burst.emitting = true
+	kept.append_array([card.get_glow_material(), ring.material, burst.material])
 	var flight := CARD_FLIGHT.instantiate() as CardFlight
 	stage.add_child(flight)
-	var kept: Array[Material] = [_fog.material]
 	kept.append_array(flight.warm_up())
 	return kept
 
@@ -115,7 +152,7 @@ func play(offer: Array[CardData], rerolls_left: int = -1, instant: bool = false,
 		show_ready(offer, rerolls_left, skippable)
 		return
 	var sequence: int = _begin()
-	var already_open: bool = visible and _backdrop.modulate.a >= 1.0
+	var already_open: bool = visible and _ball.modulate.a >= 1.0
 	_open_screen()
 	if already_open:
 		if not await _clear_table(sequence):
@@ -184,7 +221,7 @@ func _take_down() -> void:
 
 ## How thick the fog is now: 1 = the ball is full, 0 = clear.
 func get_fog() -> float:
-	return _thickness if _fog.visible else 0.0
+	return _thickness if _mist.visible else 0.0
 
 
 func _open_screen() -> void:
@@ -225,7 +262,7 @@ func _skip_ritual() -> void:
 	var thickness: float = _thickness
 	_picker.modulate.a = 1.0
 	var tween: Tween = _new_tween().set_parallel()
-	tween.tween_method(_set_shown, _backdrop.modulate.a, 1.0, settings.skip_seconds)
+	tween.tween_method(_set_shown, _ball.modulate.a, 1.0, settings.skip_seconds)
 	tween.tween_method(_set_zoom, zoom, 1.0, settings.skip_seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	tween.tween_method(_set_thickness, thickness, 0.0, settings.skip_seconds)
 	if await _tween_done(sequence):
@@ -241,13 +278,13 @@ func _inside_the_ball() -> void:
 
 
 func _set_shown(amount: float) -> void:
-	_backdrop.modulate.a = amount
-	_ball_inside.modulate.a = amount
-	_ball_front.modulate.a = amount
+	_ball.modulate.a = amount
+	_mist.modulate.a = amount
+	_title.self_modulate.a = amount
 	_cover_room(amount >= 1.0)
 
 
-## The backdrop is opaque once it is fully there: the dungeon behind it is not drawn then.
+## The ball's quad is opaque once it is fully there: the dungeon behind it is not drawn then.
 func _cover_room(covered: bool) -> void:
 	if is_inside_tree():
 		get_viewport().disable_3d = covered
@@ -256,27 +293,45 @@ func _cover_room(covered: bool) -> void:
 ## 0 = the ball as it appears, 1 = inside it. The size grows by a constant factor per step, like walking closer.
 func _set_zoom(amount: float) -> void:
 	_zoom = amount
-	_glass.modulate.a = lerpf(1.0, settings.glass_inside_alpha, amount)  # Seen from inside, the glass is faint.
 	_set_ball_size(settings.ball_start_size * pow(settings.ball_end_size / settings.ball_start_size, amount))
 
 
 func _set_ball_size(pixels: float) -> void:
-	for layer: Control in [_ball_inside, _ball_front]:
-		layer.pivot_offset = layer.size * 0.5
-		layer.scale = Vector2.ONE * (pixels / _fog.size.x)
-	_picker.pivot_offset = _picker.size * 0.5
-	_picker.scale = Vector2.ONE * (pixels / settings.ball_end_size)
+	_ball_size = pixels
+	_place_ball()
+	_picker.set_far(pixels / settings.ball_end_size)
+	_title.pivot_offset = _title.size * 0.5
+	_title.scale = Vector2.ONE * (pixels / TITLE_BALL)
+
+
+## The ball's radius now, in whole drawn pixels.
+func _ball_radius() -> float:
+	return roundf(_ball_size * 0.5 / LevelRevealSettings.PIXEL)
+
+
+## Draws the ball in the middle of the screen at its size now, in whole drawn pixels.
+func _place_ball() -> void:
+	var radius: float = _ball_radius()
+	var centre: Vector2 = (size * 0.5).round() + _jolt
+	_set_ball(&"radius", radius)
+	(_ball.material as ShaderMaterial).set_shader_parameter(&"centre", centre)
+	_mist.size = Vector2.ONE * radius * 2.0 * LevelRevealSettings.PIXEL
+	_mist.position = centre - _mist.size * 0.5
+	(_mist.material as ShaderMaterial).set_shader_parameter(&"centre", _mist.size * 0.5)
 
 
 func _set_thickness(amount: float) -> void:
 	_thickness = amount
-	_set_fog(&"thickness", amount)
-	_fog.visible = amount > 0.0
+	(_mist.material as ShaderMaterial).set_shader_parameter(&"thickness", amount)
+	_mist.visible = amount > 0.0
+	_title.visible = amount > 0.7
 	_title.modulate.a = smoothstep(0.7, 1.0, amount)
 
 
-func _set_fog(parameter: StringName, value: float) -> void:
-	(_fog.material as ShaderMaterial).set_shader_parameter(parameter, value)
+## Sets [param parameter] of the ball and of its mist.
+func _set_ball(parameter: StringName, value: Variant) -> void:
+	for layer: ColorRect in [_ball, _mist]:
+		(layer.material as ShaderMaterial).set_shader_parameter(parameter, value)
 #endregion
 
 
@@ -316,7 +371,7 @@ func _reveal_card(sequence: int, step: LevelRevealPlan.Step) -> bool:
 			return false
 	if step.flight_seconds > 0.0:
 		_audio.play_flight()
-		_flight.add_flight(_new_tween(), view.get_global_rect(), step.flight_seconds, settings.rare_flight_turns, settings.rare_gold)
+		_flight.add_flight(_new_tween(), view.get_back_rect(), step.flight_seconds, settings.rare_flight_turns, settings.rare_gold)
 		view.get_turn().hide()
 		if not await _tween_done(sequence):
 			return false
@@ -352,17 +407,21 @@ func _shake_screen() -> void:
 
 func _pose_quake(strength: float) -> void:
 	var time: float = (1.0 - strength) * settings.rare_quake_seconds
-	var offset: Vector2 = Vector2(sin(time * 83.0), cos(time * 71.0)) * settings.rare_quake * strength * strength
-	for layer: Control in [_ball_inside, _picker, _ball_front]:
-		layer.position = offset
+	_move_all(Vector2(sin(time * 83.0), cos(time * 71.0)) * settings.rare_quake * strength * strength)
 
 
 func _stop_quake() -> void:
 	if _quake != null:
 		_quake.kill()
 	_quake = null
-	for layer: Control in [_ball_inside, _picker, _ball_front]:
-		layer.position = Vector2.ZERO
+	_move_all(Vector2.ZERO)
+
+
+## Moves the cards and what is drawn round them, by whole drawn pixels; the night behind keeps filling the screen.
+func _move_all(by: Vector2) -> void:
+	_jolt = by.snapped(Vector2.ONE * LevelRevealSettings.PIXEL)
+	_picker.position = _jolt
+	_place_ball()
 
 
 ## The cards not taken fade out, then the taken one rises and goes.
@@ -378,7 +437,8 @@ func _clear_table(sequence: int) -> bool:
 		tween.tween_property(turn, ^"modulate:a", 0.0, settings.leave_seconds).set_delay(delay)
 		cards[i].add_glow_out(tween, settings.leave_seconds).set_delay(delay)
 		if i == _taken:
-			tween.tween_property(turn, ^"position:y", turn.position.y - 60.0, settings.leave_seconds * 2.0)
+			tween.tween_method(func(up: float) -> void: turn.position.y = -snappedf(up, LevelRevealSettings.PIXEL),
+					0.0, 60.0, settings.leave_seconds * 2.0)
 	if not await _tween_done(sequence):
 		return false
 	_picker.clear()

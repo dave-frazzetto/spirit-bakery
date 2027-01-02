@@ -14,7 +14,7 @@ class Step:
 	var index: int = 0
 	var card: CardData
 	var effect: Effect = Effect.COMMON
-	## Shake before the flip: how long, and its strength (degrees) at the start and at the end.
+	## Shake before the flip: how long, and its strength (drawn pixels) at the start and at the end.
 	var shake_seconds: float = 0.0
 	var shake_from: float = 0.0
 	var shake_to: float = 0.0

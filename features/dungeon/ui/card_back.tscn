@@ -1,8 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/art/cards/card_back.png" id="1"]
+[ext_resource type="Script" path="res://features/dungeon/ui/card_back.gd" id="1"]
 
-[node name="CardBack" type="TextureRect"]
+[node name="CardBack" type="Control"]
+texture_filter = 1
 mouse_filter = 2
-texture = ExtResource("1")
-expand_mode = 1
+script = ExtResource("1")

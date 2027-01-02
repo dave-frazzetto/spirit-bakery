@@ -4,6 +4,7 @@ title: Level-up crystal ball reveal
 description: 'Every Obi level-up offer is revealed through a crystal ball ritual: three card backs flip one by one in ascending rarity with effects that grow with rarity, then the player picks on the same cards.'
 tags: []
 decisions:
+  - the-crystal-ball-is-drawn-by-a-shader-in-whole-pixels-at-every-size
   - level-up-offer-revealed-on-the-picker-s-own-cards
   - obi-levels-trigger-card-offers
 generated:
@@ -32,7 +33,7 @@ Level-ups are the main reward moment of a run and felt like a menu opening; rari
 - FR-2 The offer is sorted once (`LevelRevealPlan.sorted`): common, uncommon, rare, Legendary last; stable within a rarity.
 - FR-3 The player picks inside the ball: the cards stay where they landed, glows included; Skip and Reroll fade in below.
   Cards can be picked about 0.4 s after the last flip. On a pick the others fade out, then the taken one leaves.
-- FR-4 Ritual: dark background, a foggy crystal ball with a sharp glass edge on a red cushion, "LEVEL UP!" written inside it, a zoom until it fills the screen, the words and the fog clear on the backs.
+- FR-4 Ritual: dark background, a foggy crystal ball with a sharp glass edge on a dark pink cushion with a gold cord, "LEVEL UP!" written inside it, a zoom until it fills the screen, the words and the fog clear on the backs.
   2 seconds in all (the first version took 7; shortened by the owner).
 - FR-5 The first ritual of a save cannot be skipped (flag `level_reveal_seen`, set when its flips finish). Later, three taps
   or clicks anywhere skip the ritual to the backs. Flips are never skipped and nothing explains the skip.
@@ -47,7 +48,7 @@ Level-ups are the main reward moment of a run and felt like a menu opening; rari
 - FR-11 Debug menu: "Reset level reveal", "Force rarities" (per slot, for the next offers until cleared). "End game at the
   bakery" counts the reveal as seen.
 - FR-12 One or two cards are centred; an empty offer is skipped with no ritual.
-- FR-13 All art and sounds are placeholders that can be replaced by file; all numbers are in
+- FR-13 The picture is pixel art that moves and grows by whole drawn pixels (Trello #200). The sounds are placeholders that can be replaced by file; all numbers are in
   `data/dungeon/level_reveal_settings.tres`.
 
 ## Non-Goals

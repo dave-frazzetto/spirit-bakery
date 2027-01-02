@@ -43,7 +43,7 @@ owner_paths = Array[String](["res://features/combat/logic/aim_picker.gd", "res:/
 [sub_resource type="Resource" id="m_expedition"]
 script = ExtResource("2")
 id = &"expedition"
-summary = "The door to the Abyss starts a dungeon run: rooms on a generated map, fights against spirits, a boss at the end."
+summary = "The door to the Abyss starts a dungeon run: rooms on a generated map, fights against spirits, a boss at the end. One a day; an abandoned one does not count."
 owner_paths = Array[String](["res://features/dungeon/run/dungeon_run.gd", "res://features/dungeon/logic/map_builder.gd", "res://features/bakery/bakery.gd"])
 
 [sub_resource type="Resource" id="m_gathering"]
@@ -97,14 +97,14 @@ owner_paths = Array[String](["res://features/dungeon/perks/shop.gd", "res://feat
 [sub_resource type="Resource" id="m_defeat_home"]
 script = ExtResource("2")
 id = &"defeat_home"
-summary = "A lost fight ends the run: Obi's blue light takes the witch home; everything gathered or won so far is kept, the lost fight gives nothing."
-owner_paths = Array[String](["res://features/dungeon/run/dungeon_run.gd", "res://features/bakery/bakery.gd"])
+summary = "A lost fight ends the run: Obi takes the witch home, and she picks up to three kinds of what the run gathered to carry home, each in full; Substance and the pantry from before the run are safe, the lost fight gives nothing."
+owner_paths = Array[String](["res://features/dungeon/run/dungeon_run.gd", "res://features/dungeon/logic/bring_home.gd", "res://features/dungeon/bring_home/bring_home_screen.gd", "res://data/new_game.tres", "res://features/bakery/bakery.gd"])
 
 [sub_resource type="Resource" id="m_abandon_home"]
 script = ExtResource("2")
 id = &"abandon_home"
-summary = "Abandoning a run from the pause menu ends it as lost: the witch goes home, everything gathered or won so far is kept, and the door opens again the next day."
-owner_paths = Array[String](["res://features/dungeon/run/dungeon_run.gd", "res://features/bakery/bakery.gd"])
+summary = "Abandoning a run from the pause menu, which asks first, undoes it: the witch is home, nothing of the run is kept, and the door is still open that day. Lines that were heard stay heard."
+owner_paths = Array[String](["res://features/dungeon/run/dungeon_run.gd", "res://features/dungeon/logic/run_undo.gd", "res://features/bakery/bakery.gd"])
 
 [sub_resource type="Resource" id="m_day_cycle"]
 script = ExtResource("2")
@@ -262,7 +262,7 @@ flag = &"first_defeat_hint"
 [sub_resource type="Resource" id="o_cauldron_glow_after_abandon"]
 script = ExtResource("3")
 id = &"cauldron_glow_after_abandon"
-summary = "After a first run abandoned before any defeat or baking (beats run_abandoned_first, beat_bakery_after_abandon) the bakery's cauldron glows until it is used, once a recipe is known."
+summary = "After a first run abandoned before any defeat or baking (beats run_abandoned_first, beat_bakery_after_abandon) the bakery's cauldron glows until it is used, once a recipe is known (the run itself brings nothing home, so often on a later visit)."
 teaches = Array[StringName]([&"abandon_home", &"bake_plan"])
 owner_paths = Array[String](["res://features/bakery/bakery.gd", "res://features/bakery/world/world_cauldron.gd"])
 flag = &"first_abandon_hint"

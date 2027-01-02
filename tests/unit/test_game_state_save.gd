@@ -67,6 +67,7 @@ func _populate() -> void:
 	GameState.obols = 77
 	GameState.popularity = 22
 	GameState.max_health = 31
+	GameState.carry_home_kinds = 5
 	GameState.world_seed = 123456
 	GameState.ingredients = {&"test_flour": 3} as Dictionary[StringName, int]
 	GameState.crafted_goods = {&"test_bun": 2} as Dictionary[StringName, int]
@@ -122,6 +123,7 @@ func test_round_trip_restores_every_field() -> void:
 	assert_eq(GameState.obols, 77)
 	assert_eq(GameState.popularity, Popularity.clamp_value(22))
 	assert_eq(GameState.max_health, 31)
+	assert_eq(GameState.carry_home_kinds, 5)
 	assert_eq(GameState.world_seed, 123456)
 	assert_eq(GameState.get_ingredient_count(&"test_flour"), 3)
 	assert_eq(GameState.get_crafted_count(&"test_bun"), 2)

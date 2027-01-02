@@ -2,81 +2,6 @@
 
 [ext_resource type="Script" path="res://features/debug_menu/debug_menu.gd" id="1"]
 
-[sub_resource type="StyleBoxFlat" id="panel"]
-bg_color = Color(0.13, 0.09, 0.17, 0.95)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.75, 0.55, 0.3, 1)
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
-content_margin_left = 24.0
-content_margin_top = 20.0
-content_margin_right = 24.0
-content_margin_bottom = 20.0
-
-[sub_resource type="StyleBoxFlat" id="button_normal"]
-bg_color = Color(0.45, 0.27, 0.14, 0.95)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.75, 0.4, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-content_margin_left = 18.0
-content_margin_top = 8.0
-content_margin_right = 18.0
-content_margin_bottom = 8.0
-
-[sub_resource type="StyleBoxFlat" id="button_hover"]
-bg_color = Color(0.62, 0.38, 0.18, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 0.9, 0.55, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-content_margin_left = 18.0
-content_margin_top = 8.0
-content_margin_right = 18.0
-content_margin_bottom = 8.0
-
-[sub_resource type="StyleBoxFlat" id="list_bg"]
-bg_color = Color(0.08, 0.06, 0.12, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.5, 0.38, 0.25, 1)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
-
-[sub_resource type="Theme" id="theme"]
-Button/colors/font_color = Color(1, 0.95, 0.8, 1)
-Button/colors/font_hover_color = Color(1, 1, 1, 1)
-Button/styles/normal = SubResource("button_normal")
-Button/styles/hover = SubResource("button_hover")
-Button/styles/pressed = SubResource("button_hover")
-Button/styles/focus = SubResource("button_hover")
-ItemList/styles/panel = SubResource("list_bg")
-ItemList/colors/font_color = Color(0.92, 0.9, 0.97, 1)
-Label/colors/font_color = Color(0.92, 0.9, 0.97, 1)
-
 [node name="DebugMenu" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -84,7 +9,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = SubResource("theme")
 script = ExtResource("1")
 
 [node name="Background" type="ColorRect" parent="."]
@@ -95,7 +19,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.07, 0.05, 0.12, 1)
+color = Color(0.0784314, 0.0627451, 0.121569, 1)
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -111,29 +35,28 @@ theme_override_constants/margin_bottom = 12
 
 [node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="Title" type="Label" parent="Margin/VBox"]
-theme_type_variation = &"TextBanner"
+theme_type_variation = &"TextTitle"
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.9, 0.65, 1)
-theme_override_colors/font_outline_color = Color(0.25, 0.1, 0.05, 1)
-theme_override_constants/outline_size = 10
 text = "Debug"
 horizontal_alignment = 1
 
 [node name="StatusLabel" type="Label" parent="Margin/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 text = "Day 1"
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="ActionLabel" type="Label" parent="Margin/VBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
+theme_type_variation = &"TextBodyBold"
 layout_mode = 2
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Tabs" type="TabContainer" parent="Margin/VBox"]
 unique_name_in_owner = true
@@ -141,333 +64,378 @@ layout_mode = 2
 size_flags_vertical = 3
 current_tab = 0
 
-[node name="Bakery" type="MarginContainer" parent="Margin/VBox/Tabs"]
+[node name="Bakery" type="ScrollContainer" parent="Margin/VBox/Tabs"]
 layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
 metadata/_tab_index = 0
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 28
 
-[node name="Columns" type="HBoxContainer" parent="Margin/VBox/Tabs/Bakery"]
+[node name="Space" type="MarginContainer" parent="Margin/VBox/Tabs/Bakery"]
 layout_mode = 2
-theme_override_constants/separation = 48
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 12
+
+[node name="Columns" type="HFlowContainer" parent="Margin/VBox/Tabs/Bakery/Space"]
+layout_mode = 2
+theme_override_constants/h_separation = 48
+theme_override_constants/v_separation = 32
 alignment = 1
 
-[node name="Grid" type="GridContainer" parent="Margin/VBox/Tabs/Bakery/Columns"]
+[node name="Grid" type="GridContainer" parent="Margin/VBox/Tabs/Bakery/Space/Columns"]
 layout_mode = 2
 size_flags_vertical = 0
 theme_override_constants/h_separation = 28
 theme_override_constants/v_separation = 20
 columns = 2
 
-[node name="Add100ObolsButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/Grid"]
+[node name="Add100ObolsButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Space/Columns/Grid"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 64)
+custom_minimum_size = Vector2(520, 0)
 text = "+100 Obols"
 
-[node name="Add1000ObolsButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/Grid"]
+[node name="Add1000ObolsButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Space/Columns/Grid"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 64)
+custom_minimum_size = Vector2(520, 0)
 text = "+1000 Obols"
 
-[node name="FillPantryButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/Grid"]
+[node name="FillPantryButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Space/Columns/Grid"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 64)
+custom_minimum_size = Vector2(520, 0)
 text = "Fill pantry"
 
-[node name="AddPastriesButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/Grid"]
+[node name="AddPastriesButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Space/Columns/Grid"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 64)
+custom_minimum_size = Vector2(520, 0)
 text = "Add pastries of every recipe"
 
-[node name="ReopenShopButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/Grid"]
+[node name="ReopenShopButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Space/Columns/Grid"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 64)
+custom_minimum_size = Vector2(520, 0)
 text = "Reopen the shop today"
 
-[node name="SleepNowButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/Grid"]
+[node name="SleepNowButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Space/Columns/Grid"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 64)
+custom_minimum_size = Vector2(520, 0)
 text = "Sleep now (next day)"
 
-[node name="ClearCompostButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/Grid"]
+[node name="ClearCompostButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Space/Columns/Grid"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 64)
+custom_minimum_size = Vector2(520, 0)
 text = "Clear compost"
 
-[node name="UpgradesCol" type="VBoxContainer" parent="Margin/VBox/Tabs/Bakery/Columns"]
+[node name="UpgradesCol" type="VBoxContainer" parent="Margin/VBox/Tabs/Bakery/Space/Columns"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="UpgradesLabel" type="Label" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol"]
+[node name="UpgradesLabel" type="Label" parent="Margin/VBox/Tabs/Bakery/Space/Columns/UpgradesCol"]
+theme_type_variation = &"TextBodyBold"
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 text = "Upgrades (on: owned for free, off: removed)"
 
-[node name="UpgradeToggles" type="VBoxContainer" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol"]
+[node name="UpgradeToggles" type="VBoxContainer" parent="Margin/VBox/Tabs/Bakery/Space/Columns/UpgradesCol"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="PopularityHeader" type="Label" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol"]
+[node name="PopularityHeader" type="Label" parent="Margin/VBox/Tabs/Bakery/Space/Columns/UpgradesCol"]
+theme_type_variation = &"TextBodyBold"
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 text = "Popularity (0-100)"
 
-[node name="PopularityRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol"]
+[node name="PopularityRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Bakery/Space/Columns/UpgradesCol"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="PopularityMinusButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol/PopularityRow"]
+[node name="PopularityMinusButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Space/Columns/UpgradesCol/PopularityRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 48)
+custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 text = "-10"
 
-[node name="PopularitySlider" type="HSlider" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol/PopularityRow"]
+[node name="PopularitySlider" type="HSlider" parent="Margin/VBox/Tabs/Bakery/Space/Columns/UpgradesCol/PopularityRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 max_value = 100.0
 step = 1.0
+scrollable = false
 
-[node name="PopularityPlusButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol/PopularityRow"]
+[node name="PopularityPlusButton" type="Button" parent="Margin/VBox/Tabs/Bakery/Space/Columns/UpgradesCol/PopularityRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 48)
+custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 text = "+10"
 
-[node name="PopularityValueLabel" type="Label" parent="Margin/VBox/Tabs/Bakery/Columns/UpgradesCol/PopularityRow"]
+[node name="PopularityValueLabel" type="Label" parent="Margin/VBox/Tabs/Bakery/Space/Columns/UpgradesCol/PopularityRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 text = "10 (Low)"
 
-[node name="Dungeon" type="MarginContainer" parent="Margin/VBox/Tabs"]
+[node name="Dungeon" type="ScrollContainer" parent="Margin/VBox/Tabs"]
 layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
 metadata/_tab_index = 1
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 10
 
-[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Dungeon"]
+[node name="Space" type="MarginContainer" parent="Margin/VBox/Tabs/Dungeon"]
 layout_mode = 2
-size_flags_horizontal = 4
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 12
+
+[node name="DungeonBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Dungeon/Space"]
+unique_name_in_owner = true
+layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="MaxHpRow" type="HBoxContainer" parent="Margin/VBox/Tabs/Dungeon/VBox"]
+[node name="MaxHpRow" type="HFlowContainer" parent="Margin/VBox/Tabs/Dungeon/Space/DungeonBox"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 12
 
-[node name="MaxHpLabel" type="Label" parent="Margin/VBox/Tabs/Dungeon/VBox/MaxHpRow"]
+[node name="MaxHpLabel" type="Label" parent="Margin/VBox/Tabs/Dungeon/Space/DungeonBox/MaxHpRow"]
 layout_mode = 2
 text = "Witch max HP"
 size_flags_vertical = 4
 
-[node name="MaxHpSpin" type="SpinBox" parent="Margin/VBox/Tabs/Dungeon/VBox/MaxHpRow"]
+[node name="MaxHpSpin" type="SpinBox" parent="Margin/VBox/Tabs/Dungeon/Space/DungeonBox/MaxHpRow"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(180, 64)
+custom_minimum_size = Vector2(180, 0)
 size_flags_vertical = 4
 min_value = 1.0
 max_value = 999.0
 allow_greater = true
 value = 40.0
 
-[node name="SetMaxHpButton" type="Button" parent="Margin/VBox/Tabs/Dungeon/VBox/MaxHpRow"]
+[node name="SetMaxHpButton" type="Button" parent="Margin/VBox/Tabs/Dungeon/Space/DungeonBox/MaxHpRow"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(260, 64)
+custom_minimum_size = Vector2(260, 0)
 text = "Set max HP"
 
-[node name="UnlockDoorButton" type="Button" parent="Margin/VBox/Tabs/Dungeon/VBox"]
+[node name="UnlockDoorButton" type="Button" parent="Margin/VBox/Tabs/Dungeon/Space/DungeonBox"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 64)
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(520, 0)
 text = "Unlock the door today"
 
-[node name="Cards" type="MarginContainer" parent="Margin/VBox/Tabs"]
+[node name="Cards" type="ScrollContainer" parent="Margin/VBox/Tabs"]
 layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
 metadata/_tab_index = 2
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 28
 
-[node name="HBox" type="HBoxContainer" parent="Margin/VBox/Tabs/Cards"]
+[node name="Space" type="MarginContainer" parent="Margin/VBox/Tabs/Cards"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 12
+
+[node name="HBox" type="HBoxContainer" parent="Margin/VBox/Tabs/Cards/Space"]
 layout_mode = 2
 theme_override_constants/separation = 36
 
-[node name="AllCol" type="VBoxContainer" parent="Margin/VBox/Tabs/Cards/HBox"]
+[node name="AllCol" type="VBoxContainer" parent="Margin/VBox/Tabs/Cards/Space/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="AllLabel" type="Label" parent="Margin/VBox/Tabs/Cards/HBox/AllCol"]
+[node name="AllLabel" type="Label" parent="Margin/VBox/Tabs/Cards/Space/HBox/AllCol"]
 layout_mode = 2
 text = "Every card (data/cards)"
 
-[node name="AllCardsList" type="ItemList" parent="Margin/VBox/Tabs/Cards/HBox/AllCol"]
+[node name="AllCardsList" type="ItemList" parent="Margin/VBox/Tabs/Cards/Space/HBox/AllCol"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 320)
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="AddCardButton" type="Button" parent="Margin/VBox/Tabs/Cards/HBox/AllCol"]
+[node name="AddCardButton" type="Button" parent="Margin/VBox/Tabs/Cards/Space/HBox/AllCol"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
 text = "Add to deck"
 
-[node name="DeckCol" type="VBoxContainer" parent="Margin/VBox/Tabs/Cards/HBox"]
+[node name="DeckCol" type="VBoxContainer" parent="Margin/VBox/Tabs/Cards/Space/HBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="DeckLabel" type="Label" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol"]
+[node name="DeckLabel" type="Label" parent="Margin/VBox/Tabs/Cards/Space/HBox/DeckCol"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Current deck"
 
-[node name="DeckList" type="ItemList" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol"]
+[node name="DeckList" type="ItemList" parent="Margin/VBox/Tabs/Cards/Space/HBox/DeckCol"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 320)
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="DeckButtons" type="HBoxContainer" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol"]
+[node name="DeckButtons" type="HFlowContainer" parent="Margin/VBox/Tabs/Cards/Space/HBox/DeckCol"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 12
 
-[node name="RemoveCardButton" type="Button" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol/DeckButtons"]
+[node name="RemoveCardButton" type="Button" parent="Margin/VBox/Tabs/Cards/Space/HBox/DeckCol/DeckButtons"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
 text = "Remove from deck"
 
-[node name="HexCardButton" type="Button" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol/DeckButtons"]
+[node name="HexCardButton" type="Button" parent="Margin/VBox/Tabs/Cards/Space/HBox/DeckCol/DeckButtons"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
 text = "Hex / unhex selected"
 
-[node name="ResetDeckButton" type="Button" parent="Margin/VBox/Tabs/Cards/HBox/DeckCol/DeckButtons"]
+[node name="ResetDeckButton" type="Button" parent="Margin/VBox/Tabs/Cards/Space/HBox/DeckCol/DeckButtons"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
 size_flags_horizontal = 3
 text = "Reset to starting deck"
 
-[node name="Combat" type="MarginContainer" parent="Margin/VBox/Tabs"]
+[node name="Combat" type="ScrollContainer" parent="Margin/VBox/Tabs"]
 layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
 metadata/_tab_index = 3
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 28
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 28
 
-[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Combat"]
+[node name="Space" type="MarginContainer" parent="Margin/VBox/Tabs/Combat"]
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/separation = 20
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 12
 
-[node name="Hint" type="Label" parent="Margin/VBox/Tabs/Combat/VBox"]
+[node name="CombatBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Combat/Space"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Hint" type="Label" parent="Margin/VBox/Tabs/Combat/Space/CombatBox"]
 layout_mode = 2
 text = "Pick an encounter, deck, seed and health, then fight."
-horizontal_alignment = 1
 
-[node name="CombatTestButton" type="Button" parent="Margin/VBox/Tabs/Combat/VBox"]
+[node name="CombatTestButton" type="Button" parent="Margin/VBox/Tabs/Combat/Space/CombatBox"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 64)
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(520, 0)
 text = "Combat Test"
 
-[node name="Familiars" type="MarginContainer" parent="Margin/VBox/Tabs"]
+[node name="Familiars" type="ScrollContainer" parent="Margin/VBox/Tabs"]
 layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
 metadata/_tab_index = 4
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 2
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 2
 
-[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Familiars"]
+[node name="Space" type="MarginContainer" parent="Margin/VBox/Tabs/Familiars"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Tabs/Familiars/Space"]
+custom_minimum_size = Vector2(1120, 0)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/separation = 6
+theme_override_constants/separation = 12
 
-[node name="StarsLabel" type="Label" parent="Margin/VBox/Tabs/Familiars/VBox"]
+[node name="StarsLabel" type="Label" parent="Margin/VBox/Tabs/Familiars/Space/VBox"]
 unique_name_in_owner = true
+theme_type_variation = &"TextBodyBold"
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 text = "Obi's stars: rank per star, free (0 puts it out)"
 
-[node name="StarToggles" type="VBoxContainer" parent="Margin/VBox/Tabs/Familiars/VBox"]
+[node name="StarToggles" type="VBoxContainer" parent="Margin/VBox/Tabs/Familiars/Space/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = 8
 
-[node name="GrantStarButton" type="Button" parent="Margin/VBox/Tabs/Familiars/VBox"]
+[node name="GrantStarButton" type="Button" parent="Margin/VBox/Tabs/Familiars/Space/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 52)
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(520, 0)
 text = "+1 star (free)"
 
-[node name="ResetStarsButton" type="Button" parent="Margin/VBox/Tabs/Familiars/VBox"]
+[node name="ResetStarsButton" type="Button" parent="Margin/VBox/Tabs/Familiars/Space/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(520, 52)
+size_flags_horizontal = 0
+custom_minimum_size = Vector2(520, 0)
 text = "Reset Obi's stars (bought stars too)"
 
-[node name="BottomBar" type="HBoxContainer" parent="Margin/VBox"]
+[node name="BottomRow" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 24
+
+[node name="BottomBar" type="HFlowContainer" parent="Margin/VBox/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
 alignment = 1
 
-[node name="FreshGameButton" type="Button" parent="Margin/VBox/BottomBar"]
+[node name="FreshGameButton" type="Button" parent="Margin/VBox/BottomRow/BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
 text = "Start fresh game at bakery"
 
-[node name="EndGameButton" type="Button" parent="Margin/VBox/BottomBar"]
+[node name="EndGameButton" type="Button" parent="Margin/VBox/BottomRow/BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
 tooltip_text = "New game at the bakery with the prologue, intro and every onboarding skipped, every upgrade owned, every star lit, popularity maxed, Obols and a full pantry"
 text = "End game at bakery (all unlocked)"
 
-[node name="SkipToRoomButton" type="Button" parent="Margin/VBox/BottomBar"]
+[node name="SkipToRoomButton" type="Button" parent="Margin/VBox/BottomRow/BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
 tooltip_text = "New game with the prologue and intro skipped, straight into a dungeon run in the first generated room (no abyss edge fight)"
 text = "Skip to first generated room"
 
-[node name="GoToBakeryButton" type="Button" parent="Margin/VBox/BottomBar"]
+[node name="GoToBakeryButton" type="Button" parent="Margin/VBox/BottomRow/BottomBar"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
 text = "Go to bakery"
 
-[node name="DeleteSaveButton" type="Button" parent="Margin/VBox/BottomBar"]
+[node name="DeleteSaveButton" type="Button" parent="Margin/VBox/BottomRow/BottomBar"]
 unique_name_in_owner = true
+theme_type_variation = &"ButtonWarning"
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
 text = "Delete save"
 
-[node name="BackButton" type="Button" parent="Margin/VBox/BottomBar"]
+[node name="BackButton" type="Button" parent="Margin/VBox/BottomRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-custom_minimum_size = Vector2(0, 64)
+size_flags_vertical = 8
 text = "Back"

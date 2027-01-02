@@ -11,8 +11,6 @@ extends Control
 signal finished()
 
 const BURST: PackedScene = preload("res://features/dungeon/ui/reveal_burst.tscn")
-const RING: Texture2D = preload("res://features/dungeon/ui/reveal_ring.tres")
-const ADDITIVE: Material = preload("res://core/ui/juice/additive.tres")
 
 @export_group("Timing")
 ## Seconds the overlay takes to fade in.
@@ -135,15 +133,4 @@ func _light_up() -> void:
 		burst.finished.connect(burst.queue_free)
 		_fx.add_child(burst)
 		burst.emitting = true
-	var ring := Sprite2D.new()
-	ring.texture = RING
-	ring.material = ADDITIVE
-	ring.modulate = ring_color
-	ring.position = centre
-	ring.scale = Vector2.ONE * 0.2
-	_fx.add_child(ring)
-	var tween: Tween = ring.create_tween().set_parallel()
-	tween.tween_property(ring, ^"scale", Vector2.ONE * ring_width / RING.get_width(), reveal_seconds * 2.0) \
-			.set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	tween.tween_property(ring, ^"modulate:a", 0.0, reveal_seconds * 2.0).set_ease(Tween.EASE_IN)
-	tween.chain().tween_callback(ring.queue_free)
+	RevealRing.open(_fx, centre, ring_color, ring_width, reveal_seconds * 2.0)
