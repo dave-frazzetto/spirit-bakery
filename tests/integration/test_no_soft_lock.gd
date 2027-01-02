@@ -73,7 +73,7 @@ func _real_fight(dungeon: DungeonRun, enemy: WorldEnemy) -> bool:
 		_trace["boss"] = "won" if result != null and result.won else "lost"
 	if result == null or not result.won or result.health <= 0:
 		_trace["end"] = "lost a fight (hp %d, turn %d)" % [result.health if result != null else -1, engine.turn]
-		await _wait_for_any([&"bakery"])
+		await wait_for_home()
 		return false
 	var waiting: Array[DungeonRun.State] = [DungeonRun.State.REWARD, DungeonRun.State.EXPLORING]
 	if not await wait_for_state(dungeon, waiting):

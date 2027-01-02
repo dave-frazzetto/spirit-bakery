@@ -51,7 +51,7 @@ The save game (PRD `save-game`).
 - Its calls are `register(owner, id, provider, continue_as, manual_save)`, `unregister(id, owner)`, `snapshot()`,
   `has_active()` and `can_manual_save()`.
 - `KEY_RESUME` is the payload key.
-- `KEY_CONTINUE_AS` in a provider's dict redirects Continue.
+- `KEY_CONTINUE_AS` in a provider's dict redirects Continue; `KEY_CONTINUE_DATA` beside it is what that scene resumes from.
 - `RESUME_VALIDATORS` names the feature script that checks a scene's saved data at launch.
 - A bad run drops to the bakery, and the rest of the save is kept.
 
@@ -253,7 +253,10 @@ Shared 2.5D room pieces.
 - Debug opens the debug menu as an overlay over the paused scene, and Back returns to the game menu.
 - Settings opens the `SettingsPanel` overlay with the Graphics switch "Disable camera movements".
 - `open_settings` and `close_settings` drive that overlay, which in game is reached from the game menu only.
-- `add_scene_action(label, action, confirm_label)` adds an action; a confirm label makes it a two-press action.
+- `add_scene_action(label, action, confirm_note)` adds an action; with a note (what is lost) the menu asks first.
+  `remove_scene_action(label)` takes it away again.
+- `confirm_panel/` is the shared `ConfirmPanel` ("Are you sure?", "Actually...", "Yes"): `ask(note)`, then `confirmed` or
+  `declined`. Use it for whatever cannot be undone.
 - `pause_button/` is its `PauseButton`: always 80x72 at the same place top right, in every scene. Nothing may stand under it:
   neighbours end at `PauseButton.NEIGHBOUR_RIGHT`. Pressing it again closes the menu.
 - ADRs `game-menu-is-a-global-overlay-autoload`, `one-pause-button-at-one-place-top-right`.

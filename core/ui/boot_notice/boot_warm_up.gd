@@ -14,10 +14,10 @@ signal progressed(fraction: float)
 
 ## Screens loaded and kept; the ones below are drawn too.
 const LOADED: Array[StringName] = [&"main_menu", &"bakery", &"shop_front", &"pastry_time", &"shift_results",
-		&"first_pastry_story", &"grimoire", &"intro", &"combat", &"prologue", &"dungeon"]
+		&"first_pastry_story", &"grimoire", &"intro", &"bring_home", &"combat", &"prologue", &"dungeon"]
 ## Screens drawn as bare copies (the dungeon builds its rooms itself and is not one).
 const DRAWN: Array[StringName] = [&"main_menu", &"bakery", &"shop_front", &"pastry_time", &"shift_results",
-		&"first_pastry_story", &"grimoire", &"intro"]
+		&"first_pastry_story", &"grimoire", &"intro", &"bring_home"]
 ## Text roles drawn with every letter. The huge one is not: the dungeon draws the few letters its banners need.
 const LETTER_ROLES: Array[TextStyle.Role] = [TextStyle.Role.SMALL, TextStyle.Role.BODY, TextStyle.Role.BUTTON,
 		TextStyle.Role.HEADING, TextStyle.Role.TITLE, TextStyle.Role.BANNER]

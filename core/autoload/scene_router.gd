@@ -35,6 +35,7 @@ const SCENES: Dictionary[StringName, String] = {
 	&"bakery": "res://features/bakery/bakery.tscn",
 	&"dungeon": "res://features/dungeon/run/dungeon_run.tscn",
 	&"prologue": "res://features/dungeon/run/prologue_run.tscn",
+	&"bring_home": "res://features/dungeon/bring_home/bring_home_screen.tscn",
 	&"combat": "res://features/combat/scenes/combat_scene.tscn",
 	&"combat_test": "res://features/combat/debug/combat_test.tscn",
 	&"pastry_time": "res://features/pastry_time/pastry_time.tscn",

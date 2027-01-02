@@ -16,8 +16,9 @@ extends RefCounted
 ##   "offer": [card ref],         # the Obi card offer on screen, [] when none
 ##   "fight": {"enemy": name, "seed": int} | null,   # the fight-start checkpoint (the fight restarts from turn 1)
 ##   "story_records": [key],      # once-per-run story lines already told
-##   "pending_discoveries": [ingredient id] }   # first-time ingredient reveals still owed (PRD ingredient-discovery);
+##   "pending_discoveries": [ingredient id],   # first-time ingredient reveals still owed (PRD ingredient-discovery);
 ##                                # optional and lenient: missing = none, an unknown id is ignored on resume
+##   "before": GameState.to_dict() }   # the state before the run, which Abandon run brings back ([RunUndo])
 ## [/codeblock]
 ## Strict where a wrong value would corrupt the run (types, ids of the map, cards, the fight), lenient where a
 ## designer's layout edit can legitimately move things (unknown room entries, story keys, an offer count above the
@@ -30,10 +31,11 @@ const MAX_SEED := 4294967295
 ## The whole save dictionary for the live run, or `{}` when it cannot be saved (no run, ended, no HP, a card without a
 ## path or recipe): the caller then redirects Continue to the bakery ([constant SaveScenes.KEY_CONTINUE_AS]), it never
 ## stores `{}`. [param room] is [code]RoomWorld.snapshot_state()[/code]. A non-empty [param checkpoint] (see
-## [method checkpoint]) replaces the live run, room and fight (a save during a fight restarts it) and the offer.
+## [method checkpoint]) replaces the live run, room and fight (a save during a fight restarts it) and the offer. [param before]:
+## the state Abandon run brings back ([method RunUndo.snapshot]); without it the save cannot be resumed.
 static func encode(run: RunState, map_seed: int, map_settings: MapGenerationSettings, room: Dictionary, offer: Array[CardData],
 		story_records: Array[StringName], announced: bool, checkpoint: Dictionary = {},
-		pending_discoveries: Array[StringName] = []) -> Dictionary:
+		pending_discoveries: Array[StringName] = [], before: Dictionary = {}) -> Dictionary:
 	if run == null or run.ended or run.health < 1 or map_seed < 0 or map_settings == null or run.current_node_id == &"":
 		return {}
 	var run_block: Dictionary = checkpoint["run"] if not checkpoint.is_empty() else run.to_dict()
@@ -63,6 +65,7 @@ static func encode(run: RunState, map_seed: int, map_settings: MapGenerationSett
 		"fight": checkpoint["fight"] if not checkpoint.is_empty() else null,
 		"story_records": records,
 		"pending_discoveries": discoveries,
+		"before": before,
 	}
 
 
@@ -84,7 +87,8 @@ static func checkpoint(run: RunState, room: Dictionary, enemy_id: StringName, fi
 ## lit now), `raw_run` and `raw_room` (copies of the saved blocks, to write the same bytes again), `room`
 ## (`{"spots": {String: int}, "defeated": Array[StringName], "hidden_taken": bool}`), `announced`, `offer` (Array[CardData]), `fight` (`{}`
 ## or `{"enemy": StringName, "seed": int}`), `story_records` (Array[StringName]) and `pending_discoveries`
-## (Array[StringName]: the reveals still owed; missing or malformed entries are skipped, never a reason to refuse).
+## (Array[StringName]: the reveals still owed; missing or malformed entries are skipped, never a reason to refuse) and
+## `before` (the state Abandon run brings back).
 ## The map is rebuilt from `map_seed` with [param settings]; [param map_override] stands in for it (tests build one in
 ## memory), the seed and the settings fingerprint are still read and checked.
 static func decode(data: Dictionary, settings: MapGenerationSettings, map_override: DungeonMapData = null) -> Dictionary:
@@ -100,6 +104,11 @@ static func decode(data: Dictionary, settings: MapGenerationSettings, map_overri
 	var fight: Dictionary = _fight(data.get("fight"), r)
 	if r.error.is_empty() and not fight.is_empty() and not offer.is_empty():
 		r.fail("a fight and an offer on screen together")
+	var before: Dictionary = r.dictionary("before").duplicate(true)
+	if r.error.is_empty():
+		var problem: String = GameStateCodec.problem_of(before)
+		if not problem.is_empty():
+			r.fail("before: " + problem)
 	var map: DungeonMapData = null
 	if r.error.is_empty() and settings != null and saved_settings != settings.fingerprint():
 		r.fail("the map settings changed")
@@ -121,7 +130,7 @@ static func decode(data: Dictionary, settings: MapGenerationSettings, map_overri
 	return {
 		"error": "", "map": map, "map_seed": map_seed, "run": run, "raw_run": raw_run, "raw_room": raw_room,
 		"room": room, "announced": announced, "offer": offer, "fight": fight, "story_records": records,
-		"pending_discoveries": _discoveries(data.get("pending_discoveries", [])),
+		"pending_discoveries": _discoveries(data.get("pending_discoveries", [])), "before": before,
 	}
 
 

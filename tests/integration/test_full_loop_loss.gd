@@ -58,7 +58,10 @@ func test_first_lost_run_plays_the_first_defeat_and_returns_to_the_bakery_with_t
 	assert_eq(GameState.deck, deck_before, "deck unchanged by a lost run")
 	var gathered: Dictionary[StringName, int] = lost[1]
 	assert_false(gathered.is_empty(), "the run found something to gather")
-	assert_eq(GameState.ingredients, gathered, "what was gathered or won before the loss is kept")
+	var substance_id: StringName = (load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings).substance.id
+	for id: StringName in gathered:
+		var carried: bool = id == substance_id or gathered.size() - int(gathered.has(substance_id)) <= GameState.carry_home_kinds
+		assert_eq(GameState.get_ingredient_count(id), gathered[id] if carried else 0, "%s" % id)
 
 
 func test_second_run_after_returning_keeps_flags_and_does_not_replay_the_nudge() -> void:
@@ -96,10 +99,10 @@ func test_second_run_after_returning_keeps_flags_and_does_not_replay_the_nudge()
 func test_abandoning_the_first_run_has_its_own_lines_and_glow_and_the_first_defeat_still_plays_in_full() -> void:
 	var bakery: Node = await route(&"bakery")
 	await wait_process_frames(3)
-	var dungeon: DungeonRun = await enter_dungeon(bakery)
-	# Enough for a recipe, so the book is not empty and the cauldron may glow.
+	# In the pantry before the run, enough for a recipe, so the book is not empty and the cauldron may glow.
 	for amount: IngredientAmount in (load("res://data/recipes/plain_bun.tres") as RecipeData).ingredients:
 		GameState.add_ingredient(amount.ingredient.id, amount.amount)
+	var dungeon: DungeonRun = await enter_dungeon(bakery)
 	# Abandoned while another beat is still playing: the flag must be set before the scene changes all the same.
 	StoryDirector.fire(StoryTriggers.PLANNING_WITHOUT_INGREDIENTS)
 	assert_true(StoryDirector.is_busy(), "a beat is playing")
@@ -141,3 +144,96 @@ func test_abandoning_after_the_cauldron_was_learned_says_nothing() -> void:
 	await wait_process_frames(6)
 	assert_eq(played.count(&"beat_bakery_after_abandon"), 0, "she already bakes: nothing to teach")
 	assert_false(GameState.get_flag(&"first_abandon_hint"))
+
+
+func _real_ids(count: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for ingredient: IngredientData in (load("res://data/recipe_book.tres") as RecipeBook).ingredients:
+		if ingredient.spoils and out.size() < count:
+			out.append(ingredient.id)
+	return out
+
+
+## A run that gathered two of each of [param kinds], with one of each in the pantry from before; its fight is then lost.
+func _lose_with(kinds: Array[StringName]) -> DungeonRun:
+	for id: StringName in kinds:
+		GameState.add_ingredient(id, 1)
+	var dungeon: DungeonRun = await enter_dungeon_on(7)
+	for id: StringName in kinds:
+		var press_gain: Dictionary[StringName, int] = {id: 2}
+		GameState.add_ingredients(press_gain)
+		dungeon.get_run().record_drops(press_gain)
+	GameState.set_flag(&"first_defeat_seen")
+	(await start_fight(dungeon, guard_for(dungeon.get_world(), 0))).finish(false)
+	return dungeon
+
+
+func test_a_lost_run_keeps_three_kinds_and_the_pantry_and_has_no_way_round() -> void:
+	assert_gt(GameState.carry_home_kinds, 0)
+	var kinds: Array[StringName] = _real_ids(GameState.carry_home_kinds + 2)
+	var dungeon: DungeonRun = await _lose_with(kinds)
+	# From the moment the fight is lost a save comes back to the choice, and the run cannot be undone any more.
+	assert_eq(StringName(dungeon._save_provider().get(SaveScenes.KEY_CONTINUE_AS, &"")), &"bring_home")
+	assert_false(dungeon.abandon(), "a lost run cannot be abandoned")
+	assert_false(GameMenu.has_scene_action(dungeon.abandon_text))
+	var screen: BringHomeScreen = await wait_for_bring_home()
+	assert_eq(played.count(&"obi_bring_home"), 1, "Obi says what to do")
+	assert_eq(screen.choice().picked_count(), 0)
+	# Quit and Continue: the same choice again.
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(SaveScenes.snapshot()))
+	assert_eq(saved["id"], "bring_home")
+	assert_eq(SaveScenes.validate_resume(&"bring_home", saved["data"]), "")
+	SceneRouter.goto(&"bring_home", {SaveScenes.KEY_RESUME: saved["data"]})
+	await wait_process_frames(3)
+	screen = await wait_for_bring_home()
+	assert_eq(screen.choice().gathered.size(), kinds.size(), "nothing lost, nothing decided")
+	assert_eq(GameState.get_ingredient_count(kinds[0]), 3)
+	# Pick; "Actually..." goes back; Yes decides.
+	screen.toggle(kinds[0])
+	press(screen, "GoHomeButton")
+	assert_string_contains(screen.confirm_panel().note_text(), str(GameState.carry_home_kinds - 1), "she could carry more")
+	screen.confirm_panel().decline()
+	assert_eq(SceneRouter.current_scene_id, &"bring_home")
+	assert_not_null(await wait_for_home(kinds.slice(0, GameState.carry_home_kinds)))
+	for i: int in kinds.size():
+		assert_eq(GameState.get_ingredient_count(kinds[i]), 3 if i < GameState.carry_home_kinds else 1, "%s" % kinds[i])
+
+
+## The state GameState would save, without the lines that were heard.
+func _saved_state() -> Dictionary:
+	var state: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_dict()))
+	state.erase("story_flags")
+	return state
+
+
+func test_an_abandoned_run_never_happened_also_after_continue() -> void:
+	# Cards with files, so the run can be saved.
+	var kinds: Array[StringName] = _real_ids(2)
+	GameState.add_ingredient(kinds[0], 4)
+	GameState.add_obols(12)
+	var before: Dictionary = _saved_state()
+	var deck: Array[CardData] = GameState.deck.duplicate()
+	assert_false(GameState.door_used_today)
+	for resumed: bool in [false, true]:
+		var dungeon: DungeonRun = await enter_dungeon_on(7)
+		assert_true(GameState.door_used_today)
+		harvest_all(dungeon)
+		GameState.add_ingredient(kinds[1], 5)
+		GameState.add_obols(99)
+		GameState.set_flag(&"heard_in_this_run")
+		await fight(dungeon, guard_for(dungeon.get_world(), 0))
+		assert_ne(_saved_state(), before, "the run changed something")
+		if resumed:
+			var saved: Dictionary = JSON.parse_string(JSON.stringify(SaveScenes.snapshot()))
+			assert_eq(saved["id"], "dungeon")
+			assert_eq(SaveScenes.validate_resume(&"dungeon", saved["data"]), "")
+			SceneRouter.goto(&"dungeon", {DungeonRun.KEY_INSTANT: true, SaveScenes.KEY_RESUME: saved["data"]})
+			await wait_process_frames(3)
+			dungeon = await wait_for_scene(&"dungeon") as DungeonRun
+			assert_ne(_saved_state(), before)
+		assert_true(dungeon.abandon())
+		await wait_for_scene(&"bakery")
+		assert_eq(_saved_state(), before, "everything is as before the run (resumed: %s)" % resumed)
+		assert_eq(GameState.deck, deck)
+		assert_false(GameState.door_used_today, "the door is open again")
+		assert_true(GameState.get_flag(&"heard_in_this_run"), "what was heard stays heard")

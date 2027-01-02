@@ -44,7 +44,7 @@ A run is one `DungeonRun` scene hosting a 3D `RoomWorld` (flat ground, tilted ca
 - FR-7 Each combat map node can override guard and optional encounters per slot; the room layout holds the default encounters.
 - FR-8 Campfire, cauldron and altar nodes are rooms with a centrepiece. Using it opens the existing perk overlay once per visit; behaviour of the perks is unchanged.
 - FR-9 A read-only overview map (`toggle_map`) shows the tree and the current node while exploring; it never chooses a route and is refused during fights, rewards, perks and dialogue.
-- FR-10 The HUD shows health, deck button, substance and gathered counts and a two-press abandon. Abandon, defeat and victory each end the run exactly once (`EventBus.run_ended`). A first run abandoned before any defeat or baking gets Obi's lines and the cauldron glow back in the bakery, like the first defeat with its own words.
+- FR-10 The HUD shows health, deck button, substance and gathered counts and an abandon that asks first. Abandon, defeat and victory each end the run exactly once (`EventBus.run_ended`). A first run abandoned before any defeat or baking gets Obi's lines and the cauldron glow back in the bakery, like the first defeat with its own words.
 - FR-11 Substance is an ingredient that does not spoil. Exactly one placeholder high-value recipe uses it. The run summary lists the ingredients and the substance gained.
 - FR-12 Rarity tiers are common, uncommon and rare (`MEDIUM` renamed `UNCOMMON`; the card importer still accepts "medium" as an alias).
 - FR-13 Rooms, enemies, spots, doors, encounters, the catalog, settings and the reward pool are designer data (scenes and `.tres`); a designer can add or edit a room without code.
@@ -52,7 +52,7 @@ A run is one `DungeonRun` scene hosting a 3D `RoomWorld` (flat ground, tilted ca
 Acceptance criteria:
 
 - A scripted run (`DungeonRun` with `dungeon_instant`) goes bakery door, gather, guard fight, door, perk room, final room, pentagram, boss, pentagram, summary, bakery, with `run_ended` fired once and the substance in `GameState`.
-- A lost fight and an abandon return to the bakery with gathered goods kept and `run_ended(false)` fired once.
+- A lost fight returns to the bakery with up to three kinds of what was gathered, an abandon with the state from before the run (ADR `a-lost-run-brings-home-three-kinds-and-an-abandoned-run-never-happened`); both fire `run_ended(false)` once.
 - A guarded door stays closed until its guard is defeated; the pentagram leads home only once the boss is defeated.
 - Unit tests cover `RoomRules` (grace, first-touched, doors, pentagram), `GatherSpotState`, `RewardGenerator` tiers and the non-spoiling carry-over in `NightShift.apply`; none pins designer numbers.
 
