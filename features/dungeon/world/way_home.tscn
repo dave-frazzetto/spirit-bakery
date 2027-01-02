@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/world/pentagram.gd" id="1"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/shared/pentagram_way_home.tres" id="2"]
+[ext_resource type="Resource" path="res://data/dungeon/scenery/glows/way_home.tres" id="3"]
+
+[node name="WayHome" type="Node3D"]
+script = ExtResource("1")
+radius = 1.0
+dormant_art = null
+active_art = ExtResource("2")
+glow = ExtResource("3")
+glow_leaves_in_fight = true

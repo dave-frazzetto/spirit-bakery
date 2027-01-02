@@ -72,6 +72,7 @@ const CENTREPIECE := "res://features/dungeon/world/centrepiece.gd"
 const MAP_NODE := "res://features/dungeon/data_types/map_node_data.gd"
 const WELL := "res://features/dungeon/world/sacrificial_well.gd"
 const PENTAGRAM := "res://features/dungeon/world/pentagram.gd"
+const WAY_HOME := "res://data/dungeon/scenery/shared/pentagram_way_home.tres"
 const BOSS_SUMMON := "res://data/dungeon/boss_summon.tres"
 const SCENE_DIRS: PackedStringArray = ["res://core", "res://features", "res://data"]
 const REFERENCE_DIRS: PackedStringArray = ["res://core", "res://features", "res://data"]
@@ -275,6 +276,10 @@ func _add_features() -> void:
 		var texture: Texture2D = art.get(&"texture") as Texture2D if art != null else null
 		_add("feature", "pentagram_%s" % state, Vector2i(side, side), texture, "%s/features/pentagram_%s.png" % [ART_ROOT, state], PENTAGRAM)
 	pentagram.free()
+	var way_home: Resource = _load(WAY_HOME)
+	if way_home != null:
+		_add("feature", "pentagram_way_home", Vector2i(way_home.get(&"size_px")), way_home.get(&"texture") as Texture2D,
+				"%s/features/pentagram_way_home.png" % ART_ROOT, WAY_HOME)
 	var summon: Resource = _load(BOSS_SUMMON)
 	var circle: Texture2D = summon.get(&"circle") as Texture2D if summon != null else null
 	if circle != null:

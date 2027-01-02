@@ -70,6 +70,7 @@ overview and spawn screenshots.
   final number; the tooltip comes on hover, long press or a tap on the icon.
 - A guarded door opens when its guard falls and leads to the next room. `M` shows a read-only overview map, drawn top to bottom.
 - A gathering spot's prompt is only the plain "E: gather".
+- From the second room to the last one before the boss, a small pentagram where she arrives takes her home with everything (see "The way home").
 - After the final room (the pentagram summons the boss, then leads home, see "The boss is summoned"): summary, then the bakery. Ingredients and Substance go
   to `GameState` as they are gathered or won, the deck is unchanged, Substance never spoils (PRD `explorable-abyss`).
 
@@ -231,7 +232,7 @@ above (the well, the giant nest) touches the ground only with its front edge: `S
 behind that edge, or it seems to float. `attach` also takes a shadow drawing of the thing's own (the floating shopkeeper's, in two steps).
 
 **The star** (`core/world/InteractionStar`, ADR `usable-things-carry-one-white-star-that-flashes-now-and-then`): gathering spots,
-centrepieces and the well carry one until they are used up, the pentagram while it is yellow. Gates have none. A new usable
+centrepieces and the well carry one until they are used up, the pentagram while it is yellow, the small one at the entrance always. Gates have none. A new usable
 thing of the dungeon gets one too (the bakery and the cafe have none). It is a child of its thing, so it leaves for a fight with it; the pentagram's is in `fight_decor` itself.
 
 **Low walls and giant columns:** every drawing is a flat cut-out facing the camera
@@ -330,6 +331,19 @@ Tests: `test_room_generator`, `test_room_plan_check`, `test_walk_grid`, `test_se
 `test_encounter_ramp`, `test_stitched_run_save`, and `test_stitched_rooms` (real data through `RoomLayoutCheck.check_stitched`);
 the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` keeps the recipes).
 
+### The way home
+
+ADR `a-small-pentagram-at-the-entrance-of-rooms-2-to-6-takes-the-witch-home`. `RoomWorld` lays `world/way_home.tscn` (a small `Pentagram` with its
+own drawing and glow) where she arrives, in every room from `DungeonSettings.way_home_from_level` on but the final one. It is in no
+layout and no save. "E: go home" opens the question (`DungeonRun`, state `ASK_HOME`, a `ConfirmPanel`, text `way_home_note`); yes ends the
+run with everything kept (`run.won` false, no story trigger), the summary, then the bakery; no, Esc or the pause menu go back.
+
+- **Rules:** `logic/way_home.gd` (`WayHome`), node-free: which rooms, when a press counts (no fight, no grace, the key let go since
+  she could last act), and the free ground it needs (`problems`), which `SectionLint`, `RoomPlanCheck` and `RoomLayoutCheck` all use.
+- **In a fight** the drawing stays like the floor; star and glow are in `fight_decor`. It is no obstacle for the formation.
+- **Scenery:** `SceneryContext.way_home_at` keeps clusters, tall grass and infected floor squares off it.
+- **Tests:** `test_way_home` in `unit` and `integration`.
+
 ### The boss is summoned
 
 ADR `the-boss-is-summoned-by-pressing-the-pentagram`. The arena is silent and empty, the pentagram is yellow with its star and says
@@ -401,10 +415,10 @@ substance; the HUD is walk-only (`DungeonHud.set_walk_only`). ADR `prologue-is-a
 
 ## RoomWorld API (`world/room_world.gd`)
 
-Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_used`, `centrepiece_used(kind)`,
+Signals: `encounter_triggered(enemy)`, `door_entered(slot)`, `pentagram_used`, `way_home_used`, `centrepiece_used(kind)`,
 `gathered(bundle, source, animated)` (a `GatheringSpot` or the `HiddenIngredient`). Calls: `load_room(layout, node, next_nodes, settings)`, `set_exploring(bool)`, `play_fall_in(height, seconds)`, `set_ambush(enemy, radius, pop_seconds)`, `frame_fight`,
 `release_camera`, `make_combat_stage(enemy)`, `finish_fight(enemy, won)`, `plan_fight(enemy)`, `end_fight_staging(reset_camera)`. Test calls: `get_fight_variant`, `get_fight_plan`, `is_party_turned`, `get_witch`, `get_enemies`,
-`get_gathering_spots`, `get_hidden_ingredient`, `take_hidden_ingredient`, `get_doors`, `trigger_encounter`, `harvest`, `enter_door`, `use_centrepiece`, `use_pentagram`, `begin_summon`, `play_summon`, `shake_for_summon`, `is_boss_waiting`,
+`get_gathering_spots`, `get_hidden_ingredient`, `take_hidden_ingredient`, `get_doors`, `trigger_encounter`, `harvest`, `enter_door`, `use_centrepiece`, `use_pentagram`, `use_way_home`, `get_way_home`, `begin_summon`, `play_summon`, `shake_for_summon`, `is_boss_waiting`,
 `teleport_witch`, `get_rules`, `flush_gathering`, `pending_gathers`, `gather_screen_point(source)`. Rules are node-free:
 `logic/room_rules.gd`, `logic/gather_spot_state.gd`, `logic/hidden_ingredient_plan.gd`, `logic/gather_grants.gd`.
 

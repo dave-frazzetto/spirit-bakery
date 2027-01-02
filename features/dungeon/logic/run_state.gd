@@ -47,7 +47,7 @@ var shop_removals: int = 0
 var rerolls_used: int = 0
 ## Second Wind already saved the witch this run (once per run).
 var second_wind_used: bool = false
-## The run is over (won or lost); it must not be played further.
+## The run is over (won, lost, or she went home early: then [member won] is false too); it must not be played further.
 var ended: bool = false
 var won: bool = false
 ## A deck can never shrink below this many cards (the altar refuses).

@@ -14,12 +14,16 @@ extends RoutedTest
 ## win fights). PLAYTHROUGH_SEED=<n> in the environment overrides it.
 const WINNING_SEED := 1
 
+const WAY_HOME_LINE := &"obi_way_home_seen"
+
 var bot: CombatBot
 
 
 func before_each() -> void:
 	await super.before_each()
 	bot = CombatBot.new(CombatBot.Policy.STRONG, 1)
+	# Obi's line in the first room with the small pentagram counts as heard (test_way_home hears it): the room is hers at once.
+	GameState.set_flag(WAY_HOME_LINE)
 
 
 func after_each() -> void:
@@ -332,6 +336,9 @@ func take_door(dungeon: DungeonRun, slot: int, take_reward: bool = true) -> int:
 		await fight(dungeon, guard, true, take_reward)
 	assert_true(world.enter_door(slot), "door %d opens" % slot)
 	assert_eq(dungeon.get_run().current_node_id, target.id, "door %d leads to %s" % [slot, target.id])
+	if dungeon.get_state() == DungeonRun.State.DIALOGUE:
+		# A new game hears about the small pentagram first.
+		await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
 	assert_eq(dungeon.get_state(), DungeonRun.State.EXPLORING, "exploring the new room")
 	return substance
 

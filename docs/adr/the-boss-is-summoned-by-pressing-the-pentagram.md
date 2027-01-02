@@ -29,6 +29,8 @@ music start.
 - **The pentagram is one thing with one press.** It is yellow with its star and asks "E: go home" (a button in touch mode) before the
   summon and after the win. The first press is the trap, the second goes home. It is never stepped on any more: a trap she walks into by
   accident is no choice, and usable things are pressed everywhere else. In between it is dark red, starless, and does nothing.
+  The small pentagrams of the rooms before (ADR `a-small-pentagram-at-the-entrance-of-rooms-2-to-6-takes-the-witch-home`) really lead home and ask
+  first; the boss room has none at its entrance.
 - **Summoned or not is a rule of the room, not of the scene.** `RoomRules.hide_boss` marks him as waiting: alive, not beaten (so
   `is_pentagram_open()` and `RoomWorld.is_boss_beaten()` stay false and the music rules hold), and never picked for a fight.
   He is in the room from the start, hidden like an ambush, so the checks, the debug menu and the plan still find him.

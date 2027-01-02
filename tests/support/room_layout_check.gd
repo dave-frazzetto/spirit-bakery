@@ -8,7 +8,8 @@ extends RefCounted
 ## with exactly one guard each (the final room: one boss, no doors); a perk
 ## node has a [FeatureSpot] (and gets a centrepiece of its kind), a combat or final node has none; the final room has a
 ## pentagram, a boss and a well; fights (all guards count as one, plus the optionals; a miniboss den is extra) between [constant MIN_FIGHTS] and
-## [constant MAX_FIGHTS]; a gathering spot within [constant SPAWN_SPOT_RADIUS] metres of the spawn; the layout's well
+## [constant MAX_FIGHTS]; a gathering spot within [constant SPAWN_SPOT_RADIUS] metres of the spawn; the small
+## pentagram at the spawn of the rooms that have one, with nothing in its way ([WayHome]); the layout's well
 ## spot (stitched rooms) becomes a well; and none of the exit doors, guards, boss, pentagram or feature stands inside the real game camera's
 ## frustum at the spawn; no solid decoration ([SolidFoot]) stands in an enemy, on a spot or before a gate in use, or closes a way (desktop base window size, walls ignored; feet and head heights both tested).
 
@@ -70,6 +71,7 @@ static func _run(load_room: Callable, node: MapNodeData, map: DungeonMapData, pr
 		_check_feature(world, null, node, problems)
 		_check_final(world, node, problems)
 		_check_gathering(world, problems)
+		_check_way_home(world, node, problems)
 		_check_view(world, node, problems)
 		_check_feet(world, problems)
 		if extra.is_valid():
@@ -190,6 +192,49 @@ static func _check_gathering(world: RoomWorld, problems: Array[String]) -> void:
 		if (spot.global_position * Vector3(1, 0, 1)).distance_to(spawn) <= SPAWN_SPOT_RADIUS:
 			return
 	problems.append("no gathering spot within %.0f m of the spawn" % SPAWN_SPOT_RADIUS)
+
+
+## Rooms between the first and the final one have the small pentagram where she arrives, and nothing stands on or near it.
+static func _check_way_home(world: RoomWorld, node: MapNodeData, problems: Array[String]) -> void:
+	var way_home: Pentagram = world.get_way_home()
+	if (way_home != null) != WayHome.is_in(node, load(SETTINGS_PATH) as DungeonSettings):
+		problems.append("a small pentagram at the spawn: %s, on map level %d" % [way_home != null, node.level])
+	if way_home == null:
+		return
+	var layout: RoomLayout = world.get_layout()
+	if _flat(way_home).distance_to(_flat(world.get_witch())) > 0.1:
+		problems.append("the small pentagram is not where she arrives")
+	var things: Array[Vector2] = []
+	for spot: GatheringSpot in world.get_gathering_spots():
+		things.append(_flat(spot))
+	for enemy: WorldEnemy in world.get_enemies():
+		things.append(_flat(enemy))
+	for door: ExitDoor in world.get_doors():
+		things.append(_flat(door))
+	for thing: Node3D in [world.get_centrepiece(), world.get_well()]:
+		if thing != null:
+			things.append(_flat(thing))
+	var covers: Array[Rect2] = []
+	for found: Node in layout.find_all(WalkInFind):
+		covers.append_array((found as WalkInFind).world_covers())
+	for found: Node in layout.find_all(SolidFoot):
+		covers.append((found as SolidFoot).world_box())
+	for found: Node in layout.find_all(PlaceholderBillboard):
+		var drawing := found as PlaceholderBillboard
+		var width: float = drawing.block_size.x * drawing.art_scale
+		covers.append(Rect2(_flat(drawing) - Vector2(width * 0.5, 0.0), Vector2(width, 0.0)))
+	for patch: TallGrassPlan.Patch in world.get_tall_grass():
+		for blade: ClusterPlan.Placement in patch.blades + patch.rim:
+			covers.append(Rect2(blade.at, Vector2.ZERO))
+	var floors: Array[Rect2] = []
+	for found: Node in layout.find_all(GroundPatch):
+		var patch := found as GroundPatch
+		floors.append(Rect2(_flat(patch) - patch.size * 0.5, patch.size))
+	var walls: Array[Rect2] = []
+	for found: Node in layout.find_all(WallBlock):
+		var size := Vector2((found as WallBlock).size.x, (found as WallBlock).size.z)
+		walls.append(Rect2(_flat(found as Node3D) - size * 0.5, size))
+	problems.append_array(WayHome.problems(_flat(way_home), floors, walls, things, covers))
 
 
 static func _check_view(world: RoomWorld, node: MapNodeData, problems: Array[String]) -> void:

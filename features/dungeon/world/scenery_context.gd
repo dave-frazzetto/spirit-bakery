@@ -8,6 +8,9 @@ extends RefCounted
 ## use is free of it). Its reach and half a square's diagonal, so no square under the drawing is infected.
 const PENTAGRAM_FLOOR_CLEAR := BossGloom.PENTAGRAM_REACH + 0.71
 
+## The same for the small one where she arrives ([WayHome]).
+const WAY_HOME_FLOOR_CLEAR := WayHome.RADIUS + 0.71
+
 var biome: DungeonBiome
 ## How deep the room is (its map level), and what the parasite's share is there (null: none).
 var level: int = 1
@@ -31,6 +34,8 @@ var centrepiece: Centrepiece
 var pentagram: Pentagram
 ## Where it lies; INF without one.
 var pentagram_at: Vector2 = Vector2.INF
+## Where the small pentagram that takes her home lies ([WayHome]); INF in a room without one.
+var way_home_at: Vector2 = Vector2.INF
 var layout: RoomLayout
 var witch: WorldWitch
 var camera: Camera3D
@@ -71,9 +76,9 @@ func floor_infection_at(at: Vector2) -> int:
 
 
 ## The share of the floor's squares at [param at] that show their infection: [param own] of the biome's tiles, more and
-## more of them towards the boss, none under the pentagram.
+## more of them towards the boss, none under a pentagram.
 func floor_share(at: Vector2, own: float) -> float:
-	if at.distance_to(pentagram_at) < PENTAGRAM_FLOOR_CLEAR:
+	if at.distance_to(pentagram_at) < PENTAGRAM_FLOOR_CLEAR or at.distance_to(way_home_at) < WAY_HOME_FLOOR_CLEAR:
 		return 0.0
 	if infection == null:
 		return own

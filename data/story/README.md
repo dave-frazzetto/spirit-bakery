@@ -31,7 +31,7 @@ The folder is scanned at start (subfolders too), so there is no list to update.
 
 | Trigger | When | Context |
 | --- | --- | --- |
-| `room_entered` | the dungeon loaded a room (prologue: after the fall-in) | run_mode, node_id, touch |
+| `room_entered` | the dungeon loaded a room (prologue: after the fall-in) | run_mode, node_id, touch, way_home |
 | `fight_starting` | the camera framed a fight, before the "Fight!" banner | run_mode, node_id, touch, encounter |
 | `fight_lost` | the witch lost a fight, before going home | run_mode, node_id, touch, encounter |
 | `fight_won` | the witch won a fight, before bones and Obi's level-up offers | run_mode, node_id, touch, encounter |
@@ -52,7 +52,8 @@ The folder is scanned at start (subfolders too), so there is no list to update.
 
 Context keys (`StoryTriggers`): `run_mode` is `run` or `prologue`; `encounter` is the encounter file's name without
 `.tres` (e.g. `abyss_edge`); `node_id` is the map node; `touch` is true on phones and tablets; `well_state` is `ready` or `spent`; `well_reply`
-is `poor`, `charity` or `fed`; `find` is `gravestones`, `church`, `shrine` or `nest`. A trigger list change is
+is `poor`, `charity` or `fed`; `find` is `gravestones`, `church`, `shrine` or `nest`;
+`way_home` is true in a room with the small pentagram that takes her home. A trigger list change is
 code (`core/narrative/story_triggers.gd`).
 
 ## Slots and specificity
@@ -81,6 +82,7 @@ lets the next candidate win.
 prologue), `obi_moonlight_meter` (the meter's reveal, outside the prologue), `obi_first_moonlight_spent` (the first time Moonlight is locked, once per save `first_moonlight_spent_seen`, outside the prologue), `witch_obi_swallowed` (the first time the final boss swallows Obi, once per save `obi_swallowed_seen`: the witch alone, Obi says nothing), `obi_defeat` / `prologue_defeat` (slot `defeat_line`), `prologue_arrival`, `prologue_ambush`,
 `obi_bring_home` (after every lost run that gathered something), `campfire_rest`, `blind_spirit_shop` / `blind_spirit_silent` (slot `shop_talk`: the shopkeeper's greeting once per run, then only "…" every time), `obi_bakery_nudge` (once per game, not while the first-defeat or first-abandon hint is on), `beat_defeat_first` (the first lost fight of a real run, once per save `first_defeat_seen`, slot `defeat_line`: sets flag `first_defeat_hint`, plays, then a blue-light `TeleportAction`) and its second part `beat_bakery_after_defeat` (on `bakery_entered` while `first_defeat_hint` is set, once per save `first_defeat_home_seen`; afterwards the bakery glows the cauldron until it is used, which clears the hint), `run_abandoned_first` (the first abandoned run, once per save `first_abandon_seen`, only before any defeat, recipe tour or Pastry Time: sets flag `first_abandon_hint`, no line) and its second part `beat_bakery_after_abandon` (on `bakery_entered` while `first_abandon_hint` is set, once per save `first_abandon_home_seen`; the same cauldron glow),
 `find_gravestones` / `find_church` / `find_shrine` / `find_nest` (the first time she comes to that kind of walk-in find, once per save; placeholder lines `obi_find_*`),
+`obi_way_home` (the first room with the small pentagram that takes her home, once per save: flag `obi_way_home_seen`),
 `obi_no_ingredients` (once per run: the book also holds the upgrades, so the hint plays once each morning, not at every opening), `obi_pastry_time` / `obi_pastry_time_touch` (slot `pastry_intro`, once per save: flag `pastry_time_intro_seen`), the sacrificial well's `well_approach` /
 `well_spent` (on `well_approached`) and `well_poor` / `well_charity` / `well_thanks` (on `well_answered`).
 The intro scene's own `intro` timeline, the first pastry time's storyboard scene (`first_pastry_story`, timeline `beat_pastry_first_storyboard`, once per save by the flag `first_pastry_story_seen`, routed from the results screen; ADR `the-first-pastry-time-ends-in-a-storyboard-scene-routed-by-a-save-flag-not-a-story-beat`) and Obi's night shift tour (TourSteps) are not beats.

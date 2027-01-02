@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://features/dungeon/run/dungeon_music.gd" id="20_music"]
 [ext_resource type="Resource" path="res://data/dungeon/dungeon_music_settings.tres" id="21_music"]
 [ext_resource type="PackedScene" path="res://features/dungeon/ui/ingredient_reveal.tscn" id="22_reveal"]
+[ext_resource type="PackedScene" path="res://core/ui/confirm_panel/confirm_panel.tscn" id="23_confirm"]
 
 [node name="DungeonRun" type="Node"]
 script = ExtResource("1")
@@ -152,6 +153,9 @@ layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
 text = "Close"
+
+[node name="WayHomePanel" parent="UI" instance=ExtResource("23_confirm")]
+unique_name_in_owner = true
 
 [node name="SummaryOverlay" type="Control" parent="UI"]
 unique_name_in_owner = true

@@ -29,8 +29,30 @@ static func validate(plan: RoomPlan, recipe: RoomRecipe) -> Array[String]:
 		return problems
 	problems.append_array(reach_problems(plan, grid))
 	_check_view(plan, recipe, problems)
+	problems.append_array(WayHome.problems(plan.spawn, plan.world_floors(), plan.world_walls(), _things(plan),
+			plan.find.covers() if plan.find != null else ([] as Array[Rect2])))
 	_check_clearance(plan, recipe, grid, problems)
 	return problems
+
+
+## The middles of everything the witch uses or fights in [param plan].
+static func _things(plan: RoomPlan) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i: int in plan.placed.size():
+		var p: RoomPlan.Placed = plan.placed[i]
+		for door: SectionInfo.Door in p.info.doors:
+			out.append_array([p.world(door.pos), p.world(door.guard_pos)])
+		for k: int in p.info.optionals.size():
+			if plan.optional_picks.has(Vector2i(i, k)):
+				out.append(p.world(p.info.optionals[k].pos))
+		for k: int in p.info.spots.size():
+			if plan.kept_spots.has(Vector2i(i, k)):
+				out.append(p.world(p.info.spots[k].pos))
+		if p.info.has_feature:
+			out.append(p.world(p.info.feature))
+		if p.info.minibosses > 0:
+			out.append(p.world(p.info.miniboss))
+	return out
 
 
 static func _check_overlaps(plan: RoomPlan, problems: Array[String]) -> void:
