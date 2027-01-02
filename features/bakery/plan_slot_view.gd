@@ -15,8 +15,6 @@ signal recipe_dropped(recipe: RecipeData, index: int)
 ## Drag payload kind for a filled slot dragged out of the plan.
 const DRAG_KIND := &"plan_slot"
 
-## Panel style of an empty slot (the filled one is the theme's GrimoireBatch).
-@export var empty_style: StyleBox
 ## Hint text of an empty slot, and of an empty slot in a cold (read-only) book.
 @export var empty_text: String = "Drop a recipe here"
 @export var locked_empty_text: String = ""
@@ -67,10 +65,7 @@ func _apply(can_plus: bool, locked: bool) -> void:
 	_empty_hint.visible = empty
 	if empty:
 		_empty_hint.text = locked_empty_text if locked else (touch_empty_text if InputMode.is_touch() else empty_text)
-		if empty_style != null:
-			add_theme_stylebox_override(&"panel", empty_style)
 		return
-	remove_theme_stylebox_override(&"panel")
 	_icon.set_item(slot.recipe)
 	_name.text = slot.recipe.display_name
 	_count.text = str(slot.count)

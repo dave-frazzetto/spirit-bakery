@@ -7,12 +7,14 @@ extends PanelContainer
 
 const ITEM_ICON_SCENE: PackedScene = preload("res://core/ui/item_icon.tscn")
 
-## Cell look: plain, a highlighted ingredient, and a short one.
-@export var cell_style: StyleBox
-@export var lit_style: StyleBox
-@export var short_style: StyleBox
-## Badge colour of an ingredient that is short for the hovered recipe.
-@export var short_color: Color = Color(0.85, 0.12, 0.08)
+## Kind of panel of a cell: plain, a highlighted ingredient, and a short one.
+@export var cell_variation: StringName = &"PanelCell"
+@export var lit_variation: StringName = &"PanelCellSelected"
+@export var short_variation: StringName = &"PanelCellShort"
+## Palette colour of the counts: the strip is dark, the book's own ink is for paper.
+@export var count_colour: String = "Witch white light"
+## Palette colour of the count of an ingredient that is short for the hovered recipe.
+@export var short_colour: String = "Parasite red light"
 ## Shown when nothing is discovered yet.
 @export var empty_text: String = "The pantry is empty"
 
@@ -84,16 +86,7 @@ func is_short(id: StringName) -> bool:
 
 func _restyle() -> void:
 	for id: StringName in _cells:
-		var style: StyleBox = cell_style
-		if _short.has(id):
-			style = short_style
-		elif _lit.has(id):
-			style = lit_style
-		if style != null:
-			_cells[id].add_theme_stylebox_override(&"panel", style)
+		_cells[id].theme_type_variation = short_variation if _short.has(id) else lit_variation if _lit.has(id) else cell_variation
 		var badge: Label = icons[id].badge()
-		if _short.has(id):
-			badge.add_theme_color_override(&"font_color", short_color)
-		else:
-			badge.remove_theme_color_override(&"font_color")
+		badge.add_theme_color_override(&"font_color", PixelBatch.colour(short_colour if _short.has(id) else count_colour))
 		_cells[id].modulate = Color.WHITE if _lit.is_empty() or _lit.has(id) else Color(1, 1, 1, 0.55)

@@ -17,6 +17,8 @@ const ICON_FOLDER := "res://assets/art/ui/icons"
 const ATLAS_FOLDER := "res://assets/art/ui/atlas"
 const OUT_FOLDER := "res://data/ui/ui_set"
 const THEME_PATH := "res://data/ui/base_theme.tres"
+## The spell book's own theme: the ink of its text on paper and on the night sky. Its fonts come from [TextStyleBaker].
+const BOOK_PATH := "res://features/bakery/grimoire/grimoire_theme.tres"
 const BAKERY := "bakery"
 const BAKERY_RAMP := "Bakery warm"
 ## Width of the atlas in drawn pixels; it grows downwards.
@@ -34,7 +36,8 @@ const FIGHT_ICONS: Dictionary[String, Dictionary] = {
 ## Piece -> its nine-patch margins in drawn pixels (left, top, right, bottom). Pieces not named here are icons.
 const MARGINS: Dictionary[String, Vector4i] = {
 	"panel": Vector4i(3, 3, 3, 3), "page": Vector4i(2, 2, 2, 2), "slot": Vector4i(2, 2, 2, 2), "slot_selected": Vector4i(2, 2, 2, 2),
-	"page_slot": Vector4i(1, 1, 1, 1), "highlight": Vector4i(4, 4, 4, 4), "plate": Vector4i(1, 1, 1, 1),
+	"page_slot": Vector4i(1, 1, 1, 1), "page_row": Vector4i(0, 0, 0, 1),
+	"night": Vector4i(2, 2, 2, 2), "bubble": Vector4i(3, 3, 3, 3), "highlight": Vector4i(4, 4, 4, 4), "plate": Vector4i(1, 1, 1, 1),
 	"focus": Vector4i(1, 1, 1, 1), "ring": Vector4i(1, 1, 1, 1), "button": Vector4i(2, 2, 2, 2), "bar": Vector4i(1, 1, 1, 1), "fill": Vector4i(1, 2, 1, 2),
 	"tab": Vector4i(2, 2, 2, 1), "scroll_grabber": Vector4i(2, 2, 2, 2), "stick": Vector4i.ZERO, "separator": Vector4i.ZERO,
 }
@@ -50,10 +53,24 @@ const BOX_FILES: Dictionary[String, Array] = {
 	"choice_focus": ["focus", Vector4(28, 12, 28, 12)],
 }
 
+## Kind of text in the spell book -> the palette colour of its ink.
+const BOOK_INKS: Dictionary[String, String] = {
+	"Label": "Bakery warm dark", "GrimoireInk": "Bakery warm dark", "GrimoireHeading": "Bakery warm dark",
+	"GrimoireHeadingLarge": "Bakery warm dark", "GrimoireSpellName": "Bakery warm dark", "GrimoireTitle": "Bakery warm dark",
+	"GrimoirePopupTitle": "Bakery warm dark", "GrimoireNote": "Bakery warm shadow", "GrimoireWarning": "Parasite red shadow",
+	"GrimoireRibbonText": "Witch white light", "TooltipLabel": "Bakery warm light",
+	"StageTitle": "Moonlight yellow light", "StageHeading": "Moonlight yellow light", "StageHeadingLarge": "Moonlight yellow light",
+	"StageArrow": "Moonlight yellow light", "StageText": "Bakery warm light", "StageNote": "Bakery warm light",
+	"StageNoteLarge": "Bakery warm light", "StageWarning": "Parasite red light",
+}
+
 ## Space inside a box, in screen pixels: left, top, right, bottom.
 const PANEL_SPACE := Vector4(28, 24, 28, 24)
 const LARGE_SPACE := Vector4(56, 40, 56, 44)
 const SMALL_SPACE := Vector4(20, 16, 20, 16)
+const CELL_SPACE := Vector4(8, 8, 8, 8)
+const ROW_SPACE := Vector4(8, 8, 8, 12)
+const BUBBLE_SPACE := Vector4(12, 8, 12, 12)
 const TIGHT_SPACE := Vector4(12, 16, 12, 16)
 const BADGE_SPACE := Vector4(8, 4, 8, 4)
 const BUTTON_SPACE := Vector4(16, 8, 16, 8)
@@ -183,6 +200,9 @@ func bake_themes() -> Error:
 	var theme: Theme = load(THEME_PATH)
 	apply_to_theme(theme)
 	saves[THEME_PATH] = theme
+	var book: Theme = load(BOOK_PATH)
+	apply_to_book(book)
+	saves[BOOK_PATH] = book
 	for colours: String in sets():
 		if colours != BAKERY:
 			saves["%s/%s.tres" % [FamiliarColours.THEME_FOLDER, colours]] = familiar_theme(colours)
@@ -208,6 +228,17 @@ func apply_to_theme(theme: Theme) -> void:
 	_bars(theme)
 	_inputs(theme)
 	_apply_familiar(theme, FamiliarColours.DEFAULT_ID)
+	# For what scripts draw: [PixelBatch] reads the palette by name from here.
+	for colour: String in _palette.names():
+		theme.set_color(colour.to_lower().replace(" ", "_"), PixelBatch.PALETTE_TYPE, _palette.named(colour))
+
+
+## Writes the colours of the spell book's text into its theme. Its frames and buttons are the set's.
+func apply_to_book(theme: Theme) -> void:
+	for type: String in BOOK_INKS:
+		theme.set_color(&"font_color", type, _palette.named(BOOK_INKS[type]))
+	for state: StringName in [&"font_color", &"font_hover_color", &"font_focus_color", &"font_pressed_color"]:
+		theme.set_color(state, &"GrimoireTabButton", _palette.named("Witch white light"))
 
 
 ## The kinds that wear the colours of the familiar [param id].
@@ -242,6 +273,16 @@ func _panels(theme: Theme) -> void:
 	_kind(theme, "PanelSmall", &"PanelContainer", _box("panel", SMALL_SPACE))
 	_kind(theme, "PanelPage", &"PanelContainer", _box("page", PANEL_SPACE))
 	_kind(theme, "PanelPageSlot", &"PanelContainer", _box("page_slot", SMALL_SPACE))
+	_kind(theme, "PanelPageSlotSelected", &"PanelContainer", _box("page_slot_selected", SMALL_SPACE))
+	_kind(theme, "PanelPageRow", &"PanelContainer", _box("page_row", ROW_SPACE))
+	_kind(theme, "PanelPageRowSelected", &"PanelContainer", _box("page_slot_selected", ROW_SPACE))
+	_kind(theme, "PanelNight", &"PanelContainer", _box("night", PANEL_SPACE))
+	_kind(theme, "PanelCell", &"PanelContainer", _empty(8.0))
+	_kind(theme, "PanelCellSelected", &"PanelContainer", _box("slot_selected", CELL_SPACE))
+	_kind(theme, "PanelCellShort", &"PanelContainer", _box("slot_short", CELL_SPACE))
+	_kind(theme, "PanelBubble", &"PanelContainer", _box("bubble", BUBBLE_SPACE))
+	_kind(theme, "PanelBubbleHappy", &"PanelContainer", _box("bubble_happy", BUBBLE_SPACE))
+	_kind(theme, "PanelBubbleSad", &"PanelContainer", _box("bubble_sad", BUBBLE_SPACE))
 	_kind(theme, "PanelSlot", &"PanelContainer", _box("slot", FULL_SPACE * 3.0))
 	_kind(theme, "PanelSlotSelected", &"PanelContainer", _box("slot_selected", FULL_SPACE * 3.0))
 	_kind(theme, "PanelLarge", &"PanelContainer", _box("panel", LARGE_SPACE))
@@ -268,7 +309,7 @@ func _buttons(theme: Theme) -> void:
 	theme.set_constant(&"arrow_margin", &"OptionButton", 16)
 	for type: StringName in [&"CheckBox", &"CheckButton"]:
 		for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
-			theme.set_stylebox(state, type, _inset())
+			theme.set_stylebox(state, type, _empty(12.0))
 		theme.set_stylebox(&"focus", type, _box("focus", FULL_SPACE))
 		theme.set_constant(&"h_separation", type, 16)
 		theme.set_color(&"font_color", type, _brown("light"))
@@ -284,11 +325,11 @@ func _buttons(theme: Theme) -> void:
 		theme.set_icon("unchecked" + state, &"CheckButton", _icon("switch_off"))
 
 
-## Nothing to see, but room for the focus frame round the words of a check box.
-func _inset() -> StyleBox:
+## Nothing to see, but the same room as a box: round the words of a check box, round an item that may light up.
+func _empty(space: float) -> StyleBox:
 	var box := StyleBoxEmpty.new()
-	box.set_content_margin_all(12.0)
-	return _named(box, "empty")
+	box.set_content_margin_all(space)
+	return _named(box, "empty" if space == 12.0 else "empty_%d" % roundi(space))
 
 
 func _bars(theme: Theme) -> void:

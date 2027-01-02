@@ -2,18 +2,6 @@
 
 [ext_resource type="Script" path="res://features/bakery/garden_panel.gd" id="1"]
 
-[sub_resource type="StyleBoxFlat" id="panel_style"]
-bg_color = Color(0.12, 0.18, 0.1, 0.97)
-border_width_left = 6
-border_width_top = 6
-border_width_right = 6
-border_width_bottom = 6
-border_color = Color(0.5, 0.75, 0.35, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-
 [node name="GardenPanel" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -43,14 +31,10 @@ grow_vertical = 2
 [node name="Panel" type="PanelContainer" parent="Center"]
 custom_minimum_size = Vector2(900, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("panel_style")
+theme_type_variation = &"PanelLarge"
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 layout_mode = 2
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 24
 
 [node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
 layout_mode = 2
@@ -59,7 +43,6 @@ theme_override_constants/separation = 16
 [node name="Title" type="Label" parent="Center/Panel/Margin/VBox"]
 theme_type_variation = &"TextTitle"
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 1, 0.7, 1)
 text = "Kitchen garden"
 horizontal_alignment = 1
 
@@ -68,7 +51,6 @@ theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(820, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
 text = "Every morning the garden turns 3 compost into 1 ingredient."
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -83,7 +65,6 @@ alignment = 1
 theme_type_variation = &"TextButton"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.5, 1)
 text = "Compost in the bin: 0"
 horizontal_alignment = 1
 
@@ -91,7 +72,6 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(820, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 1, 0.75, 1)
 text = "Tomorrow morning it grows 0 ingredients."
 horizontal_alignment = 1
 autowrap_mode = 3

@@ -1,31 +1,34 @@
 @tool
 class_name BookmarkRibbon
 extends PanelContainer
-## A cloth bookmark ribbon behind its child (a label): a band with a swallowtail notch at the end and a folded tip
-## at the start (PRD spell-book-planning FR-3, the "ordered: N" hint). Placeholder art drawn in [method _draw];
-## the padding around the child comes from the panel stylebox (theme type variation GrimoireRibbon).
+## A cloth bookmark ribbon behind its child (a label): a band in hard pixels that comes out of the book, with a
+## swallowtail at its end (PRD spell-book-planning FR-3). The room round the child is the theme's GrimoireRibbon.
 
-@export var ribbon_color: Color = Color(0.62, 0.1, 0.12):
+## The palette ramp of the cloth.
+@export var ramp: String = "Parasite red":
 	set(value):
-		ribbon_color = value
+		ramp = value
 		queue_redraw()
-@export var fold_color: Color = Color(0.36, 0.05, 0.07):
-	set(value):
-		fold_color = value
-		queue_redraw()
-## Depth of the swallowtail notch, in pixels.
-@export_range(0.0, 40.0, 1.0) var notch_depth: float = 12.0:
+## Depth of the swallowtail, in pixels.
+@export_range(0.0, 40.0, 4.0) var notch_depth: float = 12.0:
 	set(value):
 		notch_depth = value
 		queue_redraw()
 
+var _batch := PixelBatch.new()
+
 
 func _draw() -> void:
-	var w: float = size.x
-	var h: float = size.y
-	var fold: float = 6.0
-	draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(fold, -fold * 0.6), Vector2(fold, h)]), fold_color)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(0, 0), Vector2(w, 0), Vector2(w - notch_depth, h * 0.5), Vector2(w, h), Vector2(0, h),
-	]), ribbon_color)
-	draw_line(Vector2(2, 3), Vector2(w - notch_depth * 0.5 - 4.0, 3), ribbon_color.lightened(0.25), 1.5)
+	var px: float = PixelBatch.PIXEL
+	_add_band(0.0, PixelBatch.colour("Neutral dark"))
+	_add_band(px, PixelBatch.colour(ramp + " shadow"))
+	var inner: float = size.x - px * 2.0
+	_batch.add_rect(Rect2(0.0, px, inner, px), PixelBatch.colour(ramp + " base"))
+	_batch.add_rect(Rect2(0.0, size.y - px * 2.0, inner, px), PixelBatch.colour(ramp + " dark"))
+	_batch.draw_on(self)
+
+
+func _add_band(inset: float, color: Color) -> void:
+	var right: float = size.x - inset * 2.0
+	_batch.add_polygon(PackedVector2Array([Vector2(0.0, inset), Vector2(right, inset),
+			Vector2(right - notch_depth, size.y * 0.5), Vector2(right, size.y - inset), Vector2(0.0, size.y - inset)]), color)

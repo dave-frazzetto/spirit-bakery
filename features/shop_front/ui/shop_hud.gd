@@ -19,9 +19,11 @@ signal end_card_continued
 
 @export var closed_title: String = "Closed"
 @export_multiline var closed_text: String = "Bake in Pastry Time tonight to open the shop."
+## Width the closed shop's sentence is broken to, so it stays clear of the controls' line at the bottom middle.
+@export var closed_text_width: float = 320.0
 @export var open_title: String = "Open"
-@export var closed_color: Color = Color(1.0, 0.55, 0.5)
-@export var open_color: Color = Color(0.6, 1.0, 0.6)
+@export var closed_colour: String = "Parasite red light"
+@export var open_colour: String = "Green base"
 
 @onready var _day_hud: DayHud = %DayHud
 @onready var _title: Label = %StatusTitle
@@ -55,7 +57,9 @@ func _ready() -> void:
 ## Closed shop: red title and [param text] (default: bake tonight first). No session buttons, no clock.
 func show_closed(text: String = "") -> void:
 	_title.text = closed_title
-	_title.add_theme_color_override(&"font_color", closed_color)
+	_title.add_theme_color_override(&"font_color", PixelBatch.colour(closed_colour))
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.custom_minimum_size.x = closed_text_width
 	_status.text = text if not text.is_empty() else closed_text
 	_close_shop.visible = false
 	_shift_clock.visible = false
@@ -64,7 +68,9 @@ func show_closed(text: String = "") -> void:
 ## Open shop: green title, [param status] (the live session's text, set by the shop front) and Close shop.
 func show_open(status: String) -> void:
 	_title.text = open_title
-	_title.add_theme_color_override(&"font_color", open_color)
+	_title.add_theme_color_override(&"font_color", PixelBatch.colour(open_colour))
+	_status.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_status.custom_minimum_size.x = 0.0
 	_status.text = status
 	_close_shop.visible = true
 

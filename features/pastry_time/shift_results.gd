@@ -37,17 +37,16 @@ const ITEM_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 @export var compost_note: String = "Leftover ingredients went to the compost bin:"
 @export var compost_none_note: String = "No ingredients were left over, nothing went to the compost bin."
 @export var compost_fridge_note: String = "The fridge keeps your leftover ingredients fresh: nothing went to the compost bin."
-## Colour of the upgrade note (matches [member YieldRow.upgrade_color]).
-@export var upgrade_note_color: Color = Color(0.6, 0.85, 1.0)
-## Colour of the jinxed note (Parasite red light).
-@export var jinxed_note_color: Color = Color(1.0, 0.541, 0.4)
+## Palette colour of the upgrade note (matches [member YieldRow.upgrade_colour]).
+@export var upgrade_note_colour: String = "Obi blue light"
+@export var jinxed_note_colour: String = "Parasite red light"
 @export_group("Reveal")
 @export_range(0.05, 2.0) var banner_pop_sec: float = 0.4
 @export_range(0.0, 1.0) var line_gap_sec: float = 0.1
 @export_group("Banner")
-@export var clean_color: Color = Color(1.0, 0.78, 0.36)
+@export var clean_colour: String = "Moonlight yellow base"
 @export var clean_glow_color: Color = Color(1.0, 0.82, 0.4)
-@export var jinxed_banner_color: Color = Color(0.878, 0.251, 0.227)
+@export var jinxed_banner_colour: String = "Parasite red base"
 @export_group("Celebration")
 ## Colours of the fireworks: no red, the jinx's colour. Moonlight yellow, link pink, witch purple light,
 ## Obi blue light, witch white.
@@ -256,8 +255,8 @@ func _style_banner() -> void:
 	var clean: bool = not _result.any_jinxed()
 	_banner_glow.visible = clean
 	_banner.text = banner_clean if clean else banner_jinxed
-	_banner.add_theme_color_override(&"font_color", clean_color if clean else jinxed_banner_color)
-	_banner.add_theme_color_override(&"font_outline_color", Color(0.24, 0.1, 0.42))
+	_banner.add_theme_color_override(&"font_color", PixelBatch.colour(clean_colour if clean else jinxed_banner_colour))
+	_banner.add_theme_color_override(&"font_outline_color", PixelBatch.colour("Neutral dark"))
 	if clean:
 		_banner_glow.set_look(clean_glow_color, 0.9, 5.0)
 	_banner_glow.fit_around(_banner_box.size)
@@ -311,11 +310,11 @@ func _fill_notes() -> void:
 		upgrades = upgrades or line.upgrade_bonus > 0
 	_upgrade_note.text = upgrade_note
 	_upgrade_note.visible = upgrades
-	_tint(_upgrade_note, upgrade_note_color)
+	_tint(_upgrade_note, upgrade_note_colour)
 	var jinxed: int = _result.jinxed_pastries()
 	_jinxed_note.text = jinxed_note_format.format({"n": jinxed})
 	_jinxed_note.visible = jinxed > 0
-	_tint(_jinxed_note, jinxed_note_color)
+	_tint(_jinxed_note, jinxed_note_colour)
 	if not _result.spoiled.is_empty():
 		_compost_note.text = compost_note
 	elif BakeryModifiers.current().ingredients_never_spoil:
@@ -324,8 +323,8 @@ func _fill_notes() -> void:
 		_compost_note.text = compost_none_note
 
 
-func _tint(label: Label, color: Color) -> void:
-	label.add_theme_color_override(&"font_color", color)
+func _tint(label: Label, colour: String) -> void:
+	label.add_theme_color_override(&"font_color", PixelBatch.colour(colour))
 
 
 func _ingredient(id: StringName) -> IngredientData:

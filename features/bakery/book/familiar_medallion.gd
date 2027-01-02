@@ -3,7 +3,7 @@ class_name FamiliarMedallion
 extends Button
 ## One round medallion in the spell book's Familiars section: the familiar's portrait (or its placeholder colour with
 ## its initial) inside a bronze rim and its name below; an unrevealed familiar is a dark disc with a "?". A gold ring
-## marks the selected one. Placeholder art drawn in [method _draw]; pressing it is the normal Button signal.
+## marks the selected one. Drawn in hard pixels ([PixelBatch]); pressing it is the normal Button signal.
 
 var familiar: FamiliarData:
 	set(value):
@@ -16,31 +16,13 @@ var selected: bool = false:
 		selected = value
 		queue_redraw()
 
-@export var rim_color: Color = Color(0.55, 0.36, 0.16):
-	set(value):
-		rim_color = value
-		queue_redraw()
-@export var selected_color: Color = Color(0.95, 0.72, 0.2):
-	set(value):
-		selected_color = value
-		queue_redraw()
-@export var unknown_color: Color = Color(0.13, 0.11, 0.16):
-	set(value):
-		unknown_color = value
-		queue_redraw()
-@export var unknown_mark_color: Color = Color(0.62, 0.55, 0.72, 0.8):
-	set(value):
-		unknown_mark_color = value
-		queue_redraw()
-@export var name_color: Color = Color(0.3, 0.12, 0.06):
-	set(value):
-		name_color = value
-		queue_redraw()
 ## Text under an unrevealed medallion.
 @export var unknown_name: String = "?":
 	set(value):
 		unknown_name = value
 		queue_redraw()
+
+var _batch := PixelBatch.new()
 
 
 func _ready() -> void:
@@ -54,20 +36,22 @@ func is_revealed() -> bool:
 
 
 ## A placeholder familiar: a round furry head with ears, two big eyes and a small smile, in [param color].
-func _draw_placeholder_face(centre: Vector2, r: float, color: Color) -> void:
-	draw_circle(centre, r, color.darkened(0.45))
+func _add_placeholder_face(centre: Vector2, r: float, color: Color) -> void:
+	var px: float = PixelBatch.PIXEL
+	var dark: Color = PixelBatch.colour("Neutral dark")
+	_batch.add_disc(centre, r, PixelBatch.colour("Dungeon cold dark"))
 	var head := centre + Vector2(0.0, r * 0.12)
 	for side: float in [-1.0, 1.0]:
-		draw_colored_polygon(PackedVector2Array([
+		_batch.add_polygon(PackedVector2Array([
 			head + Vector2(side * r * 0.55, -r * 0.25), head + Vector2(side * r * 0.62, -r * 0.82),
 			head + Vector2(side * r * 0.18, -r * 0.5),
 		]), color)
-	draw_circle(head, r * 0.6, color)
+	_batch.add_disc(head, r * 0.6, color)
 	for side: float in [-1.0, 1.0]:
 		var eye := head + Vector2(side * r * 0.24, -r * 0.08)
-		draw_circle(eye, r * 0.15, Color(1, 0.97, 0.85))
-		draw_circle(eye + Vector2(side * r * 0.02, r * 0.02), r * 0.075, Color(0.08, 0.06, 0.1))
-	draw_arc(head + Vector2(0.0, r * 0.18), r * 0.14, 0.2, PI - 0.2, 12, Color(0.1, 0.07, 0.12), 2.5, true)
+		_batch.add_disc(eye, r * 0.15, PixelBatch.colour("Witch white light"))
+		_batch.add_rect(Rect2(eye - Vector2(px, px), Vector2(px, px) * 2.0), dark)
+	_batch.add_rect(Rect2(head + Vector2(-px * 2.0, r * 0.3), Vector2(px * 4.0, px)), dark)
 
 
 func _display_name() -> String:
@@ -77,27 +61,29 @@ func _display_name() -> String:
 func _draw() -> void:
 	var font: Font = get_theme_default_font()
 	var name_h: float = font.get_height(TextStyle.px(TextStyle.Role.BODY)) + 6.0
-	var radius: float = maxf(minf(size.x, size.y - name_h) * 0.5 - 8.0, 4.0)
-	var centre := Vector2(size.x * 0.5, radius + 8.0)
+	var px: float = PixelBatch.PIXEL
+	var radius: float = maxf(PixelBatch.snap(minf(size.x, size.y - name_h) * 0.5) - px * 3.0, px)
+	var centre := Vector2(size.x * 0.5, radius + px * 3.0)
 	if selected:
-		draw_circle(centre, radius + 8.0, Color(selected_color, 0.25))
-		draw_arc(centre, radius + 5.0, 0.0, TAU, 64, selected_color, 5.0, true)
+		_batch.add_disc(centre, radius + px * 3.0, PixelBatch.colour("Neutral dark"))
+		_batch.add_disc(centre, radius + px * 2.0, PixelBatch.colour("Moonlight yellow base"))
 	elif is_hovered():
-		draw_arc(centre, radius + 5.0, 0.0, TAU, 64, Color(selected_color, 0.4), 3.0, true)
-	draw_circle(centre, radius, rim_color)
-	var inner: float = radius * 0.88
-	if is_revealed():
-		if familiar.portrait != null:
-			draw_circle(centre, inner, familiar.placeholder_color.darkened(0.3))
-			var side: float = inner * 1.41
-			draw_texture_rect(familiar.portrait, Rect2(centre - Vector2(side, side) * 0.5, Vector2(side, side)), false)
-		else:
-			_draw_placeholder_face(centre, inner, familiar.placeholder_color)
+		_batch.add_disc(centre, radius + px * 2.0, PixelBatch.colour("Bakery warm shadow"))
+	_batch.add_disc(centre, radius + px, PixelBatch.colour("Neutral dark"))
+	_batch.add_disc(centre, radius, PixelBatch.colour("Bakery warm base"))
+	var inner: float = radius - px * 2.0
+	var portrait: Texture2D = familiar.portrait if is_revealed() else null
+	if not is_revealed() or portrait != null:
+		_batch.add_disc(centre, inner, PixelBatch.colour("Dungeon cold dark"))
 	else:
-		draw_circle(centre, inner, unknown_color)
-		var big: int = int(inner * 1.0)
+		_add_placeholder_face(centre, inner, familiar.placeholder_color)
+	_batch.draw_on(self)
+	if portrait != null:
+		var side: float = inner * 1.41
+		draw_texture_rect(portrait, Rect2(centre - Vector2(side, side) * 0.5, Vector2(side, side)), false)
+	elif not is_revealed():
+		var big: int = int(inner)
 		draw_string(font, Vector2(centre.x - inner, centre.y + font.get_ascent(big) * 0.38), "?",
-				HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, big, unknown_mark_color)
-	draw_arc(centre, inner, 0.0, TAU, 64, rim_color.lightened(0.3), 2.0, true)
+				HORIZONTAL_ALIGNMENT_CENTER, inner * 2.0, big, PixelBatch.colour("Witch white shadow"))
 	draw_string(font, Vector2(0.0, size.y - 6.0), _display_name(), HORIZONTAL_ALIGNMENT_CENTER, size.x,
-			TextStyle.px(TextStyle.Role.BODY), name_color)
+			TextStyle.px(TextStyle.Role.BODY), PixelBatch.colour("Bakery warm dark"))

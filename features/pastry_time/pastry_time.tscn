@@ -13,32 +13,29 @@
 [ext_resource type="PackedScene" path="res://features/pastry_time/scenes/stir_pad.tscn" id="12"]
 
 [sub_resource type="Gradient" id="SkyGradient"]
-offsets = PackedFloat32Array(0, 0.6, 1)
-colors = PackedColorArray(0.05, 0.05, 0.17, 1, 0.11, 0.08, 0.27, 1, 0.19, 0.12, 0.37, 1)
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.55)
+colors = PackedColorArray(0.0784314, 0.0627451, 0.121569, 1, 0.168627, 0.105882, 0.301961, 1)
 
 [sub_resource type="GradientTexture2D" id="Sky"]
 gradient = SubResource("SkyGradient")
 width = 16
-height = 256
+height = 270
 fill_from = Vector2(0, 0)
 fill_to = Vector2(0, 1)
 
 [sub_resource type="Gradient" id="WarmGradient"]
-offsets = PackedFloat32Array(0, 0.45, 1)
-colors = PackedColorArray(0.62, 0.5, 1, 0.4, 0.5, 0.4, 0.95, 0.14, 0.4, 0.3, 0.9, 0)
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.55, 0.78, 1)
+colors = PackedColorArray(0.329412, 0.192157, 0.54902, 0.7, 0.329412, 0.192157, 0.54902, 0.45, 0.329412, 0.192157, 0.54902, 0.2, 0.329412, 0.192157, 0.54902, 0)
 
 [sub_resource type="GradientTexture2D" id="Warm"]
 gradient = SubResource("WarmGradient")
-width = 256
-height = 256
+width = 260
+height = 260
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
-
-[sub_resource type="StyleBoxFlat" id="CounterStyle"]
-bg_color = Color(0.16, 0.11, 0.32, 1)
-border_width_top = 10
-border_color = Color(0.43, 0.33, 0.7, 1)
 
 [node name="PastryTime" type="Control"]
 layout_mode = 3
@@ -57,20 +54,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+texture_filter = 1
 texture = SubResource("Sky")
 expand_mode = 1
-
-[node name="Counter" type="Panel" parent="."]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -190.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("CounterStyle")
 
 [node name="Warmth" type="TextureRect" parent="."]
 layout_mode = 1
@@ -86,8 +72,24 @@ offset_bottom = 520.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+texture_filter = 1
 texture = SubResource("Warm")
 expand_mode = 1
+
+[node name="Counter" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -12.0
+offset_top = -192.0
+offset_right = 12.0
+offset_bottom = 12.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"PanelSmall"
 
 [node name="Stage" type="Control" parent="."]
 unique_name_in_owner = true
@@ -129,8 +131,7 @@ theme_type_variation = &"TextTitle"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Plain Bun"
-theme_override_colors/font_color = Color(1, 0.93, 0.72, 1)
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
+theme_override_colors/font_outline_color = Color(0.0784314, 0.0627451, 0.121569, 1)
 theme_override_constants/outline_size = 12
 vertical_alignment = 1
 
@@ -139,8 +140,7 @@ theme_type_variation = &"TextHeading"
 unique_name_in_owner = true
 layout_mode = 2
 text = "1 of 3"
-theme_override_colors/font_color = Color(0.9, 0.88, 1, 0.9)
-theme_override_colors/font_outline_color = Color(0.1, 0.06, 0.26, 1)
+theme_override_colors/font_outline_color = Color(0.0784314, 0.0627451, 0.121569, 1)
 theme_override_constants/outline_size = 8
 horizontal_alignment = 1
 
@@ -235,8 +235,7 @@ offset_top = 10.0
 offset_right = 300.0
 offset_bottom = 100.0
 text = "x3"
-theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
-theme_override_colors/font_outline_color = Color(0.12, 0.07, 0.28, 1)
+theme_override_colors/font_outline_color = Color(0.0784314, 0.0627451, 0.121569, 1)
 theme_override_constants/outline_size = 14
 vertical_alignment = 1
 
@@ -256,7 +255,7 @@ offset_bottom = 130.0
 grow_horizontal = 2
 grow_vertical = 2
 text = "Baked!"
-theme_override_colors/font_outline_color = Color(0.12, 0.07, 0.28, 1)
+theme_override_colors/font_outline_color = Color(0.0784314, 0.0627451, 0.121569, 1)
 theme_override_constants/outline_size = 14
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -276,7 +275,6 @@ offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 0
 text = "SPACE: heat    Hold the mouse on the pot and circle: stir    ESC: menu"
-theme_override_colors/font_color = Color(0.9, 0.88, 1, 0.75)
 horizontal_alignment = 1
 
 [node name="TouchText" type="Node" parent="Stage/Hint"]
@@ -355,16 +353,12 @@ alignment = 1
 
 [node name="TitleLabel" type="Label" parent="Title/Row"]
 theme_type_variation = &"TextHuge"
+theme_override_colors/font_color = Color(1, 0.94902, 0.65098, 1)
 unique_name_in_owner = true
 layout_mode = 2
 text = "Pastry Time!"
-theme_override_colors/font_color = Color(1, 0.91, 0.6, 1)
-theme_override_colors/font_outline_color = Color(0.23, 0.1, 0.46, 1)
-theme_override_colors/font_shadow_color = Color(0.04, 0.02, 0.16, 0.6)
+theme_override_colors/font_outline_color = Color(0.0784314, 0.0627451, 0.121569, 1)
 theme_override_constants/outline_size = 26
-theme_override_constants/shadow_offset_x = 6
-theme_override_constants/shadow_offset_y = 8
-theme_override_constants/shadow_outline_size = 14
 vertical_alignment = 1
 
 [node name="TitleCauldron" parent="Title/Row" instance=ExtResource("3")]

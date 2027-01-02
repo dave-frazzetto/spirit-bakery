@@ -23,6 +23,33 @@ func test_the_theme_is_baked_from_the_set() -> void:
 			assert_eq(THEME.get_color(item, type), fresh.get_color(item, type), "%s/%s: run tools/ui_set/bake.sh" % [type, item])
 
 
+## Screens that wear the set have no flat boxes of their own.
+func test_the_bakery_screens_have_no_boxes_of_their_own() -> void:
+	for folder: String in ["res://features/bakery", "res://features/shop_front", "res://features/pastry_time"]:
+		var checked: int = _check_no_flat_boxes(folder)
+		assert_gt(checked, 0, folder)
+
+
+func _check_no_flat_boxes(folder: String) -> int:
+	var checked: int = 0
+	for file: String in DirAccess.get_files_at(folder):
+		if file.get_extension() in ["tscn", "tres", "gd"]:
+			checked += 1
+			assert_false(FileAccess.get_file_as_string(folder.path_join(file)).contains("StyleBoxFlat"), folder.path_join(file))
+	for sub: String in DirAccess.get_directories_at(folder):
+		checked += _check_no_flat_boxes(folder.path_join(sub))
+	return checked
+
+
+func test_the_book_takes_its_ink_from_the_palette() -> void:
+	var book: Theme = load(UiSetBaker.BOOK_PATH)
+	var palette := Palette.new()
+	for type: String in UiSetBaker.BOOK_INKS:
+		assert_eq(book.get_color(&"font_color", type), palette.named(UiSetBaker.BOOK_INKS[type]), "%s: run tools/ui_set/bake.sh" % type)
+	for colour: String in palette.names():
+		assert_eq(PixelBatch.colour(colour), palette.named(colour), colour)
+
+
 ## A see-through kind never fades the solid kind drawn from the same piece.
 func test_a_faded_box_leaves_the_solid_one_solid() -> void:
 	assert_lt((THEME.get_stylebox(&"panel", &"PanelBadge") as StyleBoxTexture).modulate_color.a, 1.0)

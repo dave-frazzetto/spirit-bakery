@@ -298,7 +298,8 @@ Shared 2.5D room pieces.
 - `SleepButton` is the Go to sleep moon.
 - Its ring is lit by Obi's first sleep line, and later by `SleepIdleRing` when the day is spent and the player idles.
 - Hosts call `set_sleep_hint_blocked` while a panel covers the room.
-- `CoinIcon` is the older code-drawn coin (coin shower, star chart, end of the shift); the HUD uses the set's `coin` icon.
+- `CoinIcon` and `CheckMark` show the set's coin, tick and cross at their own size.
+- `PixelBatch` draws shapes in hard pixels, colours by palette name (`ui/UI_SET.md`).
 - `GuidedTour` is the dimmed spotlight tour with Obi's lines: `play(tour, area_rect, seen_flag)`.
 - It runs the recipe tour, the shop front's tours and the Go to sleep tour.
 

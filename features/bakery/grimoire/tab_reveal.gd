@@ -16,11 +16,11 @@ signal reveal_ended(completed: bool)
 @export var reveal_trans: Tween.TransitionType = Tween.TRANS_SINE
 @export var reveal_ease: Tween.EaseType = Tween.EASE_OUT
 @export_group("Sparkles")
-@export var sparkle_color: Color = Color(1.0, 0.86, 0.45, 1.0)
+@export var sparkle_colour: String = "Moonlight yellow base"
 @export_range(1, 200) var sparkle_amount: int = 36
 @export_range(0.1, 3.0, 0.05) var sparkle_lifetime: float = 0.9
-@export_range(1.0, 40.0, 0.5) var sparkle_size: float = 8.0
-@export var sparkle_texture: Texture2D = preload("res://core/ui/juice/soft_dot.tres")
+## Edge of a sparkle: a square of one drawn pixel of the UI set.
+@export_range(4.0, 40.0, 4.0) var sparkle_size: float = PixelBatch.PIXEL
 @export_group("Pulse")
 ## Colour multiplier of the ribbon at the brightest point of the pulse (above 1 brightens).
 @export var pulse_color: Color = Color(1.6, 1.4, 0.9, 1.0)
@@ -107,10 +107,9 @@ func _finish_reveal() -> void:
 
 func _make_sparkles(ribbon: Control) -> CPUParticles2D:
 	var particles := CPUParticles2D.new()
-	particles.texture = sparkle_texture
 	particles.amount = sparkle_amount
 	particles.lifetime = sparkle_lifetime
-	particles.color = sparkle_color
+	particles.color = PixelBatch.colour(sparkle_colour)
 	particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	particles.emission_rect_extents = Vector2(4.0, ribbon.size.y * 0.5)
 	particles.direction = Vector2(0.0, -1.0)
@@ -118,8 +117,8 @@ func _make_sparkles(ribbon: Control) -> CPUParticles2D:
 	particles.gravity = Vector2(0.0, 30.0)
 	particles.initial_velocity_min = 10.0
 	particles.initial_velocity_max = 50.0
-	particles.scale_amount_min = sparkle_size / 16.0
-	particles.scale_amount_max = sparkle_size / 8.0
+	particles.scale_amount_min = sparkle_size
+	particles.scale_amount_max = sparkle_size
 	particles.local_coords = false
 	particles.top_level = true
 	particles.z_index = 5

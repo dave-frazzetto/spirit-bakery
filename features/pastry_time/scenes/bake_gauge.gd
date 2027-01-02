@@ -29,36 +29,29 @@ extends Control
 ## Red flashes per second of the jinx range and the halo round the column.
 @export_range(0.5, 12.0) var pulse_hz: float = 4.0
 ## How far the red halo reaches past the column at the top of a flash, in pixels.
-@export_range(0.0, 40.0) var halo_px: float = 14.0
+@export_range(0.0, 40.0, 4.0) var halo_px: float = 16.0
 
 @export_group("Colours")
-# Every colour is one of concept_art/color_palette/spirit-bakery.gpl.
-## The bulb of a thermometer: the fire under it (moonlight yellow shadow), never red, which means danger here.
-@export var bulb_color: Color = Color(0.878, 0.604, 0.122)
-## Neutral dark.
-@export var frame_color: Color = Color(0.078, 0.063, 0.122)
-## Outside the zone and the jinx area: nothing happens (neutral shadow).
-@export var low_color: Color = Color(0.227, 0.208, 0.278)
-## The zone: good (Green base).
-@export var zone_color: Color = Color(0.561, 0.851, 0.169)
-## The jinx area: danger (Parasite red base).
-@export var jinx_color: Color = Color(0.878, 0.251, 0.227)
-## What the jinx range flashes to while in trouble (Parasite red light).
-@export var pulse_color: Color = Color(1.0, 0.541, 0.4)
-## The halo round the column while in trouble (Parasite red base).
-@export var halo_color: Color = Color(0.878, 0.251, 0.227)
-## Witch white light.
-@export var marker_color: Color = Color(1.0, 1.0, 1.0)
-## Neutral dark.
-@export var marker_outline_color: Color = Color(0.078, 0.063, 0.122)
+# Names of colours in concept_art/color_palette/spirit-bakery.gpl.
+## The bulb of a thermometer: the fire under it, never red, which means danger here.
+@export var bulb_colour: String = "Moonlight yellow shadow"
+## Outside the zone and the jinx area: nothing happens.
+@export var low_colour: String = "Neutral shadow"
+## The zone: good.
+@export var zone_colour: String = "Green base"
+@export var zone_light_colour: String = "Green light"
+## The jinx area: danger; what it flashes to while in trouble, which is also the halo round the column.
+@export var jinx_colour: String = "Parasite red base"
+@export var pulse_colour: String = "Parasite red light"
+@export var marker_colour: String = "Witch white light"
 
 @export_group("Shape")
-## Frame around the column, in pixels.
-@export_range(0.0, 20.0) var frame_px: float = 6.0
+## Frame around the column, in pixels: a dark line, brown, a dark line.
+@export_range(0.0, 20.0, 4.0) var frame_px: float = 12.0
 ## Height kept under the column for the title, in pixels.
 @export_range(0.0, 120.0) var title_px: float = 56.0
 ## How far the marker reaches past each side of the column, in pixels.
-@export_range(0.0, 60.0) var marker_overhang_px: float = 14.0
+@export_range(0.0, 60.0, 4.0) var marker_overhang_px: float = 12.0
 
 @onready var _title: Label = %Title
 
@@ -69,6 +62,7 @@ var _trouble: bool = false
 var _strength: float = 0.0
 var _time: float = 0.0
 var _offset: float = 0.0
+var _batch := PixelBatch.new()
 
 
 func _ready() -> void:
@@ -78,7 +72,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_offset = sin(_time * TAU * shake_hz) * lerpf(shake_min_px, shake_max_px, _strength)
+	_offset = PixelBatch.snap(sin(_time * TAU * shake_hz) * lerpf(shake_min_px, shake_max_px, _strength))
 	_title.position.x = _title_x() + _offset
 	queue_redraw()
 
@@ -112,35 +106,59 @@ func set_bake(zone: Vector2, jinx: Vector2) -> void:
 
 
 func set_level(level: float) -> void:
+	var before: float = PixelBatch.snap(_y_of(_inner(), _level))
 	_level = clampf(level, 0.0, CauldronBakeData.LEVEL_MAX)
-	queue_redraw()
+	if PixelBatch.snap(_y_of(_inner(), _level)) != before:
+		queue_redraw()
 
 
 func level() -> float:
 	return _level
 
 
+func _bulb_radius() -> float:
+	return PixelBatch.snap(size.x * 0.6)
+
+
+func _column() -> Rect2:
+	return Rect2(0.0, 0.0, size.x, PixelBatch.snap(size.y - title_px - (_bulb_radius() if bulb else 0.0)))
+
+
+func _inner() -> Rect2:
+	return _column().grow(-frame_px)
+
+
 func _draw() -> void:
 	draw_set_transform(Vector2(_offset, 0.0))
-	var bulb_r: float = size.x * 0.6
-	var column := Rect2(0.0, 0.0, size.x, size.y - title_px - (bulb_r if bulb else 0.0))
-	if bulb:
-		var at := Vector2(size.x * 0.5, column.end.y + bulb_r * 0.55)
-		draw_circle(at, bulb_r, frame_color)
-		draw_circle(at, bulb_r - frame_px, bulb_color)
-		draw_circle(at + Vector2(-bulb_r * 0.3, -bulb_r * 0.2), bulb_r * 0.16, Color(1, 1, 1, 0.5))
-	var inner: Rect2 = column.grow(-frame_px)
-	var pulse: float = 0.5 + 0.5 * sin(_time * TAU * pulse_hz) if _trouble else 0.0
+	var px: float = PixelBatch.PIXEL
+	var dark: Color = PixelBatch.colour("Neutral dark")
+	var column: Rect2 = _column()
+	var inner: Rect2 = _inner()
+	# Two hard steps, on and off, instead of a soft pulse.
+	var flash: bool = _trouble and fposmod(_time * pulse_hz, 1.0) < 0.5
 	if _trouble:
-		draw_rect(column.grow(halo_px * lerpf(0.5, 1.0, pulse)), Color(halo_color, lerpf(0.35, 0.8, pulse)))
-	draw_rect(column, frame_color)
-	draw_rect(inner, low_color)
-	draw_rect(_band(inner, _jinx.x, _jinx.y), jinx_color.lerp(pulse_color, pulse))
-	draw_rect(_band(inner, _zone.x, _zone.y), zone_color)
-	var y: float = _y_of(inner, _level)
-	var marker := Rect2(-marker_overhang_px, y - 6.0, size.x + marker_overhang_px * 2.0, 12.0)
-	draw_rect(marker.grow(4.0), marker_outline_color)
-	draw_rect(marker, marker_color)
+		_batch.add_rect(column.grow(halo_px if flash else halo_px * 0.5), PixelBatch.colour(jinx_colour, 0.7 if flash else 0.4))
+	if bulb:
+		var bulb_r: float = _bulb_radius()
+		var at := Vector2(size.x * 0.5, PixelBatch.snap(column.end.y + bulb_r * 0.55))
+		_batch.add_disc(at, bulb_r, dark)
+		_batch.add_disc(at, bulb_r - px, PixelBatch.colour("Bakery warm base"))
+		_batch.add_disc(at, bulb_r - px * 2.0, dark)
+		_batch.add_disc(at, bulb_r - px * 3.0, PixelBatch.colour(bulb_colour))
+		_batch.add_rect(Rect2(at + Vector2(-bulb_r * 0.45, -bulb_r * 0.3), Vector2(px, px) * 2.0), PixelBatch.colour("Moonlight yellow light"))
+	_batch.add_rect(column, dark)
+	_batch.add_rect(column.grow(-px), PixelBatch.colour("Bakery warm base"))
+	_batch.add_rect(column.grow(-px * 2.0), dark)
+	_batch.add_rect(inner, PixelBatch.colour(low_colour))
+	_batch.add_rect(_band(inner, _jinx.x, _jinx.y), PixelBatch.colour(pulse_colour if flash else jinx_colour))
+	var zone: Rect2 = _band(inner, _zone.x, _zone.y)
+	_batch.add_rect(zone, PixelBatch.colour(zone_colour))
+	_batch.add_rect(Rect2(zone.position, Vector2(px, zone.size.y)), PixelBatch.colour(zone_light_colour))
+	var y: float = PixelBatch.snap(_y_of(inner, _level))
+	var marker := Rect2(-marker_overhang_px, y - px, size.x + marker_overhang_px * 2.0, px * 2.0)
+	_batch.add_rect(marker.grow(px), dark)
+	_batch.add_rect(marker, PixelBatch.colour(marker_colour))
+	_batch.draw_on(self)
 
 
 func _y_of(inner: Rect2, at: float) -> float:
