@@ -33,6 +33,8 @@ class Flight:
 	var colors: Array[Color] = []
 	## The spell page look of the card, null for a card drawn in its colours.
 	var page: CardPageLook
+	## The card's kind, for the page's ribbon.
+	var role: CardKindPalette.Role = CardKindPalette.Role.UTILITY
 	var replay: bool = false
 	var tier: int = 0
 	var trail: Array[Vector2] = []
@@ -83,7 +85,7 @@ func active_count() -> int:
 
 ## Starts one card flight from [param from] (global rect of the card's entry) along every leg of [param plan].
 func launch(plan: CardFlightPlan, from: Rect2, colors: Array[Color], tier: int,
-		page: CardPageLook = null) -> void:
+		page: CardPageLook = null, role: CardKindPalette.Role = CardKindPalette.Role.UTILITY) -> void:
 	if plan == null or plan.is_empty() or _settings == null or colors.is_empty():
 		return
 	var card_size: Vector2 = Vector2(CardView.SIZE)
@@ -104,6 +106,7 @@ func launch(plan: CardFlightPlan, from: Rect2, colors: Array[Color], tier: int,
 		f.end_size = end_size
 		f.colors = colors
 		f.page = page
+		f.role = role
 		f.replay = plan.replay
 		f.tier = tier
 		f.trail_max = maxi(_settings.trail_points(plan.replay, tier), 0)
@@ -249,19 +252,19 @@ func _draw() -> void:
 	for f: Flight in _flights:
 		var rect := Rect2(_to_local_point(f.pos) - f.size * 0.5, f.size)
 		if f.page != null:
-			_draw_small_page(rect, f.page)
+			_draw_small_page(rect, f.page, f.role)
 			continue
 		CardFill.draw(self, rect, f.colors.slice(0, 2), CORNER * f.size.x / float(CardView.SIZE.x) * 2.0)
 		draw_rect(rect, Color(1, 1, 1, 0.85), false, 2.0)
 
 
 ## A spell page too small for its face: white paper with the ribbon, the art and the text panel as plain blocks.
-func _draw_small_page(rect: Rect2, page: CardPageLook) -> void:
+func _draw_small_page(rect: Rect2, page: CardPageLook, role: CardKindPalette.Role) -> void:
 	var px: Vector2 = rect.size / SMALL_PAGE
 	draw_rect(rect, page.small_outline)
 	draw_rect(rect.grow(-maxf(px.x, 1.0)), page.small_paper)
-	for block: Rect2 in [SMALL_ART, SMALL_RIBBON]:
-		draw_rect(Rect2(rect.position + block.position * px, block.size * px), page.small_ribbon)
+	draw_rect(Rect2(rect.position + SMALL_ART.position * px, SMALL_ART.size * px), page.small_frame)
+	page.draw_ribbon(self, Rect2(rect.position + SMALL_RIBBON.position * px, SMALL_RIBBON.size * px), role)
 	draw_rect(Rect2(rect.position + SMALL_PANEL.position * px, SMALL_PANEL.size * px), page.small_panel)
 
 

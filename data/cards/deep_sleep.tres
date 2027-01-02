@@ -13,6 +13,7 @@ target = 1
 [resource]
 script = ExtResource("4_5l447")
 display_name = "Deep Sleep"
+active = false
 description = "The longer the night the deeper the rest."
 kind = 1
 school = 1

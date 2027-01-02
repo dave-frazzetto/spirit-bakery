@@ -9,6 +9,9 @@ const float PX = 2.0;
 const vec4 ART = vec4(16.0, 31.0, 94.0, 66.0);
 const vec4 GEM = vec4(2.0, 2.0, 29.0, 29.0);
 const vec4 KIND = vec4(7.0, 34.0, 19.0, 19.0);
+const vec4 RIBBON = vec4(6.0, 1.0, 21.0, 60.0);
+// A double kind's second colour starts here.
+const float RIBBON_SPLIT = 16.0;
 // The way once round the border, in page pixels.
 const float ROUND = 602.0;
 
@@ -18,6 +21,10 @@ uniform sampler2D art : filter_linear_mipmap, repeat_disable;
 uniform sampler2D gem : filter_linear_mipmap, repeat_disable;
 uniform sampler2D kind : filter_linear_mipmap, repeat_disable;
 uniform sampler2D studs : filter_linear_mipmap, repeat_disable;
+// The inside of the page's ribbon, drawn in white; the kind's colours (left and right half) are laid over it.
+uniform sampler2D ribbon : filter_linear_mipmap, repeat_disable;
+uniform vec4 ribbon_left : source_color = vec4(0.5, 0.5, 0.5, 1.0);
+uniform vec4 ribbon_right : source_color = vec4(0.5, 0.5, 0.5, 1.0);
 uniform bool has_gem = true;
 uniform bool has_kind = true;
 uniform bool has_studs = false;
@@ -76,6 +83,8 @@ void fragment() {
 	bool in_art = inside.x >= 0.0 && inside.y >= 0.0 && inside.x <= ART.z && inside.y <= ART.w;
 	vec4 col = in_art ? picture : vec4(0.0);
 	col = over(col, sharp(page, at));
+	float cloth = sharp_in(ribbon, RIBBON, at).a;
+	col = over(col, vec4(at.x < RIBBON_SPLIT ? ribbon_left.rgb : ribbon_right.rgb, cloth));
 
 	// The metal border.
 	vec4 metal = sharp(border, at);

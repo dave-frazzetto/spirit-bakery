@@ -3,6 +3,7 @@ extends GutTest
 
 const K = preload("res://tests/support/combat_test_kit.gd")
 const R = Targeting.Rule
+const ArtPalette := preload("res://tools/art/art_palette.gd")
 
 
 func _view(card: CardData) -> CardView:
@@ -129,3 +130,19 @@ func test_the_cost_is_centred_in_the_gem() -> void:
 		var middle: Vector2 = cost.position + cost.size * 0.5 - view._ink_offset(font, text, px)
 		assert_almost_eq(middle, CardView.PAGE_GEM.get_center(), Vector2.ONE, text)
 		assert_lte(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x, CardView.PAGE_COST_WIDTH, text)
+
+
+## The ribbon repeats the symbol in colour: one colour for a kind, two for a double kind, from the palette and never red.
+func test_the_ribbon_wears_the_kind_s_colours() -> void:
+	var look: CardPageLook = CardFaceLook.get_default().page_of(_dreams([K.dmg(3)]))
+	var shades: Dictionary[int, Dictionary] = ArtPalette.new().shades()
+	var seen: Dictionary[String, bool] = {}
+	for role: CardKindPalette.Role in CardKindPalette.Role.values():
+		var colors: Array[Color] = look.ribbon_colors_of(role)
+		assert_eq(colors.size(), 1 if CardKindPalette.is_single_colour(role) else 2, "role %d" % role)
+		assert_false(seen.has(str(colors)), "role %d shares its ribbon" % role)
+		seen[str(colors)] = true
+		for color: Color in colors:
+			var shade: Dictionary = shades.get(color.to_rgba32() >> 8, {})
+			assert_false(shade.is_empty(), "role %d: a palette colour" % role)
+			assert_ne(shade.get("ramp", ""), "Parasite red", "role %d" % role)

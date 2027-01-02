@@ -50,7 +50,7 @@ func _real_cards(count: int) -> Array[CardData]:
 	for file: String in DirAccess.get_files_at("res://data/cards"):
 		if file.ends_with(".tres") and out.size() < count:
 			var card: CardData = load("res://data/cards/%s" % file) as CardData
-			if CardMerger.can_merge_card(card):
+			if CardMerger.can_merge_card(card) and card.is_active():
 				out.append(card)
 	return out
 

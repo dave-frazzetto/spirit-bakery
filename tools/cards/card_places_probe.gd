@@ -7,7 +7,7 @@ extends Node
 
 ## Played in this order: costs that link, kinds that differ.
 const PLAYS: Array[String] = ["moonlight_beam", "lullaby", "alarm_clock", "full_moon"]
-const REST: Array[String] = ["crusty_loaf", "channel", "blanket_fort"]
+const REST: Array[String] = ["payback_pillow", "porcupine_dream", "weighted_blanket"]
 
 var host: Node
 

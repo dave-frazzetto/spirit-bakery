@@ -37,3 +37,8 @@ func paid_bonus_phrase() -> String:
 
 func uses_target() -> bool:
 	return true
+
+
+## Recoil is part of a defense: a card that gives it is a defense card.
+func protects(inherited: Targeting.Rule) -> bool:
+	return _aims_at_own_side(inherited)

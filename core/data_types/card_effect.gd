@@ -26,7 +26,7 @@ enum Counter {
 	SEQUENCE_POSITION = 6, ## This card's position in the sequence (1 = first).
 	HAND_OTHER = 8, ## Other cards in the hand when this card was played (the card itself is out of it), a snapshot.
 	BLOCK = 9, ## The block the card's owner has right now.
-	HITS_STOPPED = 10, ## Enemy hits the witch's block or shield stopped, even partly, during the last enemy turn.
+	HITS_STOPPED = 10, ## Enemy hits the witch's block or shield stopped, even partly, since her last turn ended.
 }
 
 ## What an effect may wait for ([member when]), checked each time it resolves (ADR
@@ -97,7 +97,7 @@ func hurts_opponents(inherited: Targeting.Rule) -> bool:
 	return deals_damage() and not _aims_at_own_side(inherited)
 
 
-## Whether the effect protects its owner's side (block, Shield): the card's colour reads it.
+## Whether the effect protects its owner's side (block, Shield, Recoil): the card's colour reads it.
 func protects(_inherited: Targeting.Rule) -> bool:
 	return false
 
@@ -105,7 +105,7 @@ func protects(_inherited: Targeting.Rule) -> bool:
 ## Whether the effect is a utility effect for the card's colour ([method CardKindPalette.role_of]): anything that does
 ## something for its owner without hurting the other side ([method hurts_opponents]), protecting its own
 ## ([method protects]) or dealing damage at all (draw, mana, Echo, made cards, discounts, statuses on enemies or on the
-## witch such as Tempt, Sleep, Recoil, Craving, Cleanse, stripping a Shield). Drawbacks (losing block) and the spend gate
+## witch such as Tempt, Sleep, Craving, Cleanse, stripping a Shield). Drawbacks (losing block) and the spend gate
 ## itself say no.
 func is_utility(inherited: Targeting.Rule) -> bool:
 	return not deals_damage() and not hurts_opponents(inherited) and not protects(inherited)
@@ -290,7 +290,7 @@ static func per_phrase(counter: Counter) -> String:
 		Counter.HAND_OTHER:
 			return " per other card in your hand"
 		Counter.BLOCK:
-			return " per block you have"
+			return " per block"
 		Counter.HITS_STOPPED:
 			return " per hit you stopped last turn"
 	return ""

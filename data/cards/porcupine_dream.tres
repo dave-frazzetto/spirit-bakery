@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/card_effect.gd" id="1_v7lui"]
+[ext_resource type="Script" path="res://features/combat/effects/spend_moonlight_effect.gd" id="2_ea3oq"]
+[ext_resource type="Script" path="res://features/combat/effects/block_effect.gd" id="3_t70uy"]
+[ext_resource type="Script" path="res://features/combat/effects/recoil_effect.gd" id="4_kctng"]
+[ext_resource type="Script" path="res://core/data_types/card_data.gd" id="5_n1vr4"]
+
+[sub_resource type="Resource" id="Resource_c4lf3"]
+script = ExtResource("2_ea3oq")
+cost = 4
+target = 1
+
+[sub_resource type="Resource" id="Resource_kkhlu"]
+script = ExtResource("3_t70uy")
+amount = 10
+target = 1
+
+[sub_resource type="Resource" id="Resource_0f0qc"]
+script = ExtResource("4_kctng")
+amount = 6
+target = 1
+if_paid = true
+
+[resource]
+script = ExtResource("5_n1vr4")
+display_name = "Porcupine Dream"
+description = "Round and snoring and covered in quills."
+kind = 1
+school = 1
+rarity = 2
+cost = 3
+target_rule = 1
+effects = Array[ExtResource("1_v7lui")]([SubResource("Resource_c4lf3"), SubResource("Resource_kkhlu"), SubResource("Resource_0f0qc")])

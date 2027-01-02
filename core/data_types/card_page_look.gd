@@ -9,6 +9,8 @@ extends Resource
 @export_group("Drawings")
 ## The page: paper, ribbon, line under the name, runes and text parchment, with a hole for the art.
 @export var page: Texture2D
+## The inside of the page's ribbon in white, 21x60; the kind's colours (Ribbon) are laid over it.
+@export var ribbon: Texture2D
 ## The metal of the border in two greys (light and base); the rarity's metal is laid over it.
 @export var border: Texture2D
 ## The art of a card without its own, one per kind, 94x66.
@@ -19,6 +21,15 @@ extends Resource
 @export var studs_uncommon: Texture2D
 @export var studs_rare: Texture2D
 @export var studs_legendary: Texture2D
+
+@export_group("Ribbon")
+## The ribbon's colour for each kind, under the white symbol; a double kind has two. It repeats what the symbol says and
+## never says it alone. Palette colours, never Parasite red.
+@export var ribbon_attack: Color
+@export var ribbon_defense: Color
+@export var ribbon_utility: Color
+@export var ribbon_spender: Color
+@export var ribbon_linker: Color
 
 @export_group("Border metal")
 ## Base and light shade of each rarity's metal.
@@ -65,11 +76,12 @@ extends Resource
 
 
 @export_group("Small copies")
-## The card as a strip of the sequence column and as a small card in flight: outline, edge, paper, ribbon, text panel.
+## The card as a strip of the sequence column and as a small card in flight: outline, edge, paper, dark frame, text
+## panel. Their ribbon wears the kind's colours ([method ribbon_colors_of]).
 @export var small_outline: Color
 @export var small_edge: Color
 @export var small_paper: Color
-@export var small_ribbon: Color
+@export var small_frame: Color
 @export var small_panel: Color
 ## A flying card's trail and burst.
 @export var flight_colors: Array[Color] = []
@@ -88,6 +100,38 @@ func metal_of(rarity: int) -> Array[Color]:
 		CardData.Rarity.RARE:
 			return [rare_base, rare_light]
 	return [common_base, common_light]
+
+
+## The one or two colours of the ribbon of [param role], left to right as its symbol shows them; a curse has no symbol and
+## keeps the dark frame colour.
+func ribbon_colors_of(role: CardKindPalette.Role) -> Array[Color]:
+	match role:
+		CardKindPalette.Role.ATTACK:
+			return [ribbon_attack]
+		CardKindPalette.Role.DEFENSE:
+			return [ribbon_defense]
+		CardKindPalette.Role.UTILITY:
+			return [ribbon_utility]
+		CardKindPalette.Role.SPENDER:
+			return [ribbon_spender]
+		CardKindPalette.Role.LINK:
+			return [ribbon_linker]
+		CardKindPalette.Role.ATTACK_DEFENSE:
+			return [ribbon_defense, ribbon_attack]
+		CardKindPalette.Role.ATTACK_UTILITY:
+			return [ribbon_attack, ribbon_utility]
+		CardKindPalette.Role.DEFENSE_UTILITY:
+			return [ribbon_defense, ribbon_utility]
+	return [small_frame]
+
+
+## Draws [param rect] on [param canvas] as a small ribbon of [param role], split in the middle for a double kind.
+func draw_ribbon(canvas: CanvasItem, rect: Rect2, role: CardKindPalette.Role) -> void:
+	var colors: Array[Color] = ribbon_colors_of(role)
+	canvas.draw_rect(rect, colors[0])
+	if colors.size() > 1:
+		var left: float = floorf(rect.size.x * 0.5)
+		canvas.draw_rect(rect.grow_individual(-left, 0.0, 0.0, 0.0), colors[1])
 
 
 ## The placeholder art of [param role]; a kind without its own (a curse) borrows the utility one.

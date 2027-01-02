@@ -110,6 +110,8 @@ func describe() -> String:
 
 func describe_for(inherited: Targeting.Rule) -> String:
 	var text: String = "Deal %d damage%s" % [amount, CardEffect.counter_phrase(bonus_per, bonus_amount)]
+	if bonus_per == CardEffect.Counter.HITS_STOPPED:
+		text = "Deal %d damage. +%d damage per hit your block stopped last turn" % [amount, bonus_amount]
 	if amount == 0 and bonus_per == CardEffect.Counter.BLOCK and bonus_amount > 0:
 		match bonus_amount:
 			1:
@@ -130,7 +132,7 @@ func describe_for(inherited: Targeting.Rule) -> String:
 	if extra_hits_per != CardEffect.Counter.NONE and max_extra_hits > 0:
 		text += ", max %d hits" % (max_extra_hits + 1)
 	if max_total > 0:
-		text += " (max %d%s)" % [max_total, " each" if _text_rule(inherited) == Targeting.Rule.OPPONENT_ALL else ""]
+		text += ", max %d%s" % [max_total, " each" if _text_rule(inherited) == Targeting.Rule.OPPONENT_ALL else ""]
 	if awakening_bonus > 0:
 		text += ". Rude Awakening +%d" % awakening_bonus
 	return text
@@ -245,6 +247,8 @@ func live_formula(info: Dictionary) -> String:
 		text = "%d block" % _info_count(CardEffect.Counter.BLOCK, info)
 		if bonus_amount > 1:
 			text += " x %d" % bonus_amount
+	elif bonus_per == CardEffect.Counter.HITS_STOPPED:
+		text = "%d + %d x %d hits stopped" % [int(live.base) - bonus_amount * _info_count(bonus_per, info), bonus_amount, _info_count(bonus_per, info)]
 	if multiplier != CardEffect.Counter.NONE:
 		text = "%s x %d %s" % [text, live.times, _counter_label(multiplier)]
 	text += " = %d" % live.value
@@ -265,6 +269,8 @@ static func _counter_label(counter: CardEffect.Counter) -> String:
 			return "position"
 		CardEffect.Counter.SEQUENCE_CARD:
 			return "cards in the sequence"
+		CardEffect.Counter.BLOCK:
+			return "block"
 	return ""
 
 

@@ -77,7 +77,7 @@ func links(previous: SequenceEntry, card: CardData) -> Array[Combination]:
 
 
 ## The chain cost [param card] would enter with right now (SDD 6 FR-17, FR-18): 0 for a Fits anywhere card; for a
-## dynamic cost card the last player entry's chain cost + 1 (1 when there is none); otherwise the card's cost.
+## dynamic cost card the last player entry's chain cost + 1 (0 when there is none, so a 1-cost card follows it); otherwise the card's cost.
 func chain_cost_for(card: CardData) -> int:
 	return _chain_cost_after(last_player_in(entries), card)
 
@@ -86,7 +86,7 @@ func _chain_cost_after(previous: SequenceEntry, card: CardData) -> int:
 	if card.fits_anywhere:
 		return 0
 	if card.dynamic_cost:
-		return previous.cost + 1 if previous != null else 1
+		return previous.cost + 1 if previous != null else 0
 	return card.cost
 
 
