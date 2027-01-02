@@ -95,7 +95,7 @@ func _room() -> Dictionary:
 
 func _saved(run: RunState, offer: Array[CardData] = [], checkpoint: Dictionary = {}) -> Dictionary:
 	var records: Array[StringName] = [&"once_a"]
-	var data: Dictionary = RunSave.encode(run, MAP_SEED, _settings, _room(), offer, records, true, checkpoint)
+	var data: Dictionary = RunSave.encode(run, MAP_SEED, _settings, _room(), offer, records, true, checkpoint, [], GameState.to_dict())
 	return JSON.parse_string(JSON.stringify(data))
 
 
@@ -261,7 +261,7 @@ func test_checkpoint_replaces_the_live_run_room_and_offer() -> void:
 	var records: Array[StringName] = []
 	var offer: Array[CardData] = [_cards[0]]
 	var data: Dictionary = JSON.parse_string(JSON.stringify(
-			RunSave.encode(run, MAP_SEED, _settings, live_room, offer, records, true, at_start)))
+			RunSave.encode(run, MAP_SEED, _settings, live_room, offer, records, true, at_start, [], GameState.to_dict())))
 	var result: Dictionary = _decode(data)
 	assert_eq(result["error"], "")
 	assert_eq((result["run"] as RunState).health, 17, "run as at fight start")
@@ -359,7 +359,7 @@ func test_the_map_is_rebuilt_from_the_saved_seed_when_none_is_handed_in() -> voi
 	var built: MapBuilder.Built = MapBuilder.build(_settings, MAP_SEED)
 	var run: RunState = RunState.start(built.map, _cards, 30, 7)
 	run.enter_node(built.map.get_start_nodes()[0].id)
-	var data: Dictionary = JSON.parse_string(JSON.stringify(RunSave.encode(run, MAP_SEED, _settings, _room(), [], [], true)))
+	var data: Dictionary = JSON.parse_string(JSON.stringify(RunSave.encode(run, MAP_SEED, _settings, _room(), [], [], true, {}, [], GameState.to_dict())))
 	var result: Dictionary = RunSave.decode(data, _settings)
 	assert_eq(result["error"], "")
 	assert_eq(MapKit.signature(result["map"]), MapKit.signature(built.map), "the same seed gives the same map")
@@ -371,7 +371,7 @@ func test_owed_ingredient_reveals_round_trip_and_are_optional() -> void:
 	run.enter_node(built.map.get_start_nodes()[0].id)
 	var owed: Array[StringName] = [&"a", &"b"]
 	var data: Dictionary = JSON.parse_string(JSON.stringify(
-			RunSave.encode(run, MAP_SEED, _settings, _room(), [], [], true, {}, owed)))
+			RunSave.encode(run, MAP_SEED, _settings, _room(), [], [], true, {}, owed, GameState.to_dict())))
 	assert_eq(RunSave.decode(data, _settings)["pending_discoveries"], owed)
 	data.erase("pending_discoveries")
 	var result: Dictionary = RunSave.decode(data, _settings)
@@ -497,6 +497,22 @@ func test_provider_can_redirect_continue() -> void:
 	SaveScenes.register(scene, &"dungeon", scene.state)
 	assert_eq(SaveScenes.snapshot(), {"id": "bakery", "data": {}})
 	SaveScenes.clear()
+
+
+func test_a_redirect_can_bring_its_own_data() -> void:
+	var scene := FakeScene.new()
+	scene.payload = {SaveScenes.KEY_CONTINUE_AS: &"bring_home", SaveScenes.KEY_CONTINUE_DATA: {"a": 1}}
+	SaveScenes.register(scene, &"dungeon", scene.state)
+	assert_eq(SaveScenes.snapshot(), {"id": "bring_home", "data": {"a": 1}})
+	SaveScenes.clear()
+
+
+func test_the_state_before_the_run_is_saved_with_it_and_checked() -> void:
+	var before: Dictionary = _saved(_run())["before"]
+	assert_eq(_decode(_saved(_run()))["before"], before)
+	assert_eq(GameStateCodec.problem_of(before), "", "it is a whole saved state")
+	assert_ne(_decode_error(func(d: Dictionary) -> void: d.erase("before")), "")
+	assert_ne(_decode_error(func(d: Dictionary) -> void: d["before"].erase("obols")), "")
 
 
 func test_scenes_without_a_validator_always_validate() -> void:

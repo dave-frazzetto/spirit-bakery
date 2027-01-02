@@ -5,6 +5,8 @@ extends Resource
 ## The deck a new game starts with (`data/decks/starter.tres`).
 @export var starting_deck: DeckData
 @export_range(1, 999, 1, "or_greater") var max_health: int = 40
+## How many kinds of ingredient the witch can carry home from a lost run, each in its full amount.
+@export_range(0, 20, 1, "or_greater") var carry_home_kinds: int = 3
 ## Obols a new game starts with.
 @export var starting_obols: int = 0
 ## Familiars the player starts with, as id -> bond level.

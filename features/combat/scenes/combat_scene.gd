@@ -26,6 +26,9 @@ extends Control
 
 ## Emitted once when the fight is over and the banner has been dealt with, with the result for the caller.
 signal combat_finished(result: CombatResult)
+## Emitted once when the rules have settled the fight as lost (a win at 0 health counts as a loss), before any of it is
+## shown: the host makes the defeat final here, so nothing done during the playback or the banner can undo it.
+signal fight_lost
 ## The hit that kills the witch just landed on screen, before the rest of the playback and the Defeat banner.
 signal witch_fell
 ## Emitted each time a batch of events has been fully played back.
@@ -377,6 +380,7 @@ func debug_set_witch_health(value: int) -> void:
 		shown.health = _engine.witch.health
 		shown.max_health = _engine.witch.max_health
 	_refresh_combatant(_engine.witch)
+	_announce_loss()
 
 
 ## Debug (through [CombatFightControl]): wins the live fight; the next [method _on_game_menu_closed] plays it out.
@@ -1580,6 +1584,7 @@ func _wait_seconds(seconds: float) -> void:
 ## [param hold_busy]: the opening deal before the Moonlight reveal keeps input blocked (no idle gap, no playback_finished).
 func _present(events: Array[CombatEvent], hold_busy: bool = false) -> void:
 	_busy = true
+	_announce_loss()
 	_refresh_buttons()
 	_playing = events
 	for i: int in events.size():
@@ -1600,6 +1605,17 @@ func _present(events: Array[CombatEvent], hold_busy: bool = false) -> void:
 	playback_finished.emit()
 	if _engine.is_over() and not _finished:
 		await _finish_fight()
+
+
+## Tells the host as soon as the fight is lost ([signal fight_lost]), once.
+func _announce_loss() -> void:
+	if _loss_announced or not _engine.is_over():
+		return
+	var result: CombatResult = _engine.make_result()
+	if result.won and result.health > 0:
+		return
+	_loss_announced = true
+	fight_lost.emit()
 
 
 ## What the play just shown did, announced to the StoryDirector one after the other: it linked (Obi's sequence tip),
@@ -2021,6 +2037,7 @@ func return_to_caller() -> void:
 
 
 var _returned: bool = false
+var _loss_announced: bool = false
 #endregion
 
 

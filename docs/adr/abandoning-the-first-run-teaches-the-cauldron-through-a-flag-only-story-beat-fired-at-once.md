@@ -40,6 +40,10 @@ bakery has already chosen its arrival lines.
 - `BeatAction.is_immediate()` (true for `SetFlagAction`): when every beat a fire selects is immediate, the director plays
   it before `fire` returns, outside the queue.
 
+Amended by `a-lost-run-brings-home-three-kinds-and-an-abandoned-run-never-happened`:
+nothing of an abandoned run is kept, so Obi's lines at home now say that the door is still open. The glow is the same, but with
+an empty pantry it waits for the first visit with a known recipe.
+
 ## Consequences
 
 - The abandon and the defeat onboarding have separate flags: the first defeat after an abandoned run plays all its lines

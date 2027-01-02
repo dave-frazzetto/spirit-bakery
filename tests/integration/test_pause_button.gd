@@ -7,6 +7,7 @@ func _payloads() -> Dictionary[StringName, Dictionary]:
 	return {
 		&"bakery": {}, &"shop_front": {}, &"intro": {}, &"first_pastry_story": {}, &"pastry_time": {}, &"prologue": {},
 		&"dungeon": {DungeonRun.KEY_MAP_SEED: 7}, &"combat_test": {},
+		&"bring_home": {},
 	}
 
 

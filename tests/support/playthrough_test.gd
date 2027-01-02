@@ -235,16 +235,42 @@ func start_fight(dungeon: DungeonRun, enemy: WorldEnemy) -> CombatScene:
 
 ## Fights [param enemy] with a forced result (the flow is under test, not balance). Won: takes the first reward
 ## card when [param take_reward] (else skips) and waits until the witch explores again; returns the host.
-## Lost: returns the bakery.
+## Lost: returns the bakery ([method wait_for_home]).
 func fight(dungeon: DungeonRun, enemy: WorldEnemy, won: bool = true, take_reward: bool = true) -> Node:
 	var scene: CombatScene = await start_fight(dungeon, enemy)
 	if scene == null:
 		return null
 	scene.finish(won)
 	if not won:
-		return await wait_for_scene(&"bakery")
+		return await wait_for_home()
 	await settle_reward(dungeon, take_reward)
 	return dungeon
+
+
+## Waits for the bakery after a lost run. On the way she picks [param picks] on the bring-home screen when it shows
+## (what is picked already stays picked), goes home and says yes.
+func wait_for_home(picks: Array[StringName] = []) -> Node:
+	var screen: BringHomeScreen = await wait_for_bring_home()
+	if screen != null:
+		for id: StringName in picks:
+			if not screen.choice().is_picked(id):
+				screen.toggle(id)
+		press(screen, "GoHomeButton")
+		screen.confirm_panel().confirm()
+	return await wait_for_scene(&"bakery")
+
+
+## The bring-home screen, ready to pick, or null when the run went straight to the bakery.
+func wait_for_bring_home(max_frames: int = 180) -> BringHomeScreen:
+	for i: int in max_frames:
+		var screen := SceneRouter.current_scene_node as BringHomeScreen if is_instance_valid(SceneRouter.current_scene_node) else null
+		if screen != null and screen.is_ready_to_pick():
+			return screen
+		if SceneRouter.current_scene_id == &"bakery":
+			return null
+		await get_tree().process_frame
+	fail_test("Timed out waiting for the way home (current: '%s')" % SceneRouter.current_scene_id)
+	return null
 
 
 ## After a won fight: answers every level-up card offer (if any) and waits until exploring again.

@@ -43,6 +43,7 @@ static func encode(state: Node) -> Dictionary:
 		"obols": state.obols,
 		"popularity": state.popularity,
 		"max_health": state.max_health,
+		"carry_home_kinds": state.carry_home_kinds,
 		"world_seed": state.world_seed,
 		"ingredients": _counts_out(state.ingredients),
 		"discovered_ingredients": discovered,
@@ -67,7 +68,7 @@ static func encode(state: Node) -> Dictionary:
 
 
 ## Validates [param data] and, only when it is whole, writes it into [param state]. Returns "" on success, else why
-## the save cannot be used (state untouched).
+## the save cannot be used (state untouched). With a null [param state] it only checks ([method problem_of]).
 static func decode(data: Dictionary, state: Node) -> String:
 	var r := SaveReader.new(data)
 	var day: int = r.integer("day", 1)
@@ -75,6 +76,7 @@ static func decode(data: Dictionary, state: Node) -> String:
 	var book_reveal_day: int = r.integer("book_last_reveal_day", 0)
 	var popularity: int = Popularity.clamp_value(r.integer("popularity", -1000000))
 	var max_health: int = r.integer("max_health", 1)
+	var carry_home_kinds: int = r.integer("carry_home_kinds", 0)
 	var world_seed: int = r.integer("world_seed", -2147483648)
 	var shift_locked: bool = r.boolean("shift_locked")
 	var door_used: bool = r.boolean("door_used_today")
@@ -149,6 +151,9 @@ static func decode(data: Dictionary, state: Node) -> String:
 	if not r.error.is_empty():
 		return r.error
 
+	if state == null:
+		return ""
+
 	# Phase 2: nothing failed, write everything.
 	var familiars_before: Array[StringName] = []
 	familiars_before.assign(state.familiar_stars.keys())
@@ -160,6 +165,7 @@ static func decode(data: Dictionary, state: Node) -> String:
 	state.obols = obols
 	state.popularity = popularity
 	state.max_health = max_health
+	state.carry_home_kinds = carry_home_kinds
 	state.world_seed = world_seed
 	state.ingredients = ingredients
 	state.discovered_ingredients = discovered
@@ -199,6 +205,11 @@ static func decode(data: Dictionary, state: Node) -> String:
 	for id: StringName in touched:
 		EventBus.familiar_stars_changed.emit(id)
 	return ""
+
+
+## Why [param data] cannot be loaded, or "" when it can; nothing is written (the run save holds such a state too).
+static func problem_of(data: Dictionary) -> String:
+	return decode(data, null)
 
 
 static func _counts_out(counts: Dictionary) -> Dictionary:

@@ -52,7 +52,7 @@ func test_the_library_version_is_the_highest_of_the_recipes() -> void:
 func test_a_run_resumes_with_the_same_library_and_not_with_another() -> void:
 	var map: DungeonMapData = _map_with_recipe(2)
 	var settings: MapGenerationSettings = MapKit.settings()
-	var data: Dictionary = RunSave.encode(_run(map), 5, settings, {"spots": {}, "defeated": []}, [], [], true)
+	var data: Dictionary = RunSave.encode(_run(map), 5, settings, {"spots": {}, "defeated": []}, [], [], true, {}, [], GameState.to_dict())
 	assert_eq(data["library"], map.library_version(), "the fingerprint is saved")
 	assert_eq(RunSave.decode(data, settings, map)["error"], "", "the same version resumes")
 	var changed: DungeonMapData = _map_with_recipe(3)

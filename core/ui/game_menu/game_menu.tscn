@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://core/ui/game_menu/game_menu.gd" id="1"]
 [ext_resource type="PackedScene" path="res://core/ui/pause_button/pause_button.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://core/ui/confirm_panel/confirm_panel.tscn" id="3"]
 
 [node name="GameMenu" type="CanvasLayer"]
 layer = 50
@@ -85,6 +86,11 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 text = "Main menu"
+
+[node name="ConfirmPanel" parent="Overlay" instance=ExtResource("3")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
 
 [node name="PauseButton" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true

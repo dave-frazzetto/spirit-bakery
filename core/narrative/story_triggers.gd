@@ -21,10 +21,13 @@ const FIGHT_STARTING := &"fight_starting"
 const FIGHT_LOST := &"fight_lost"
 ## The witch won a fight, before bones and rewards. Fired by DungeonRun. Context: run_mode, node_id, encounter.
 const FIGHT_WON := &"fight_won"
-## The player abandoned a run (the pause menu's two presses), right before going home; never the prologue nor a run
+## The player abandoned a run (the pause menu asks first), right before going home; never the prologue nor a run
 ## already won. Fired by DungeonRun without waiting, so its beats only set flags ([method BeatAction.is_immediate]) and
 ## what is said about it is said at home. Context: run_mode, node_id.
 const RUN_ABANDONED := &"run_abandoned"
+## A lost run is over and she picks what to carry home (every time the screen opens, Continue included; not when nothing
+## was gathered). Fired by BringHomeScreen. Context: touch.
+const BRING_HOME_OPENED := &"bring_home_opened"
 ## A play linked a card to the previous one (the sequence grew), after its playback. Fired by the combat scene
 ## only when its payload carries a story context ([code]CombatScene.KEY_STORY_CONTEXT[/code]).
 ## Context: the host's story context (run_mode, node_id, encounter).
@@ -70,6 +73,7 @@ const ALL: Array[StringName] = [
 	FIGHT_LOST,
 	FIGHT_WON,
 	RUN_ABANDONED,
+	BRING_HOME_OPENED,
 	SEQUENCE_LINKED,
 	MOONLIGHT_REVEALED,
 	MOONLIGHT_SPENT,
