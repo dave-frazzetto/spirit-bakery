@@ -39,6 +39,7 @@
 
 [node name="AbyssEdgeRoom" type="Node3D"]
 script = ExtResource("1_room")
+tall_grass_seed = 6
 
 [node name="Spawn" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 3.0)

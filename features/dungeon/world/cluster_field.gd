@@ -62,7 +62,7 @@ func build(context: SceneryContext) -> void:
 	if tall != null and (context.layout == null or context.layout.tall_grass):
 		var blades: Array[SceneryArt] = _drawn(tall.pieces, MAX_TALL_HEIGHT)
 		_patches = TallGrassPlan.plan(context.floors, context.walls, ways_and_finds(context), clear_circles(context), tall,
-				blades.size(), plants.size(), context.seed_value)
+				blades.size(), plants.size(), context.seed_value + (context.layout.tall_grass_seed if context.layout != null else 0))
 		_add_tall(blades, tall, context)
 	if not _placements.is_empty():
 		_add_low(plants, stones, low, context)
