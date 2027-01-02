@@ -13,6 +13,11 @@ func test_the_theme_is_baked_from_the_set() -> void:
 	for type: String in fresh.get_stylebox_type_list():
 		for item: String in fresh.get_stylebox_list(type):
 			_assert_same_box(THEME.get_stylebox(item, type), fresh.get_stylebox(item, type), "%s/%s: run tools/ui_set/bake.sh" % [type, item])
+	for id: String in UiSetBaker.sets():
+		if id != UiSetBaker.BAKERY:
+			for type: String in UiSetBaker.FIGHT_ICONS:
+				for icon: String in UiSetBaker.FIGHT_ICONS[type]:
+					assert_true(FamiliarColours.theme_of(id).has_icon(icon, type), "%s has no %s/%s: run tools/ui_set/bake.sh" % [id, type, icon])
 	for type: String in fresh.get_color_type_list():
 		for item: String in fresh.get_color_list(type):
 			assert_eq(THEME.get_color(item, type), fresh.get_color(item, type), "%s/%s: run tools/ui_set/bake.sh" % [type, item])

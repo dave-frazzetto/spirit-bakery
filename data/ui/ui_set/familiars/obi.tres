@@ -13,7 +13,7 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(156, 404, 20, 20)
+region_rect = Rect2(304, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="obi_fill_plain_4_4_4_4"]
 content_margin_left = 4.0
@@ -25,7 +25,7 @@ texture_margin_left = 4.0
 texture_margin_top = 8.0
 texture_margin_right = 4.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(300, 404, 20, 20)
+region_rect = Rect2(448, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_disabled_16_8_16_8"]
 content_margin_left = 16.0
@@ -37,7 +37,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(0, 372, 28, 28)
+region_rect = Rect2(132, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_focus_16_8_16_8"]
 content_margin_left = 16.0
@@ -49,7 +49,7 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(288, 372, 28, 28)
+region_rect = Rect2(420, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_hover_16_8_16_8"]
 content_margin_left = 16.0
@@ -61,7 +61,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(128, 372, 28, 28)
+region_rect = Rect2(260, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_pressed_16_12_16_4"]
 content_margin_left = 16.0
@@ -73,7 +73,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(160, 372, 28, 28)
+region_rect = Rect2(292, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_16_8_16_8"]
 content_margin_left = 16.0
@@ -85,7 +85,47 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(464, 324, 28, 28)
+region_rect = Rect2(100, 1232, 28, 28)
+
+[sub_resource type="AtlasTexture" id="obi_ball_gloss"]
+atlas = ExtResource("1_swatk")
+region = Rect2(264, 0, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_health"]
+atlas = ExtResource("1_swatk")
+region = Rect2(0, 264, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_health_light"]
+atlas = ExtResource("1_swatk")
+region = Rect2(212, 264, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_lost"]
+atlas = ExtResource("1_swatk")
+region = Rect2(0, 476, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_mana"]
+atlas = ExtResource("1_swatk")
+region = Rect2(212, 476, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_mana_light"]
+atlas = ExtResource("1_swatk")
+region = Rect2(0, 688, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_mark"]
+atlas = ExtResource("1_swatk")
+region = Rect2(212, 688, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_rim"]
+atlas = ExtResource("1_swatk")
+region = Rect2(0, 900, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_pile_deck"]
+atlas = ExtResource("1_swatk")
+region = Rect2(212, 900, 96, 124)
+
+[sub_resource type="AtlasTexture" id="obi_pile_discard"]
+atlas = ExtResource("1_swatk")
+region = Rect2(312, 900, 80, 108)
 
 [sub_resource type="StyleBoxTexture" id="obi_panel_28_24_28_24"]
 content_margin_left = 28.0
@@ -97,7 +137,7 @@ texture_margin_left = 12.0
 texture_margin_top = 12.0
 texture_margin_right = 12.0
 texture_margin_bottom = 12.0
-region_rect = Rect2(324, 324, 36, 36)
+region_rect = Rect2(448, 1184, 36, 36)
 
 [sub_resource type="StyleBoxTexture" id="obi_slot_12_12_12_12"]
 content_margin_left = 12.0
@@ -109,7 +149,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(320, 372, 28, 28)
+region_rect = Rect2(484, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_slot_selected_12_12_12_12"]
 content_margin_left = 12.0
@@ -121,7 +161,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(352, 372, 28, 28)
+region_rect = Rect2(0, 1272, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_panel_20_16_20_16"]
 content_margin_left = 20.0
@@ -133,7 +173,19 @@ texture_margin_left = 12.0
 texture_margin_top = 12.0
 texture_margin_right = 12.0
 texture_margin_bottom = 12.0
-region_rect = Rect2(324, 324, 36, 36)
+region_rect = Rect2(448, 1184, 36, 36)
+
+[sub_resource type="StyleBoxTexture" id="obi_panel_12_16_12_16"]
+content_margin_left = 12.0
+content_margin_top = 16.0
+content_margin_right = 12.0
+content_margin_bottom = 16.0
+texture = ExtResource("1_swatk")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 12.0
+texture_margin_bottom = 12.0
+region_rect = Rect2(448, 1184, 36, 36)
 
 [resource]
 BarFamiliar/base_type = &"ProgressBar"
@@ -267,6 +319,17 @@ ButtonTitleFamiliar/styles/hover = SubResource("obi_button_hover_16_8_16_8")
 ButtonTitleFamiliar/styles/hover_pressed = SubResource("obi_button_pressed_16_12_16_4")
 ButtonTitleFamiliar/styles/normal = SubResource("obi_button_16_8_16_8")
 ButtonTitleFamiliar/styles/pressed = SubResource("obi_button_pressed_16_12_16_4")
+FightBall/icons/gloss = SubResource("obi_ball_gloss")
+FightBall/icons/health = SubResource("obi_ball_health")
+FightBall/icons/health_light = SubResource("obi_ball_health_light")
+FightBall/icons/lost = SubResource("obi_ball_lost")
+FightBall/icons/mana = SubResource("obi_ball_mana")
+FightBall/icons/mana_light = SubResource("obi_ball_mana_light")
+FightBall/icons/mark = SubResource("obi_ball_mark")
+FightBall/icons/rim = SubResource("obi_ball_rim")
+FightPile/colors/card_number = Color(0.08627451, 0.15294118, 0.34901962, 1)
+FightPile/icons/deck = SubResource("obi_pile_deck")
+FightPile/icons/discard = SubResource("obi_pile_discard")
 PanelFamiliar/base_type = &"PanelContainer"
 PanelFamiliar/styles/panel = SubResource("obi_panel_28_24_28_24")
 PanelSlotFamiliar/base_type = &"PanelContainer"
@@ -275,3 +338,5 @@ PanelSlotSelectedFamiliar/base_type = &"PanelContainer"
 PanelSlotSelectedFamiliar/styles/panel = SubResource("obi_slot_selected_12_12_12_12")
 PanelSmallFamiliar/base_type = &"PanelContainer"
 PanelSmallFamiliar/styles/panel = SubResource("obi_panel_20_16_20_16")
+PanelTightFamiliar/base_type = &"PanelContainer"
+PanelTightFamiliar/styles/panel = SubResource("obi_panel_12_16_12_16")

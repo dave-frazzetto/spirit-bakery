@@ -46,6 +46,10 @@ fight (1.7, 1.7 and 1.1 at 1920x1080). That leaves about 16 to 17 ms there. Phon
 **The level-up screen** then got an opaque background with the 3D off behind it (owner's choice): worth 18.7 ms at 2880x1620 and 5.5 at 1920x1080
 when switched off in the old build.
 
+**2027-01-02, the pixel fight screen** (balls of health and mana, piles as cards), fight with four enemies, before > after in one
+session: WebGL draw calls 259 > 228 at 1920x1080 and 264 > 233 at phone size; the time of a frame is the same within the noise
+(median 10.8 > 10.7 ms and 10.7 > 10.1 ms).
+
 ## What each thing cost before the changes
 
 Milliseconds of the graphics chip unless said otherwise. "-": within the noise.

@@ -62,6 +62,7 @@ var _flying: bool = false
 
 
 func _ready() -> void:
+	_link_hint.add_theme_stylebox_override(&"normal", get_theme_stylebox(&"panel", &"PanelBadge"))
 	custom_minimum_size = CardView.SIZE
 	_view.clicked.connect(func(_v: CardView) -> void:
 		if not InputMode.is_touch():

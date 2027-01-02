@@ -1,14 +1,16 @@
 @tool
 class_name LockGlyph
 extends Control
-## A small padlock drawn in code (placeholder art): the LOCKED Moonlight of the reserve meter, beside its number and on
+## A small padlock drawn in code, in hard pixels: the LOCKED Moonlight of the reserve meter, beside its number and on
 ## the silver zone of the bar ([MoonlightMeter]). [method draw_lock] draws one on any canvas item.
 
-@export var body_color: Color = Color(0.82, 0.84, 0.88):
+const ROWS: Array[String] = ["..###..", ".#...#.", ".#...#.", "#######", "#######", "###.###", "###.###", "#######"]
+
+@export var body_color: Color = Color8(232, 230, 245):
 	set(value):
 		body_color = value
 		queue_redraw()
-@export var outline_color: Color = Color(0.08, 0.07, 0.12, 0.95):
+@export var outline_color: Color = Color8(20, 16, 31):
 	set(value):
 		outline_color = value
 		queue_redraw()
@@ -27,18 +29,25 @@ static func draw_spend_lock(canvas: CanvasItem, rect: Rect2, body: Color, outlin
 	draw_lock(canvas, Rect2(rect.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), body, outline)
 
 
-## Draws a padlock filling the square [param rect] on [param canvas]: a shackle arc over a body with a keyhole.
+## Draws a padlock in the middle of [param rect] on [param canvas], as large as fits in whole steps of the UI's pixels (half
+## ones where there is no room for that), with an outline of one pixel (none when [param outline] is clear).
 static func draw_lock(canvas: CanvasItem, rect: Rect2, body: Color, outline: Color) -> void:
-	var s: float = minf(rect.size.x, rect.size.y)
-	var o: Vector2 = rect.position + (rect.size - Vector2(s, s)) * 0.5
-	var line: float = maxf(1.5, s * 0.14)
-	var centre := Vector2(o.x + s * 0.5, o.y + s * 0.44)
-	var radius: float = s * 0.22
-	canvas.draw_arc(centre, radius, PI, TAU, 12, outline, line + 2.0, true)
-	canvas.draw_arc(centre, radius, PI, TAU, 12, body, line, true)
-	var body_rect := Rect2(o.x + s * 0.18, o.y + s * 0.44, s * 0.64, s * 0.5)
-	canvas.draw_rect(body_rect.grow(1.0), outline)
-	canvas.draw_rect(body_rect, body)
-	canvas.draw_circle(body_rect.get_center() - Vector2(0.0, s * 0.04), maxf(1.0, s * 0.07), outline)
-	canvas.draw_rect(Rect2(body_rect.get_center().x - maxf(0.5, s * 0.025), body_rect.get_center().y - s * 0.02,
-			maxf(1.0, s * 0.05), s * 0.14), outline)
+	var fits: float = floorf(minf(rect.size.x / 9.0, rect.size.y / 10.0) / 4.0) * 4.0
+	var pixel: float = fits if fits >= 4.0 else 2.0
+	var from: Vector2 = (rect.get_center() - Vector2(7.0, 8.0) * pixel * 0.5).round()
+	if outline.a > 0.0:
+		for step: Vector2 in [Vector2(-pixel, 0.0), Vector2(pixel, 0.0), Vector2(0.0, -pixel), Vector2(0.0, pixel)]:
+			_draw_rows(canvas, from + step, pixel, outline)
+	_draw_rows(canvas, from, pixel, body)
+
+
+static func _draw_rows(canvas: CanvasItem, from: Vector2, pixel: float, color: Color) -> void:
+	for y: int in ROWS.size():
+		var start: int = -1
+		for x: int in ROWS[y].length() + 1:
+			var on: bool = x < ROWS[y].length() and ROWS[y][x] == "#"
+			if on and start < 0:
+				start = x
+			elif not on and start >= 0:
+				canvas.draw_rect(Rect2(from + Vector2(start, y) * pixel, Vector2(x - start, 1.0) * pixel), color)
+				start = -1

@@ -31,7 +31,7 @@ owner_paths = Array[String](["res://features/combat/logic/combat_engine.gd", "re
 [sub_resource type="Resource" id="m_sacrifice"]
 script = ExtResource("2")
 id = &"sacrifice"
-summary = "Once Obi's Heart is lit, any hand card can be sacrificed for 1 mana (drop it on the mana pool, the skull button or a right click)."
+summary = "Once Obi's Heart is lit, any hand card can be sacrificed for 1 mana (drop it on the blue mana ball, the skull button or a right click)."
 owner_paths = Array[String](["res://features/combat/logic/combat_engine.gd", "res://features/combat/scenes/combat_scene.gd", "res://features/combat/scenes/hand_card.tscn", "res://data/familiars/obi/"])
 
 [sub_resource type="Resource" id="m_aim"]
@@ -208,10 +208,17 @@ summary = "The keyword tooltips under a hovered card (Moonlight, Moon-phase, Spe
 teaches = Array[StringName]([&"sequences", &"moonlight_meter", &"spend_cards"])
 owner_paths = Array[String](["res://core/data_types/keyword_glossary.gd", "res://data/ui/keyword_glossary.tres"])
 
+[sub_resource type="Resource" id="o_sequence_icon_tooltip"]
+script = ExtResource("3")
+id = &"sequence_icon_tooltip"
+summary = "The icon on top of the sequence column (three cards: 1, 2, ...): its tooltip (long press on touch) says what links, that every card then plays again, where to drop a card, what fits next and what the held card would do."
+teaches = Array[StringName]([&"sequences"])
+owner_paths = Array[String](["res://features/combat/scenes/sequence_column.gd", "res://features/combat/scenes/sequence_column.tscn"])
+
 [sub_resource type="Resource" id="o_sacrifice_hints"]
 script = ExtResource("3")
 id = &"sacrifice_hints"
-summary = "The mana pool's hint while a card is dragged over it (\"Sacrifice: +N mana\", or \"Sacrifice is locked: light Obi's Heart\") and the sacrifice button's tooltip."
+summary = "The line over the mana ball while a hand card is held (\"Drop a card here: +N mana\") and while it is over the ball (\"Sacrifice: +N mana\", or \"Sacrifice is locked: light Obi's Heart\"), the ball's tooltip and the sacrifice button's tooltip."
 teaches = Array[StringName]([&"sacrifice"])
 owner_paths = Array[String](["res://features/combat/scenes/combat_scene.gd", "res://features/combat/scenes/hand_card.tscn", "res://features/combat/scenes/mana_pool.tscn"])
 
@@ -325,4 +332,4 @@ owner_paths = Array[String](["res://core/ui/sleep_idle_ring.gd", "res://core/day
 [resource]
 script = ExtResource("1")
 mechanics = Array[ExtResource("2")]([SubResource("m_sequences"), SubResource("m_moonlight_meter"), SubResource("m_spend_cards"), SubResource("m_swallowed_familiar"), SubResource("m_sacrifice"), SubResource("m_aim"), SubResource("m_expedition"), SubResource("m_gathering"), SubResource("m_ingredient_discovery"), SubResource("m_bones"), SubResource("m_obi_level_offers"), SubResource("m_sacrificial_wells"), SubResource("m_campfire"), SubResource("m_cauldron_merge"), SubResource("m_bone_shop"), SubResource("m_defeat_home"), SubResource("m_abandon_home"), SubResource("m_day_cycle"), SubResource("m_bake_plan"), SubResource("m_pastry_time"), SubResource("m_cafe_serving"), SubResource("m_cafe_counter"), SubResource("m_popularity"), SubResource("m_espresso"), SubResource("m_milk"), SubResource("m_going_to_sleep"), SubResource("m_book_familiars"), SubResource("m_book_upgrades"), SubResource("m_book_hexes")])
-onboardings = Array[ExtResource("3")]([SubResource("o_moonlight_reveal"), SubResource("o_moonlight_first_offer"), SubResource("o_moonlight_meter_tooltip"), SubResource("o_keyword_glossary"), SubResource("o_sacrifice_hints"), SubResource("o_level_reveal_first"), SubResource("o_ingredient_reveal"), SubResource("o_empty_book_note"), SubResource("o_recipe_appearance"), SubResource("o_cauldron_glow_after_defeat"), SubResource("o_cauldron_glow_after_abandon"), SubResource("o_shop_door_glow"), SubResource("o_sleep_moon_ring"), SubResource("o_book_tab_familiars"), SubResource("o_book_tab_upgrades"), SubResource("o_book_tab_hexes"), SubResource("o_espresso_tour"), SubResource("o_milk_tour"), SubResource("o_cauldron_instructions")])
+onboardings = Array[ExtResource("3")]([SubResource("o_moonlight_reveal"), SubResource("o_moonlight_first_offer"), SubResource("o_moonlight_meter_tooltip"), SubResource("o_keyword_glossary"), SubResource("o_sequence_icon_tooltip"), SubResource("o_sacrifice_hints"), SubResource("o_level_reveal_first"), SubResource("o_ingredient_reveal"), SubResource("o_empty_book_note"), SubResource("o_recipe_appearance"), SubResource("o_cauldron_glow_after_defeat"), SubResource("o_cauldron_glow_after_abandon"), SubResource("o_shop_door_glow"), SubResource("o_sleep_moon_ring"), SubResource("o_book_tab_familiars"), SubResource("o_book_tab_upgrades"), SubResource("o_book_tab_hexes"), SubResource("o_espresso_tour"), SubResource("o_milk_tour"), SubResource("o_cauldron_instructions")])

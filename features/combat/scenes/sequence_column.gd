@@ -1,15 +1,17 @@
 class_name SequenceColumn
-extends CombatDropZone
+extends PanelContainer
 ## The far-left sequence column (SDD 7.8): a scrollable vertical stack of overlapping entry views, newest
-## at the bottom. It is also a drop zone: playing a card means dropping it here. Under the hint it says
-## what the next card needs to link to the last (played-back) player entry. Its [SequenceJuice] overlay
-## glows, burns and fires fireworks as the shown sequence grows, and at the top tier the cards shake.
+## at the bottom. It is also a drop zone: playing a card means dropping it here, and while a card is held over it its frame
+## takes the colour of what would happen. It has no text of its own: the icon on top (three cards, 1, 2 and ...) explains it
+## in its tooltip, with what the next card needs to link to the last (played-back) player entry and what the held card would
+## do. Its [SequenceJuice] overlay glows, burns and fires fireworks as the shown sequence grows, and at the top tier the
+## cards shake.
 
 const ENTRY_SCENE: PackedScene = preload("res://features/combat/scenes/sequence_entry_view.tscn")
 
 @onready var _scroll: ScrollContainer = %Scroll
 @onready var _stack: VBoxContainer = %Stack
-@onready var _combo_label: Label = %ComboLabel
+@onready var _help: Control = %Help
 @onready var _juice: SequenceJuice = %Juice
 
 ## The fight's sequence rules (the scene sets the engine's tracker). Only its rules are read, never its
@@ -20,6 +22,15 @@ var rules: SequenceTracker = SequenceTracker.new():
 		if is_node_ready():
 			_refresh_combinations()
 
+# Onboarding: sequence_icon_tooltip (data/onboarding/catalogue.tres)
+## What the icon explains, before what fits next.
+@export_multiline var help_text: String = "Sequence: a card that costs 1 more than the last one links,\nand then every card in it plays again.\nDrop a card here to play it."
+
+## What the held card would do, and its colour ("" when none is held over the column).
+var _hint: String = ""
+var _hint_color: Color = Color.WHITE
+var _combinations: String = ""
+var _ring: StyleBoxTexture
 var _views: Dictionary[SequenceEntry, SequenceEntryView] = {}
 var _active: SequenceEntryView
 var _shake_time: float = 0.0
@@ -27,8 +38,46 @@ var _shaking: bool = false
 
 
 func _ready() -> void:
-	super()
+	_ring = get_theme_stylebox(&"panel", &"PanelRing").duplicate() as StyleBoxTexture
 	_refresh_combinations()
+
+
+## A card is held over the column: the frame takes [param color], the icon's tooltip adds [param text].
+func set_hint(text: String, color: Color) -> void:
+	_hint = text
+	_hint_color = color
+	_refresh_help()
+	queue_redraw()
+
+
+func clear_hint() -> void:
+	if _hint.is_empty():
+		return
+	_hint = ""
+	_refresh_help()
+	queue_redraw()
+
+
+## What the held card would do ("" when none is held over the column).
+func get_hint() -> String:
+	return _hint
+
+
+## The tooltip of the icon on top (tests).
+func get_help_text() -> String:
+	return _help.tooltip_text
+
+
+func _refresh_help() -> void:
+	_help.tooltip_text = "%s\n%s" % [help_text, _combinations] + ("" if _hint.is_empty() else "\n" + _hint)
+
+
+func _draw() -> void:
+	if _hint.is_empty():
+		return
+	_ring.modulate_color = _hint_color
+	for i: int in 2:
+		draw_style_box(_ring, Rect2(Vector2.ZERO, size).grow(-4.0 * (i + 1)))
 
 
 func add_entry(entry: SequenceEntry) -> void:
@@ -88,23 +137,26 @@ func clear() -> void:
 		remove_entry(entry)
 
 
-## The "what fits next" line shown under the hint (tests read this).
+## The "what fits next" line of the icon's tooltip (tests read this).
 func get_combination_text() -> String:
-	return _combo_label.text
+	return _combinations
 
 
 func _refresh_combinations() -> void:
+	_combinations = _next_text()
+	_refresh_help()
+
+
+func _next_text() -> String:
 	var shown: Array[SequenceEntry] = []
 	for entry: SequenceEntry in _views.keys():
 		shown.append(entry)
 	var last: SequenceEntry = SequenceTracker.last_player_in(shown)
 	if last == null:
-		_combo_label.text = "Any card starts a sequence"
-		return
+		return "Any card starts a sequence"
 	var wild: bool = rules.allowed.has(SequenceTracker.Combination.WILDCARD)
 	if wild and last.is_wildcard():
-		_combo_label.text = "Next: any card (Wildcard)"
-		return
+		return "Next: any card (Wildcard)"
 	var parts: PackedStringArray = []
 	var costs: Array[int] = rules.linking_costs(last)
 	if not costs.is_empty():
@@ -120,9 +172,8 @@ func _refresh_combinations() -> void:
 		# Moon-phase: any card links after it, but one that would not link by itself pays its Moonlight once when played.
 		parts.append("any other card for %d Moonlight" % last.card.moon_phase_cost)
 	if parts.is_empty():
-		_combo_label.text = "Nothing fits: the next card breaks it"
-		return
-	_combo_label.text = "Next: " + " or ".join(parts)
+		return "Nothing fits: the next card breaks it"
+	return "Next: " + " or ".join(parts)
 
 
 func get_entry_count() -> int:

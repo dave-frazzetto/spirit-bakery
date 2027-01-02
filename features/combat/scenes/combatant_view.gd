@@ -1,6 +1,6 @@
 class_name CombatantView
 extends Control
-## The witch or one enemy on the battlefield: placeholder body, health bar, block, traits, status counters
+## The witch or one enemy on the battlefield: placeholder body, health bar and block (enemies), traits, status counters
 ## and (enemies) the intent. It only displays what it is told; the combat scene feeds it values from the
 ## event playback. Lunge, hit flash, death fade and number popups are its own short tweens.
 
@@ -8,10 +8,8 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 
 ## Show the intent box above the body (enemies).
 @export var shows_intent: bool = true
-## Show the health bar and block counter.
+## Show the health bar and block counter (the witch's are on the [HealthBall]).
 @export var shows_health: bool = true
-## Colour of the health bar fill.
-@export var health_color: Color = Color(0.75, 0.2, 0.2)
 ## How far (pixels) the body lunges toward its target.
 @export_range(0, 400) var lunge_distance: float = 60.0
 ## How high (pixels) the body hops when it leaves or comes back ([method show_present]).
@@ -61,7 +59,6 @@ const POPUP_SCENE: PackedScene = preload("res://features/combat/scenes/number_po
 @onready var _name_label: Label = %NameLabel
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
-@onready var _grey_part: ColorRect = %GreyPart
 @onready var _block_label: Label = %BlockLabel
 @onready var _status_row: IntentRow = %StatusRow
 @onready var _foot_box: VBoxContainer = %FootBox
@@ -93,12 +90,6 @@ var _attack_bonus: int = 0
 @export var badge_outline_color: Color = Color(0.02, 0.01, 0.04, 1)
 ## Outline thickness of the badge texts, in pixels.
 @export_range(0, 16) var badge_outline_size: int = 4
-## Colour of the dark plate behind block, traits, statuses and the intent.
-@export var badge_plate_color: Color = Color(0.04, 0.03, 0.07, 0.78)
-## Plate content margins (x: left and right, y: top and bottom).
-@export var badge_plate_margin: Vector2 = Vector2(8, 2)
-## Corner radius of the badge plate.
-@export_range(0, 24) var badge_plate_corner: int = 6
 @export_group("")
 
 var _aimed: bool = false
@@ -110,16 +101,9 @@ func _ready() -> void:
 	_health_bar.visible = shows_health
 	_block_label.visible = false
 	_style_badges()
-	_intent_row.apply_badge_style(badge_outline_color, badge_outline_size, make_badge_plate())
-	_status_row.apply_badge_style(badge_outline_color, badge_outline_size, make_badge_plate())
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = health_color
-	fill.set_corner_radius_all(4)
-	_health_bar.add_theme_stylebox_override(&"fill", fill)
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0.2, 0.08, 0.08)
-	back.set_corner_radius_all(4)
-	_health_bar.add_theme_stylebox_override(&"background", back)
+	var plate: StyleBox = get_theme_stylebox(&"panel", &"PanelBadge")
+	_intent_row.apply_badge_style(badge_outline_color, badge_outline_size, plate)
+	_status_row.apply_badge_style(badge_outline_color, badge_outline_size, plate)
 	_aim_chevron.color = aim_color
 	_refresh_aim()
 	_hover_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -128,24 +112,11 @@ func _ready() -> void:
 	_body_holder.item_rect_changed.connect(_layout_hover_area)
 
 
-## A new dark plate under badge text, from the Badges exports (also for icon + number widgets).
-func make_badge_plate() -> StyleBoxFlat:
-	var plate := StyleBoxFlat.new()
-	plate.bg_color = badge_plate_color
-	plate.set_corner_radius_all(badge_plate_corner)
-	plate.content_margin_left = badge_plate_margin.x
-	plate.content_margin_right = badge_plate_margin.x
-	plate.content_margin_top = badge_plate_margin.y
-	plate.content_margin_bottom = badge_plate_margin.y
-	return plate
-
-
 func _style_badges() -> void:
 	for label: Label in [_intent_note_label, _name_label, _health_label, _block_label]:
 		label.add_theme_color_override(&"font_outline_color", badge_outline_color)
 		label.add_theme_constant_override(&"outline_size", badge_outline_size)
-	_block_label.add_theme_stylebox_override(&"normal", make_badge_plate())
-	_intent_box.add_theme_stylebox_override(&"panel", make_badge_plate())
+	_block_label.add_theme_stylebox_override(&"normal", get_theme_stylebox(&"panel", &"PanelBadge"))
 
 
 ## Sets the placeholder body and name.
@@ -158,13 +129,7 @@ func set_look(display_name: String, color: Color, texture: Texture2D = null) -> 
 	_body.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if texture != null else CanvasItem.TEXTURE_FILTER_PARENT_NODE
 
 
-## [param grey] (the witch under Oni's rules): health lost that a heal can still give back, shown after the fill.
-func show_health(health: int, max_health: int, grey: int = 0) -> void:
-	_grey_part.visible = grey > 0 and max_health > 0
-	if _grey_part.visible:
-		_grey_part.anchor_left = float(health) / max_health
-		_grey_part.anchor_right = float(mini(health + grey, max_health)) / max_health
-		_grey_part.tooltip_text = "Grey part (%d): health lost since you last ended a turn. Healing only refills this." % grey
+func show_health(health: int, max_health: int) -> void:
 	_health_bar.max_value = max_health
 	_health_bar.value = health
 	_health_label.text = "%d / %d" % [health, max_health]
