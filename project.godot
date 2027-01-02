@@ -74,6 +74,7 @@ directories/dtl_directory={
 "obi_no_ingredients": "res://features/dialogue/timelines/obi_no_ingredients.dtl",
 "obi_pastry_time": "res://features/dialogue/timelines/obi_pastry_time.dtl",
 "obi_pastry_time_touch": "res://features/dialogue/timelines/obi_pastry_time_touch.dtl",
+"obi_way_home": "res://features/dialogue/timelines/obi_way_home.dtl",
 "prologue_ambush": "res://features/dialogue/timelines/prologue_ambush.dtl",
 "prologue_arrival": "res://features/dialogue/timelines/prologue_arrival.dtl",
 "prologue_defeat": "res://features/dialogue/timelines/prologue_defeat.dtl",

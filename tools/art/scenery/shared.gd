@@ -11,6 +11,8 @@ const SHADOW_ALPHA := 0.45
 const CHAIN_SINKS: PackedFloat32Array = [0.5, 0.7, 0.87]
 ## The shades of a chain, dark to light: one step more than the ramp has.
 const CHAIN_SHADES: Array[String] = ["Neutral dark", "Dungeon cold dark", "Neutral shadow", "Neutral base", "Neutral light"]
+## The square of the small pentagram that takes her home: odd, so that it has a middle.
+const WAY_HOME_SIDE := 65
 
 
 func _draw_all() -> void:
@@ -35,6 +37,7 @@ func _draw_all() -> void:
 	piece("features/pastries", Vector2i(35, 19), _pastries, false)
 	piece("features/chained_spirit", Vector2i(90, 96), _chained_spirit, false)
 	piece("features/chained_spirit_chains", Vector2i(190, 180), _spirit_chains, false)
+	piece("features/pentagram_way_home", Vector2i(WAY_HOME_SIDE, WAY_HOME_SIDE), _way_home, false)
 
 
 ## For a small thing, so the heavy drawing still shows what it was.
@@ -483,3 +486,33 @@ func _chain(c: Canvas, path: PackedVector2Array, shade: int) -> void:
 			next += 6.0
 			ring = not ring
 		walked += step
+
+
+# --- The way home: the small pentagram flat on the floor where she arrives ----------------------------------------------
+
+## The boss's pentagram in a few plain lines: one ring, the star, a knot where each point meets the ring. No marks and no
+## second ring: at this size they would run together.
+func _way_home(c: Canvas) -> void:
+	c.grounded = false
+	var middle := Vector2.ONE * (WAY_HOME_SIDE / 2.0)
+	var lines: PackedByteArray = Canvas.cut(c.ellipse(middle, Vector2(30.4, 30.4)), c.ellipse(middle, Vector2(27.3, 27.3)))
+	var points: PackedVector2Array = []
+	for i: int in 5:
+		points.append(middle + Vector2.from_angle(-PI / 2.0 + TAU * i / 5.0) * 27.0)
+	for i: int in 5:
+		var from: Vector2 = points[i]
+		var to: Vector2 = points[(i + 2) % 5]
+		var side: Vector2 = (to - from).orthogonal().normalized() * 1.1
+		lines = Canvas.join(lines, c.polygon([from + side, to + side, to - side, from - side]))
+	var hearts: PackedByteArray = c.nothing()
+	for at: Vector2 in points:
+		lines = Canvas.join(lines, c.ellipse(at, Vector2(3.6, 3.6)))
+		hearts = Canvas.join(hearts, c.ellipse(at, Vector2(1.3, 1.3)))
+	c.outline(lines, "Moonlight yellow dark")
+	c.patch(lines, "Moonlight yellow base")
+	# The light runs along the upper left edge of every line.
+	for y: int in range(1, c.size.y):
+		for x: int in range(1, c.size.x):
+			if c.inside(lines, x, y) and not c.inside(lines, x - 1, y - 1):
+				c.dot(x, y, "Moonlight yellow light")
+	c.patch(hearts, "Moonlight yellow light")

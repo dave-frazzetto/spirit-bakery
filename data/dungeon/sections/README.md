@@ -23,6 +23,7 @@ enemies and gathering spots.
    west or east side, never the north, and the linter rejects a door anywhere else
    (ADR `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`); the feature chamber holds the `FeatureSpot`;
    an entry holds a `Spawn` marker and a gathering spot within 5.5 m of it (of several, each room keeps one), and no enemies.
+   The small pentagram that takes her home lies on the `Spawn`: 1.3 m round it stays free ground, spots keep 2 m and cosmetic slots 2.4 m off (`WayHome`, checked by the linter).
    A `GatheringSpot` is a place where a room may have one: `GatherPlanner` picks which stay and how often each can be used (ADR
    `one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total`). It carries no yields: what it gives is rolled by the room's depth when the room is built
    (`data/dungeon/ingredient_drop_settings.tres`, ADR `ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth`).

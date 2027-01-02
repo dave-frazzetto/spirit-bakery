@@ -105,6 +105,9 @@ func _random_run(run_seed: int) -> bool:
 		var node: MapNodeData = run.get_current_node()
 		_trace["rooms"] = room + 1
 		_trace["node"] = String(node.id)
+		if dungeon.get_state() == DungeonRun.State.DIALOGUE:
+			# A new game hears about the small pentagram in the second room.
+			await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
 		assert_eq(dungeon.get_state(), DungeonRun.State.EXPLORING, "exploring room %s" % node.id)
 		if _rng.randf() < 0.05:
 			_trace["end"] = "abandoned"

@@ -20,6 +20,9 @@ fights in [features/combat/README.md](../features/combat/README.md).
 - The final room holds the boss: the Abyss Devourer.
 - He is not there at first: the pentagram glows like the way home. Pressing "Go home" on it summons him out of it.
 - Once he is beaten, pressing it again ends the run.
+- She can also stop earlier: from the second room to the last one before the boss, a small yellow pentagram lies where she arrives.
+  Pressing it outside a fight asks first, then takes her home with everything she gathered and won, without the boss's rewards and
+  without any line about a defeat. Today's expedition is used up (ADR `a-small-pentagram-at-the-entrance-of-rooms-2-to-6-takes-the-witch-home`).
 - The summary follows, then the bakery.
 - Ingredients and Substance go to `GameState` as they are gathered or won.
 - The deck is unchanged after a run.

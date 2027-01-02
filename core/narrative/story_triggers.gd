@@ -11,7 +11,7 @@ extends RefCounted
 
 #region Triggers
 ## The dungeon host loaded a room and the witch can act in it (in the prologue: after the fall-in).
-## Fired by DungeonRun. Context: run_mode, node_id.
+## Fired by DungeonRun. Context: run_mode, node_id, way_home.
 const ROOM_ENTERED := &"room_entered"
 ## The camera has framed a fight, before the "Fight!" banner. Fired by DungeonRun for every fight.
 ## Context: run_mode, node_id, encounter.
@@ -107,8 +107,11 @@ const WELL_REPLY := &"well_reply"
 ## StringName: the kind of the approached find ([member FindData.id]).
 const FIND := &"find"
 
+## bool: the small pentagram that takes the witch home lies where she arrived in this room.
+const WAY_HOME := &"way_home"
+
 ## Every context key, for documentation and data checks.
-const CONTEXT_KEYS: Array[StringName] = [RUN_MODE, ENCOUNTER, NODE_ID, TOUCH, WELL_STATE, WELL_REPLY, FIND]
+const CONTEXT_KEYS: Array[StringName] = [RUN_MODE, ENCOUNTER, NODE_ID, TOUCH, WELL_STATE, WELL_REPLY, FIND, WAY_HOME]
 
 ## Values of [constant WELL_STATE].
 const WELL_READY := &"ready"

@@ -12,6 +12,9 @@ extends Resource
 @export var ingredient_drops: IngredientDropSettings
 ## Bones (run currency, spent in the shop) awarded for every enemy of a won encounter.
 @export_range(0, 99) var bones_per_enemy: int = 5
+## From this map level on, a small pentagram where the witch arrives takes her home with everything ([WayHome]). The final
+## room never has one, nor do the first room and the prologue (level 1).
+@export_range(2, 99) var way_home_from_level: int = 2
 @export_group("Obi level")
 ## Obi's EXP is the bones earned this run ([member RunState.bones_gained]). Level 1 costs this many enemies' bones
 ## ([code]first_level_enemies * bones_per_enemy[/code]); see [ObiLevel].

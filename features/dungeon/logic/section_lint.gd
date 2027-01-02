@@ -83,6 +83,18 @@ static func _check_roles(info: SectionInfo, problems: PackedStringArray) -> void
 				near = true
 		if not near:
 			problems.append("an entry section needs a gathering spot within 5.5 m of the Spawn")
+		if info.has_spawn:
+			# The small pentagram that takes her home lies there.
+			var things: Array[Vector2] = []
+			for spot: SectionInfo.Slot in info.spots:
+				things.append(spot.pos)
+			var covers: Array[Rect2] = []
+			for solid: SectionInfo.Solid in info.solids:
+				covers.append(solid.box)
+			problems.append_array(PackedStringArray(WayHome.problems(info.spawn, info.floors, info.walls, things, covers)))
+			for slot: SectionInfo.CosmeticSlotInfo in info.cosmetics:
+				if slot.pos.distance_to(info.spawn) < WayHome.SLOT_CLEAR:
+					problems.append("cosmetic slot at %s is too close to the way home at the spawn" % slot.pos)
 		if not info.optionals.is_empty() or not info.doors.is_empty():
 			problems.append("an entry section is peaceful: no enemies or doors")
 	elif info.has_spawn:

@@ -104,7 +104,7 @@ ADR `dungeon-art-on-the-platform-is-flat-unlit-pixel-sprites-in-the-3d-world`; t
 is on the platform (floor, walls, gates, props, gathering spots, characters) is a flat, unlit pixel sprite placed in
 the 3D world, never a 2D scene or TileMap. Light is painted in from the top left; no mirroring of a sprite once each
 side is drawn; glows are `GlowSprite`s: Moonlight yellow for lanterns, candles, open gates, the campfire and the
-pentagram while it says "Go home" (before the boss is summoned and once he is beaten; dark red without a glow in between), Obi blue for soul flames, green for the cauldron, red for nothing
+pentagram while it says "Go home" (before the boss is summoned and once he is beaten; dark red without a glow in between; the small one at the entrance always), Obi blue for soul flames, green for the cauldron, red for nothing
 (ADR `glows-are-stepped-additive-sprites-that-skip-shielded-drawings`; a new character sets `glow_proof`); never tint
 a character to fit a room. Every door stands on the far wall and faces the camera (ADR
 `dungeon-doors-stand-on-the-far-wall-and-face-the-camera`; `SectionLint`, `RoomPlanCheck` and `RoomLayoutCheck` reject
@@ -226,6 +226,8 @@ names) and one picture each. Never draw it anew, stretch it or turn it.
   diamond glow in two hard steps.
 - **Out** once the thing is used up or cannot be used now, and for the whole of a fight.
 - **The pentagram** is pressed, never stepped on: it has the star whenever it is yellow, also when it is the boss's trap.
+- **The small pentagram** at the entrance of rooms 2 to 6 takes her home. Always yellow, one drawing of its own (65x65, one ring and the star,
+  never the big one scaled). In a fight the drawing stays, without star and glow.
 - **Not on** dungeon gates (they glow yellow), decorations, walk-in finds or anything in the bakery and the cafe.
 
 ## Sizes and places

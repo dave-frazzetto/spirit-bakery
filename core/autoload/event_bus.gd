@@ -23,7 +23,7 @@ signal crafted_goods_changed()
 signal deck_changed()
 ## Emitted by GameState when a story flag is set.
 signal story_flag_changed(flag: StringName, value: bool)
-## Emitted by the dungeon when a run starts / ends (win, defeat or abandon).
+## Emitted by the dungeon when a run starts / ends (win, defeat, abandon or going home early).
 ## GameState listens to run_started to lock the door for the rest of the day.
 signal run_started()
 signal run_ended(won: bool)

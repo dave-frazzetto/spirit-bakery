@@ -317,6 +317,8 @@ static func clear_circles(context: SceneryContext) -> Array[Vector3]:
 		circles.append(_circle(context.well, WELL_CLEAR))
 	if context.centrepiece != null:
 		circles.append(_circle(context.centrepiece, CENTREPIECE_CLEAR))
+	if context.way_home_at != Vector2.INF:
+		circles.append(Vector3(context.way_home_at.x, context.way_home_at.y, WayHome.GROUND_CLEAR))
 	if context.pentagram != null:
 		circles.append(_circle(context.pentagram, PENTAGRAM_CLEAR))
 	# No tuft across the foot of a prop.

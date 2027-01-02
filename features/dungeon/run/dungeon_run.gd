@@ -19,7 +19,8 @@ extends Node
 ## then "Feed N bones" / "Leave"; its replies are [constant StoryTriggers.WELL_ANSWERED] beats; a feeding's heal flies
 ## as blood drops ([BloodDrops]) into the health bar. Centrepiece -> perk overlay (one use per visit; the shop
 ## never runs out of uses). Pentagram, pressed: the first time it is the trap that summons the boss ([method _summon_boss]),
-## once he is beaten -> run won, summary, bakery. Ingredients and substance go to GameState the moment they
+## once he is beaten -> run won, summary, bakery. The small one where she arrives ([WayHome], between the first and the
+## final room) asks, then ends the run with everything kept: summary, bakery ([method _go_home]). Ingredients and substance go to GameState the moment they
 ## are gathered or won; the deck lives only in the run. Lost: she brings home a few kinds of what the run gathered, picked
 ## in the scene [member bring_home_scene_id] ([BringHome]). Abandoned: the state from before the run comes back ([RunUndo]).
 ##
@@ -35,7 +36,7 @@ extends Node
 ## the flashback at any time. Nothing persistent changes: no run events, no rewards; the HUD only shows how to
 ## walk (no map, inventory, deck or abandon).
 
-enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED, WELL, TRAVEL, DISCOVERY, SUMMON }
+enum State { EXPLORING, FIGHT_INTRO, COMBAT, REWARD, PERK, MAP, INVENTORY, DIALOGUE, SUMMARY, ENDED, WELL, TRAVEL, DISCOVERY, SUMMON, ASK_HOME }
 
 const SUMMARY_ICON: PackedScene = preload("res://core/ui/item_icon.tscn")
 const SUMMARY_BOOK: RecipeBook = preload("res://data/recipe_book.tres")
@@ -73,6 +74,11 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 ## Label of the pause menu's abandon action, and what it says before it happens.
 @export var abandon_text: String = "Abandon run"
 @export_multiline var abandon_note: String = "Everything from this run is lost: ingredients, Substance, bones, new cards and levels. It will be as if you never left, and the door stays open today."
+## What the small pentagram at the entrance asks before it takes her home.
+@export_multiline var way_home_note: String = "You go home now, with everything you gathered and won. Today's expedition is then over: the door opens again tomorrow."
+## First line of the summary after beating the boss, and after going home by the small pentagram.
+@export var won_title: String = "Run complete!"
+@export var way_home_title: String = "Safely home!"
 ## Seconds of the camera glide that frames a fight.
 @export_range(0.0, 3.0, 0.05) var fight_glide_seconds: float = 0.6
 ## Seconds the "Fight!" banner stays before the card overlay fades in.
@@ -100,6 +106,7 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @onready var _return_button: Button = %ReturnButton
 @onready var _bone_burst: BoneBurst = %BoneBurst
 @onready var _well_panel: WellPanel = %WellPanel
+@onready var _way_home_panel: ConfirmPanel = %WayHomePanel
 @onready var _blood_drops: BloodDrops = %BloodDrops
 @onready var _gather_flight: GatherFlight = %GatherFlight
 @onready var _ingredient_reveal: IngredientReveal = %IngredientReveal
@@ -239,6 +246,8 @@ func _ready() -> void:
 		else:
 			SaveScenes.register(self, &"dungeon", _save_provider)
 		EventBus.game_menu_closed.connect(_on_game_menu_closed)
+		# Never two questions over each other: opening the menu is a no to this one.
+		EventBus.game_menu_opened.connect(_way_home_panel.decline)
 		# The pause menu's "Abandon run" (it says what is lost and asks first).
 		GameMenu.add_scene_action(abandon_text, abandon, abandon_note)
 	if not is_prologue():
@@ -246,6 +255,9 @@ func _ready() -> void:
 	_world.encounter_triggered.connect(_on_encounter_triggered)
 	_world.door_entered.connect(_on_door_entered)
 	_world.pentagram_used.connect(_on_pentagram_used)
+	_world.way_home_used.connect(_on_way_home_used)
+	_way_home_panel.confirmed.connect(_go_home)
+	_way_home_panel.declined.connect(_on_way_home_declined)
 	_world.centrepiece_used.connect(_on_centrepiece_used)
 	_world.gathered.connect(_on_gathered)
 	_world.interaction_changed.connect(_hud.set_interaction)
@@ -644,7 +656,7 @@ func _stage_beat_prop(trigger: StringName, encounter: EncounterData, at: Vector3
 ## A room was loaded (doors and the start): its beats play, then the witch explores.
 func _announce_room() -> void:
 	var before: State = _state
-	if not await _tell(StoryTriggers.ROOM_ENTERED):
+	if not await _tell(StoryTriggers.ROOM_ENTERED, null, State.DIALOGUE, {StoryTriggers.WAY_HOME: _world.get_way_home() != null}):
 		return
 	if _state == State.DIALOGUE and before == State.EXPLORING:
 		_set_state(State.EXPLORING)
@@ -1342,13 +1354,51 @@ func _on_pentagram_used() -> void:
 	_end_run(true)
 	# Won and recorded: nothing is left to abandon.
 	GameMenu.remove_scene_action(abandon_text)
-	_summary_label.text = _summary_text()
+	_show_summary(won_title)
+
+
+## The small pentagram where she arrived: nothing happens before she says yes. A save meanwhile holds the run as it is.
+func _on_way_home_used() -> void:
+	if _state != State.EXPLORING or is_prologue():
+		return
+	_set_state(State.ASK_HOME)
+	_way_home_panel.ask(way_home_note)
+
+
+func _on_way_home_declined() -> void:
+	if _state == State.ASK_HOME:
+		_set_state(State.EXPLORING)
+
+
+## She said yes: the run ends, not won and not lost, and everything gathered and won is kept (it is in [GameState] already).
+## No story moment is announced: nothing was lost and nobody was beaten.
+func _go_home() -> void:
+	if _state != State.ASK_HOME:
+		return
+	if not _discoveries.is_empty():
+		# The press granted something new that was still on its way to the bag: it is shown first.
+		await _play_discoveries()
+		if not is_inside_tree() or _state != State.EXPLORING:
+			return
+	_end_run(false)
+	GameMenu.remove_scene_action(abandon_text)
+	_show_summary(way_home_title)
+	# From here Continue leads to the bakery.
+	SaveGame.save_now(&"way_home")
+
+
+func get_way_home_panel() -> ConfirmPanel:
+	return _way_home_panel
+
+
+func _show_summary(title: String) -> void:
+	_summary_label.text = _summary_text(title)
 	_fill_summary_icons()
 	_set_state(State.SUMMARY)
 
 
-func _summary_text() -> String:
-	var lines: PackedStringArray = ["Run complete!", "", "Brought home:"]
+func _summary_text(title: String) -> String:
+	var lines: PackedStringArray = [title, "", "Brought home:"]
 	if run.gained.is_empty() and run.substance_gained <= 0:
 		lines.append("  nothing this time")
 	if run.bones_gained > 0:
@@ -1390,7 +1440,7 @@ func abandon() -> bool:
 	if is_prologue() or _state == State.ENDED or _fight_lost:
 		return false
 	if _state == State.SUMMARY:
-		# The run is already won and recorded: leaving now is just going home.
+		# The run is over and recorded: leaving now is just going home.
 		return_to_bakery()
 		return true
 	_abandoned = true
@@ -1446,6 +1496,8 @@ func _set_state(state: State) -> void:
 	_summary_overlay.visible = state == State.SUMMARY
 	if state != State.WELL:
 		_well_panel.close()
+	if state != State.ASK_HOME:
+		_way_home_panel.hide()
 	# Combat and perk overlays have their own UI; elsewhere the HUD shows the run.
 	_hud.visible = state != State.COMBAT and state != State.PERK and state != State.SUMMARY and state != State.ENDED \
 		and state != State.TRAVEL

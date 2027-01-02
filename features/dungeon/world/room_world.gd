@@ -15,6 +15,8 @@ signal door_entered(slot: int)
 ## The witch pressed interact on the pentagram while it is yellow (final room): the boss is beaten and it takes her home, or
 ## he still waits under it ([method RoomRules.is_boss_waiting]) and the host summons him ([method begin_summon]).
 signal pentagram_used
+## The witch pressed interact on the small pentagram where she arrived ([WayHome]): the host asks whether she goes home.
+signal way_home_used
 ## The witch used the perk centrepiece.
 signal centrepiece_used(kind: MapNodeData.Kind)
 ## A press on a [GatheringSpot], or the [HiddenIngredient] she walked onto ([param source], null once it is gone), is
@@ -32,6 +34,7 @@ signal well_approached(well: SacrificialWell)
 signal find_approached(kind: StringName)
 
 const FEATURE_SCENE: PackedScene = preload("res://features/dungeon/world/centrepiece.tscn")
+const WAY_HOME_SCENE: PackedScene = preload("res://features/dungeon/world/way_home.tscn")
 const FRIEND_SCENE: PackedScene = preload("res://features/dungeon/world/freed_friend.tscn")
 ## How far in front of the camera [method warm_up_effects] draws, in metres.
 const WARM_UP_DISTANCE := 3.0
@@ -122,6 +125,9 @@ var _hidden_ingredient: HiddenIngredient
 var _doors: Array[ExitDoor] = []
 var _centrepiece: Centrepiece
 var _pentagram: Pentagram
+## The small pentagram where she arrives (null: the room has none), and when a press on it counts.
+var _way_home: Pentagram
+var _way_home_rules := WayHome.new()
 var _well: SacrificialWell
 var _find: WalkInFind
 var _find_told: bool = false
@@ -353,6 +359,8 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 	_layout_slot.add_child(_layout)
 	if _pentagram != null:
 		_hide_boss()
+	if WayHome.is_in(node, used_settings):
+		_place_way_home()
 	_backdrop.fit_to(_floor_bounds())
 	_apply_look_to_room()
 	_apply_light(_layout.light_scale)
@@ -428,6 +436,7 @@ func _land(witch_to: Vector3, obi_to: Vector3) -> void:
 func set_exploring(enabled: bool) -> void:
 	_exploring = enabled
 	_witch.input_enabled = enabled
+	_way_home_rules.rest()
 	if not enabled:
 		flush_gathering()
 		_witch.stop()
@@ -964,6 +973,11 @@ func get_pentagram() -> Pentagram:
 	return _pentagram
 
 
+## The small pentagram that takes her home from where she arrived, or null.
+func get_way_home() -> Pentagram:
+	return _way_home
+
+
 func get_rules() -> RoomRules:
 	return _rules
 
@@ -1072,6 +1086,14 @@ func use_pentagram() -> bool:
 	if _pentagram == null or not _pentagram.is_active():
 		return false
 	pentagram_used.emit()
+	return true
+
+
+## Uses the small pentagram where she arrived. Returns true when way_home_used was emitted: never in a fight or the grace.
+func use_way_home() -> bool:
+	if _way_home == null or not _exploring or not WayHome.can_use(_rules):
+		return false
+	way_home_used.emit()
 	return true
 
 
@@ -1355,6 +1377,9 @@ func _collect_obstacles(node: Node, skip: Node, rects: Array[Rect2], solids: Arr
 	var fought := skip as WorldEnemy
 	if node is Pentagram and fought != null and fought.role == RoomRules.Role.BOSS:
 		return
+	# The small one is only a drawing on the floor: a fight stands on it.
+	if node == _way_home and node != null:
+		return
 	# A find or a prop is gone for the fight: its boxes must not take a fight's places (without fades it stays, and counts).
 	if (node is WalkInFind or node is SolidFoot) and (fight_layout == null or fight_layout.fades_enabled):
 		return
@@ -1506,7 +1531,7 @@ func _sight_targets() -> Array[FightOcclusion.ActorBox]:
 	var things: Array[Node3D] = []
 	things.append_array(_spots)
 	things.append_array(_doors.filter(func(door: ExitDoor) -> bool: return door.is_used()))
-	things.append_array([_centrepiece, _pentagram, _well])
+	things.append_array([_centrepiece, _pentagram, _way_home, _well])
 	for thing: Node3D in things:
 		if thing != null and thing.is_visible_in_tree() and SeeThroughRule.is_near(at, thing.global_position, near):
 			boxes.append(FightOcclusion.ActorBox.make(thing.global_position, 1.0, 0.5))
@@ -1675,6 +1700,7 @@ func _check_find() -> void:
 
 
 func _check_interaction() -> void:
+	_way_home_rules.tick(Input.is_action_pressed(&"interact"))
 	var best: Node3D = null
 	var best_dist: float = INF
 	for spot: GatheringSpot in _spots:
@@ -1696,6 +1722,10 @@ func _check_interaction() -> void:
 	if _pentagram != null and _pentagram.is_in_reach(_witch) \
 			and _pentagram.global_position.distance_to(_witch.global_position) < best_dist:
 		best = _pentagram
+	# A gathering spot beside it wins when she stands nearer to that.
+	if _way_home != null and _way_home_rules.is_ready(_rules) and _way_home.is_in_reach(_witch) \
+			and _way_home.global_position.distance_to(_witch.global_position) < best_dist:
+		best = _way_home
 	if best == null:
 		_prompt.visible = false
 		return
@@ -1709,6 +1739,8 @@ func _check_interaction() -> void:
 			harvest(best as GatheringSpot)
 		elif best is SacrificialWell:
 			approach_well()
+		elif best == _way_home:
+			use_way_home()
 		elif best is Pentagram:
 			use_pentagram()
 		else:
@@ -1919,6 +1951,14 @@ func _place_feature(node: MapNodeData) -> Centrepiece:
 	piece.kind = node.kind
 	spots[0].add_child(piece)
 	return piece
+
+
+## Lays the small pentagram that takes her home where she arrives. The layout is in the tree.
+func _place_way_home() -> void:
+	_way_home = WAY_HOME_SCENE.instantiate() as Pentagram
+	_layout.add_child(_way_home)
+	_way_home.global_position = _layout.get_spawn_position() * Vector3(1, 0, 1)
+	_way_home.set_active(true)
 
 
 ## Replaces the gathering spot the layout's [member RoomLayout.well_spot] names with a sacrificial well (same place), whose
@@ -2235,6 +2275,8 @@ func _make_scenery_context(floors: Array[Rect2], walls: Array[Rect2]) -> Scenery
 	context.pentagram = _pentagram
 	if _pentagram != null:
 		context.pentagram_at = Vector2(_pentagram.global_position.x, _pentagram.global_position.z)
+	if _way_home != null:
+		context.way_home_at = Vector2(_way_home.global_position.x, _way_home.global_position.z)
 	context.layout = _layout
 	context.witch = _witch
 	context.camera = _camera
@@ -2387,6 +2429,7 @@ func _clear_layout() -> void:
 	_doors.clear()
 	_centrepiece = null
 	_pentagram = null
+	_way_home = null
 	_well = null
 	_find = null
 	_approach = null
