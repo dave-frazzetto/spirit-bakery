@@ -331,15 +331,18 @@ the older flow tests walk stitched rooms too (`DungeonTestSupport.load_map()` ke
 
 ADR `the-boss-is-summoned-by-pressing-the-pentagram`. The arena is silent and empty, the pentagram is yellow with its star and says
 "E: go home". It is pressed, never stepped on (`Pentagram.is_in_reach`). The first press is a trap (`DungeonRun._summon_boss`,
-state `SUMMON`, input locked, about 3.5 s): it turns red, the witch and Obi hop back to their fight places and the camera
+state `SUMMON`, input locked, about 6 s): it turns red, the witch and Obi hop back to their fight places and the camera
 takes in the whole scene below the HUD, `SummonCircle` opens under it, the boss floats up out of the floor (`WorldEnemy.rise`; the ground hides what is still below, so it works for any
-drawing), `BossGloom.close_in` brings the dark, the view shakes (camera only), his music starts and the fight opens like any other.
-He fights where he rose (`FightPlanRequest.enemy_stays_at`). Beaten, the pentagram is yellow again and the same press goes home.
+drawing) until he floats about 3 m above it, `BossGloom.close_in` brings the dark, then he screams, the view shakes (camera only), his music starts and the fight opens like any other.
+He fights where he rose (`FightPlanRequest.enemy_stays_at`: the formation never widens in depth round him) and floats the whole time with a slow bob
+(`WorldEnemy.set_floating`, set as the room loads, so a resumed fight has it too): his actor is up there, so badges, aim, hits and camera follow; shadow, body and spawned allies stay on
+the floor. He dives at the witch when he attacks and falls as he fades. Beaten, the pentagram is yellow again and the same press goes home.
 
 - **Rule:** `RoomRules.hide_boss` / `is_boss_waiting` / `summon_boss`, node-free. A waiting boss is alive and not beaten; he cannot be touched.
-- **Numbers and drawing:** `data/dungeon/boss_summon.tres` (`BossSummonSettings`: every time, the shake's size, the circle's frames).
+- **Numbers and drawing:** `data/dungeon/boss_summon.tres` (`BossSummonSettings`: every time, `float_height` and the bob, the shake's size, the scream and its volume, the circle's frames).
+- **Scream:** `assets/audio/sfx/boss_scream.wav`, a placeholder from `tools/sfx/generate_boss_sfx.py`, on the SFX bus.
 - **Saves:** nothing about the summon is saved. Quit before or during it: back at the entrance, not summoned. Quit in the fight: the
-  fight goes on at once, him there, in his dark.
+  fight goes on at once, him up there, in his dark, the witch before him (`begin_fight_now` brings her from the entrance).
 - Pictures: `dungeon_scenery_probe.gd "?part=summon"`, and `"?part=summonbutton&touch=1"` for the touch button.
 
 ## The edge of the abyss (start node)

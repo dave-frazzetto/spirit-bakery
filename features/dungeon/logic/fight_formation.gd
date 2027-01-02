@@ -256,7 +256,8 @@ static func first_free_place(candidates: Array[Vector3], occupied: Array[Vector3
 ## [constant Variant.ROW] (each per [member FightLayoutSettings] switches); the first that fits the floor wins,
 ## else [constant Variant.NONE]. [param badge_spread] is an optional [code]Callable(variant, offsets, centre) -> float[/code]:
 ## a factor above 1 widens the formation (up to [member FightLayoutSettings.spread_iterations] times, the last
-## fitting widening is kept). Spacings, row and party gaps scale by the request's boss size.
+## fitting widening is kept; one that would move an enemy who stays put is not). Spacings, row and party gaps scale by
+## the request's boss size.
 static func plan(request: FightPlanRequest, badge_spread: Callable = Callable()) -> FightPlan:
 	var s: FightLayoutSettings = request.settings if request.settings != null else FightLayoutSettings.new()
 	var variants: Array[int] = []
@@ -280,13 +281,16 @@ static func _plan_variant(request: FightPlanRequest, s: FightLayoutSettings, var
 	var scale := 1.0
 	var fitted: FightPlan = null
 	var size: float = request.size_scale
+	var stays: bool = request.enemy_stays_at != Vector2.INF and request.enemy_count > 0
 	for attempt: int in s.spread_iterations + 1:
 		var offsets: Array[Vector2]
 		var places: Array[Vector2] = []
 		var split := 0.0
+		# Who stays put is not pushed away: a wider formation round him only stands wider side by side.
+		var gap_scale: float = 1.0 if stays else scale
 		if depth:
 			var layout: Dictionary = depth_layout(request.enemy_count, s.ally_spacing * scale,
-					s.depth_enemy_spacing * size * scale, s.depth_row_gap * size * scale, s.depth_party_gap * size * scale,
+					s.depth_enemy_spacing * size * scale, s.depth_row_gap * size * gap_scale, s.depth_party_gap * size * gap_scale,
 					s.depth_lateral_offset, variant == Variant.DEPTH_MIRRORED)
 			offsets = layout["offsets"]
 			places = layout["places"]
@@ -295,10 +299,10 @@ static func _plan_variant(request: FightPlanRequest, s: FightLayoutSettings, var
 			offsets = row_slot_offsets(request.enemy_count, s.ally_spacing * scale,
 					s.enemy_spacing * size * scale, s.group_gap)
 		var preferred: Vector2 = request.preferred
-		if request.enemy_stays_at != Vector2.INF and request.enemy_count > 0:
+		if stays:
 			preferred = request.enemy_stays_at - offsets[FIRST_ENEMY_INDEX]
 		var centre: Vector2 = _clear_centre(request, preferred, s, offsets, depth)
-		if centre == Vector2.INF:
+		if centre == Vector2.INF or (stays and fitted != null and not centre.is_equal_approx(preferred)):
 			break
 		var p := FightPlan.new()
 		p.variant = variant
