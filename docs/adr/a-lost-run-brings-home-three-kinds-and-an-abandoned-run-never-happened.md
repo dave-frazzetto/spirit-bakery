@@ -33,7 +33,8 @@ A lost and an abandoned run both kept everything gathered, so a defeat cost noth
 - The rules are node-free (`BringHome`). The choice is a scene of its own, `bring_home` (today's inventory on a covered background),
   not an overlay of the dungeon: it has no Abandon action, the 3D room is gone, and it saves and resumes like any other scene.
   Its saved data is what the run gathered; the pantry keeps everything until "Yes".
-- There is no way round it. From the moment the fight is lost a save continues at that scene (`SaveScenes.KEY_CONTINUE_DATA` lets a
+- There is no way round it. From the moment the rules settle the fight as lost (`CombatScene.fight_lost`, before the killing blow and the
+  banner are shown) a save continues at that scene (`SaveScenes.KEY_CONTINUE_DATA` lets a
   redirect carry data), the game saves at once, and the run can no longer be abandoned.
 - It is skipped when the run gathered nothing but Substance.
 

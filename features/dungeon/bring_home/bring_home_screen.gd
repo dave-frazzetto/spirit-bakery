@@ -77,9 +77,9 @@ func confirm_panel() -> ConfirmPanel:
 	return _confirm
 
 
-## False while Obi speaks, and once she is on her way.
+## False while Obi speaks, while "Are you sure?" is open (it says what these picks lose), and once she is on her way.
 func is_ready_to_pick() -> bool:
-	return not _blocker.visible and not _leaving
+	return not _blocker.visible and not _confirm.visible and not _leaving
 
 
 ## Picks or unpicks the kind [param id].

@@ -60,11 +60,23 @@ alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(280, 72)
 layout_mode = 2
+focus_neighbor_left = NodePath("../YesButton")
+focus_neighbor_top = NodePath(".")
+focus_neighbor_right = NodePath("../YesButton")
+focus_neighbor_bottom = NodePath(".")
+focus_next = NodePath("../YesButton")
+focus_previous = NodePath("../YesButton")
 text = "Actually..."
 
 [node name="YesButton" type="Button" parent="Center/Panel/Box/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(280, 72)
 layout_mode = 2
+focus_neighbor_left = NodePath("../CalmButton")
+focus_neighbor_top = NodePath(".")
+focus_neighbor_right = NodePath("../CalmButton")
+focus_neighbor_bottom = NodePath(".")
+focus_next = NodePath("../CalmButton")
+focus_previous = NodePath("../CalmButton")
 theme_type_variation = &"ButtonWarning"
 text = "Yes"

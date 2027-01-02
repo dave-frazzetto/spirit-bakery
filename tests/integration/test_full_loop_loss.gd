@@ -199,6 +199,46 @@ func test_a_lost_run_keeps_three_kinds_and_the_pantry_and_has_no_way_round() -> 
 		assert_eq(GameState.get_ingredient_count(kinds[i]), 3 if i < GameState.carry_home_kinds else 1, "%s" % kinds[i])
 
 
+func test_a_defeat_is_final_before_the_killing_blow_is_shown() -> void:
+	GameState.set_flag(&"first_defeat_seen")
+	var dungeon: DungeonRun = await enter_dungeon_on(7)
+	var gain: Dictionary[StringName, int] = {_real_ids(1)[0]: 2}
+	GameState.add_ingredients(gain)
+	dungeon.get_run().record_drops(gain)
+	var scene: CombatScene = await start_fight(dungeon, guard_for(dungeon.get_world(), 0))
+	assert_eq(String(SaveScenes.snapshot()["id"]), "dungeon", "the fight is still open")
+	assert_true(GameMenu.has_scene_action(dungeon.abandon_text))
+	scene.set_instant(false)
+	scene.get_engine().set_witch_health(0)
+	scene._present(scene.get_engine().take_events())
+	assert_not_null(dungeon.get_combat_overlay(), "the end still plays")
+	assert_eq(String(SaveScenes.snapshot()["id"]), "bring_home")
+	assert_false(GameMenu.has_scene_action(dungeon.abandon_text))
+	assert_false(dungeon.abandon())
+	scene.return_to_caller()
+	assert_not_null(await wait_for_home())
+
+
+func test_the_question_keeps_the_focus_and_the_picks() -> void:
+	var kinds: Array[StringName] = _real_ids(GameState.carry_home_kinds)
+	await _lose_with(kinds)
+	var screen: BringHomeScreen = await wait_for_bring_home()
+	press(screen, "GoHomeButton")
+	var panel: ConfirmPanel = screen.confirm_panel()
+	for action: StringName in [&"ui_focus_next", &"ui_focus_prev", &"ui_left", &"ui_right", &"ui_up", &"ui_down"]:
+		for i: int in 3:
+			var key := InputEventAction.new()
+			key.action = action
+			key.pressed = true
+			get_viewport().push_input(key)
+			assert_true(panel.is_ancestor_of(get_viewport().gui_get_focus_owner()), "%s stays in the question" % action)
+	screen.toggle(kinds[0])
+	assert_true(screen.choice().is_picked(kinds[0]), "no pick changes under the question")
+	panel.decline()
+	screen.toggle(kinds[0])
+	assert_false(screen.choice().is_picked(kinds[0]), "after going back it does")
+
+
 ## The state GameState would save, without the lines that were heard.
 func _saved_state() -> Dictionary:
 	var state: Dictionary = JSON.parse_string(JSON.stringify(GameState.to_dict()))

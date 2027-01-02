@@ -255,7 +255,7 @@ Shared 2.5D room pieces.
 - `open_settings` and `close_settings` drive that overlay, which in game is reached from the game menu only.
 - `add_scene_action(label, action, confirm_note)` adds an action; with a note (what is lost) the menu asks first.
   `remove_scene_action(label)` takes it away again.
-- `confirm_panel/` is the shared `ConfirmPanel` ("Are you sure?", "Actually...", "Yes"): `ask(note)`, then `confirmed` or
+- `confirm_panel/` is the shared `ConfirmPanel` ("Are you sure?", "Actually...", "Yes"; it keeps the keyboard focus): `ask(note)`, then `confirmed` or
   `declined`. Use it for whatever cannot be undone.
 - `pause_button/` is its `PauseButton`: always 80x72 at the same place top right, in every scene. Nothing may stand under it:
   neighbours end at `PauseButton.NEIGHBOUR_RIGHT`. Pressing it again closes the menu.

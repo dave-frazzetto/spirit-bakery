@@ -2,6 +2,7 @@ class_name ConfirmPanel
 extends Control
 ## "Are you sure?" over a dimmed screen, for what cannot be undone: a line that says what is lost, "Actually..." (calm,
 ## goes back; Esc does the same and it has the focus) and "Yes" (the warning button). Hidden until [method ask].
+## The keyboard focus stays on its two buttons (their focus neighbours in the scene), never on what is behind.
 
 signal confirmed()
 signal declined()

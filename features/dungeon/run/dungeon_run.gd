@@ -152,7 +152,7 @@ var _requested_map_seed: int = -1
 ## The state at the start of the running fight ([method RunSave.checkpoint]); saves write it while it lasts, so a quit
 ## during a fight (or its closing lines) restarts the fight. Empty outside a fight.
 var _fight_checkpoint: Dictionary = {}
-## The run is lost (its closing lines may still play): the defeat is final, a save now continues where she picks what to
+## The run is lost (the killing blow, the banner or the closing lines may still play): the defeat is final, a save now continues where she picks what to
 ## carry home, and the run can no longer be abandoned.
 var _fight_lost: bool = false
 ## GameState before this run ([method RunUndo.snapshot]), saved with the run: what [method abandon] brings back.
@@ -478,11 +478,20 @@ func _resume_run(saved: Dictionary) -> void:
 #endregion
 
 
-## The run is lost, for good from this moment on: the closing lines play, then she picks what to carry home (straight home
-## when the run gathered nothing).
-func _lose_run(encounter: EncounterData = null) -> void:
+## The defeat is final from here on. A lost fight calls it the moment its rules are settled, before the killing blow shows,
+## so this save is silent: the corner icon would give the end away.
+func _settle_loss() -> void:
+	if _fight_lost:
+		return
 	_fight_lost = true
 	GameMenu.remove_scene_action(abandon_text)
+	SaveGame.save_now(&"fight_lost", false)
+
+
+## The run is lost: the closing lines play, then she picks what to carry home (straight home
+## when the run gathered nothing).
+func _lose_run(encounter: EncounterData = null) -> void:
+	_settle_loss()
 	SaveGame.save_now(&"fight_lost")
 	if not await _tell(StoryTriggers.FIGHT_LOST, encounter):
 		return
@@ -975,6 +984,8 @@ func _start_combat(enemy: WorldEnemy, forced_seed: int = -1) -> void:
 		return
 	_combat.connect(&"combat_finished", _on_combat_finished, CONNECT_ONE_SHOT)
 	_combat.connect(&"witch_fell", _fade_prologue_music)
+	if not is_prologue():
+		_combat.connect(&"fight_lost", _settle_loss)
 	_set_state(State.COMBAT)
 	_combat_slot.add_child(_combat)
 

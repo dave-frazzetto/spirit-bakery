@@ -649,7 +649,8 @@ at the start and saved with the run; only story flags stay), announces `run_aban
 A new player's first abandoned run gets Obi's lines and the
 cauldron glow at home (ADR `abandoning-the-first-run-teaches-the-cauldron-through-a-flag-only-story-beat-fired-at-once`).
 
-**A lost run** (`DungeonRun._lose_run`) plays its closing lines, then opens the scene `bring_home` (`bring_home/`): the inventory's grid
+**A lost run** is final the moment the fight's rules settle it (`CombatScene.fight_lost`, before the killing blow and the DEFEAT banner
+show): from then on a save leads to the bring-home screen and Abandon run is gone. `DungeonRun._lose_run` then plays its closing lines, then opens the scene `bring_home` (`bring_home/`): the inventory's grid
 with what this run gathered, where she picks up to `GameState.carry_home_kinds` kinds, each in full (`logic/bring_home.gd`, node-free).
 Substance is always kept and the pantry from before is not at risk. Obi's line is the trigger `bring_home_opened`. Skipped when
 nothing but Substance was gathered.
@@ -661,7 +662,7 @@ nothing but Substance was gathered.
 A run is saved at room level (PRD `save-game` FR-13, ADR `dungeon-resume-is-room-level-and-fights-restart-from-turn-1`). `DungeonRun` registers `_save_provider` with `SaveScenes` when the run walks a generated map (injected `map_data`, as in tests, and the prologue are not saved). The data (`RunSave`, node-free): the map seed and the map settings fingerprint (the map is rebuilt, never stored; a changed rule or number drops the run), `RunState.to_dict()`, the room's changing state (`RoomWorld.snapshot_state()`: presses left per gathering spot by its path inside the layout, names of beaten enemies), the Obi offer on screen, `announced` (the room's arrival lines finished; false replays them), the fight checkpoint, the once-per-run story records and `before`, the GameState from before the run.
 
 - Autosaves: room entered, fight start, fight won (after substance and bones are in the run, so the save holds the win).
-- A fight is never saved mid-turn. At fight start `_fight_checkpoint` keeps the run, the room and the fight seed; every save while the fight lasts (manual, focus-out, main menu, even the closing dialogue) writes it, and Continue starts that fight again at once from turn 1 with the same seed.
+- A fight is never saved mid-turn. At fight start `_fight_checkpoint` keeps the run, the room and the fight seed; every save until the fight is won or lost (manual, focus-out, main menu) writes it, and Continue starts that fight again at once from turn 1 with the same seed.
 - Open overlays (perk, shop, well, inventory, map, deck) are not restored: their effects are already in the run. A pending Obi offer comes back with the same three cards (the level counts as offered only once chosen or skipped).
 - A lost run saves as the bring-home screen with what was gathered (`SaveScenes.KEY_CONTINUE_DATA`), from the moment the fight is lost.
 - An ended run, or one that cannot be described (a card without a path or merge recipe), saves as the bakery (`SaveScenes.KEY_CONTINUE_AS`).
