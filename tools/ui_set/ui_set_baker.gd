@@ -46,6 +46,8 @@ const PANEL_SPACE := Vector4(28, 24, 28, 24)
 const LARGE_SPACE := Vector4(56, 40, 56, 44)
 const SMALL_SPACE := Vector4(20, 16, 20, 16)
 const BUTTON_SPACE := Vector4(16, 8, 16, 8)
+## Tabs are as high as the other buttons.
+const TAB_SPACE := Vector4(28, 20, 28, 16)
 const FULL_SPACE := Vector4(4, 4, 4, 4)
 const PLATE_ALPHA := 0.75
 const STICK_ALPHA := 0.6
@@ -276,10 +278,10 @@ func _bars(theme: Theme) -> void:
 func _inputs(theme: Theme) -> void:
 	var white: Color = _palette.named("Witch white light")
 	for type: StringName in [&"TabBar", &"TabContainer"]:
-		theme.set_stylebox(&"tab_unselected", type, _box("tab", Vector4(20, 10, 20, 8)))
-		theme.set_stylebox(&"tab_hovered", type, _box("tab_hover", Vector4(20, 10, 20, 8)))
-		theme.set_stylebox(&"tab_disabled", type, _faded(_box("tab", Vector4(20, 10, 20, 8)), 0.5))
-		theme.set_stylebox(&"tab_selected", type, _box("tab_selected", Vector4(20, 10, 20, 8)))
+		theme.set_stylebox(&"tab_unselected", type, _box("tab", TAB_SPACE))
+		theme.set_stylebox(&"tab_hovered", type, _box("tab_hover", TAB_SPACE))
+		theme.set_stylebox(&"tab_disabled", type, _faded(_box("tab", TAB_SPACE), 0.5))
+		theme.set_stylebox(&"tab_selected", type, _box("tab_selected", TAB_SPACE))
 		theme.set_stylebox(&"tab_focus", type, _box("focus", FULL_SPACE))
 		theme.set_color(&"font_selected_color", type, _brown("light"))
 		theme.set_color(&"font_unselected_color", type, white)
