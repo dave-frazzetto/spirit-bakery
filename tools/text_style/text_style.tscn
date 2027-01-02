@@ -122,7 +122,7 @@ offset_top = 440.0
 offset_right = 1540.0
 offset_bottom = 840.0
 theme = ExtResource("5")
-theme_type_variation = &"GrimoirePageLeft"
+theme_type_variation = &"PanelPage"
 
 [node name="Page" type="VBoxContainer" parent="Book"]
 layout_mode = 2

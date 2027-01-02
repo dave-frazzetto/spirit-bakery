@@ -83,8 +83,8 @@ extends Node3D
 @export_group("Sign")
 @export var open_sign_text: String = "OPEN"
 @export var closed_sign_text: String = "CLOSED"
-@export var open_sign_color: Color = Color(0.55, 1.0, 0.55)
-@export var closed_sign_color: Color = Color(1.0, 0.45, 0.4)
+@export var open_sign_colour: String = "Green base"
+@export var closed_sign_colour: String = "Parasite red light"
 
 @export_group("Prompts")
 ## Floating prompts (keyboard).
@@ -123,7 +123,7 @@ extends Node3D
 @export var ready_text: String = "Pastries ready: open the shop at the sign."
 @export var done_text: String = "Closed for today. Open again after tomorrow's Pastry Time."
 ## {arrived}, {total}, {waiting} (in the counter's line).
-@export var guests_status: String = "Guests: {arrived} / {total}    at the counter: {waiting}"
+@export var guests_status: String = "Guests: {arrived} / {total}   Counter: {waiting}"
 @export var last_orders_status: String = "Serving the last customers"
 
 @export_group("Speech bubbles")
@@ -1244,7 +1244,7 @@ func _refresh_cafe() -> void:
 func _refresh_state() -> void:
 	var running: bool = is_session_running()
 	_sign.text = open_sign_text if running else closed_sign_text
-	_sign.modulate = open_sign_color if running else closed_sign_color
+	_sign.modulate = PixelBatch.colour(open_sign_colour if running else closed_sign_colour)
 	_hud.get_day_hud().sleep_button().enabled = not running and not _ending()
 	_status_shown = ""
 	if running:
@@ -1262,7 +1262,7 @@ func _refresh_status() -> void:
 		if _ending() and _sign.text != closed_sign_text:
 			# Ended by the rules, the end card not shown yet: the sign closes already.
 			_sign.text = closed_sign_text
-			_sign.modulate = closed_sign_color
+			_sign.modulate = PixelBatch.colour(closed_sign_colour)
 			_hud.show_closed(last_orders_status)
 		return
 	if session.has_clock():

@@ -2,44 +2,26 @@
 
 [ext_resource type="Script" path="res://features/combat/scenes/sequence_column.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/combat/scenes/juice/sequence_juice.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://data/ui/ui_set/icons/sequence.tres" id="3"]
 
 [node name="SequenceColumn" type="PanelContainer"]
 custom_minimum_size = Vector2(250, 700)
 offset_right = 250.0
 offset_bottom = 740.0
+theme_type_variation = &"PanelTightFamiliar"
 script = ExtResource("1")
-zone_title = "Sequence"
-idle_hint = "Drop a card here to play it"
 
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="TitleLabel" type="Label" parent="VBox"]
+[node name="Help" type="TextureRect" parent="VBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
-mouse_filter = 2
-text = "Sequence"
-horizontal_alignment = 1
-
-[node name="HintLabel" type="Label" parent="VBox"]
-theme_type_variation = &"TextSmall"
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 70)
-layout_mode = 2
-mouse_filter = 2
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
-
-[node name="ComboLabel" type="Label" parent="VBox"]
-theme_type_variation = &"TextSmall"
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.55, 1)
-horizontal_alignment = 1
-autowrap_mode = 3
+mouse_filter = 1
+texture = ExtResource("3")
+stretch_mode = 3
 
 [node name="Scroll" type="ScrollContainer" parent="VBox"]
 unique_name_in_owner = true

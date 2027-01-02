@@ -8,7 +8,6 @@ signal landed
 
 ## At most this many coins fly; a bigger amount is shared out among them.
 @export_range(1, 40) var max_icons: int = 8
-@export_range(8.0, 96.0, 1.0) var coin_size: float = 30.0
 ## Seconds of the outward pop before the flight.
 @export_range(0.0, 1.0, 0.01) var pop_seconds: float = 0.2
 ## Pixels the coins scatter before flying.
@@ -17,7 +16,7 @@ signal landed
 @export_range(0.05, 3.0, 0.01) var flight_seconds: float = 0.6
 ## Seconds between two coins leaving.
 @export_range(0.0, 0.5, 0.005) var stagger_seconds: float = 0.05
-@export var gain_color: Color = Color(1.0, 0.86, 0.35)
+@export var gain_colour: String = "Moonlight yellow base"
 ## Where the floating "+N" starts, from the paying customer (below the head, so it stays clear of the speech bubble).
 @export var gain_offset: Vector2 = Vector2(-24, 36)
 ## Pixels the "+N" rises while it fades.
@@ -41,7 +40,7 @@ func burst(from: Vector2, to: Vector2, amount: int, speed: float = 1.0) -> void:
 	var flying: Array[int] = [count]
 	for i: int in count:
 		var coin := CoinIcon.new()
-		coin.size = Vector2.ONE * coin_size
+		coin.size = coin.get_combined_minimum_size()
 		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		coin.position = from - coin.size * 0.5
 		add_child(coin)
@@ -63,15 +62,14 @@ func burst(from: Vector2, to: Vector2, amount: int, speed: float = 1.0) -> void:
 func _arc(t: float, coin: CoinIcon, from: Vector2, to: Vector2) -> void:
 	var lift: float = sin(t * PI) * 120.0
 	coin.position = from.lerp(to, t) + Vector2(0, -lift)
-	coin.scale = Vector2.ONE * lerpf(1.0, 0.7, t)
 
 
 func _float_gain(at: Vector2, amount: int, speed: float) -> void:
 	var label := Label.new()
 	label.text = "+%d" % amount
 	label.theme_type_variation = TextStyle.label_type(TextStyle.Role.HEADING)
-	label.add_theme_color_override(&"font_color", gain_color)
-	label.add_theme_color_override(&"font_outline_color", Color(0.15, 0.08, 0.02))
+	label.add_theme_color_override(&"font_color", PixelBatch.colour(gain_colour))
+	label.add_theme_color_override(&"font_outline_color", PixelBatch.colour("Neutral dark"))
 	label.add_theme_constant_override(&"outline_size", 8)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.position = at + gain_offset

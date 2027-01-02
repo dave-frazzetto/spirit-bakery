@@ -226,7 +226,7 @@ func _spawn_point() -> Vector3:
 	match SceneRouter.previous_scene_id:
 		SHOP_FRONT_SCENE:
 			return _from_shop.global_position
-		&"dungeon", &"prologue":
+		&"dungeon", &"bring_home", &"prologue":
 			return _from_abyss.global_position
 	return _from_cauldron.global_position
 #endregion

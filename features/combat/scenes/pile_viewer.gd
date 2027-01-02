@@ -7,6 +7,9 @@ signal closed
 
 const CARD_SCENE: PackedScene = preload("res://core/ui/card_view.tscn")
 
+## Pixels left and right of the panel that stay free, so nothing lies under the pause button and the save cauldron.
+const SIDE_ROOM := 128.0
+
 @onready var _title: Label = %TitleLabel
 @onready var _grid: GridContainer = %Grid
 @onready var _close_button: Button = %CloseButton
@@ -24,6 +27,9 @@ func open(title: String, cards: Array[CardData]) -> void:
 		child.queue_free()
 	_title.text = "%s (%d)" % [title, cards.size()]
 	_empty_label.visible = cards.is_empty()
+	# As many cards side by side as the screen has room for, the frame and the scroll bar counted.
+	var gap: float = _grid.get_theme_constant(&"h_separation")
+	_grid.columns = maxi(1, floori((size.x - 2.0 * SIDE_ROOM - 100.0 + gap) / (CardView.SIZE.x + gap)))
 	for card: CardData in cards:
 		var view: CardView = CARD_SCENE.instantiate()
 		view.card = card

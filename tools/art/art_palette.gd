@@ -30,6 +30,11 @@ func named(colour_name: String) -> Color:
 	return _by_name[colour_name]
 
 
+## The name of every colour, in the order of the palette file.
+func names() -> Array[String]:
+	return _by_name.keys()
+
+
 ## Every colour (its RGB as 0xRRGGBB) -> its ramp and its shade in it, 0 the darkest: "Witch purple light" is shade 3 of
 ## "Witch purple".
 func shades() -> Dictionary[int, Dictionary]:

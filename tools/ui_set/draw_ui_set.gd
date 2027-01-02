@@ -16,8 +16,8 @@ const KEY: Dictionary[String, String] = {
 	"Y": "Moonlight yellow shadow", "y": "Moonlight yellow base", "l": "Moonlight yellow light",
 	"V": "Witch purple shadow", "P": "Witch purple base", "p": "Witch purple light",
 	"Q": "Link pink shadow", "q": "Link pink base", "z": "Link pink light",
-	"v": "Obi blue shadow", "U": "Obi blue base", "u": "Obi blue light",
-	"H": "Neutral base",
+	"v": "Obi blue shadow", "U": "Obi blue base", "u": "Obi blue light", "n": "Obi blue dark",
+	"C": "Dungeon cold dark", "H": "Neutral base", "x": "Witch white shadow",
 }
 
 const PANEL: Array[String] = [
@@ -48,7 +48,14 @@ const SLOT: Array[String] = [
 	"kbbbbbk",
 	".kkkkk.",
 ]
-const PAGE_SLOT: Array[String] = ["mmmmm", "m...m", "m...m", "m...m", "mmmmm"]
+## Filled with the paper itself: a drawing on the page, like the pot behind tonight's bake, never lies behind its text.
+const PAGE_SLOT: Array[String] = ["mmmmm", "mcccm", "mcccm", "mcccm", "mmmmm"]
+## An entry of a list on a page: only a line under it.
+const PAGE_ROW: Array[String] = ["...", "...", "...", "mmm"]
+## The night sky behind a star map.
+const NIGHT: Array[String] = [".kkkkk.", "kkCCCkk", "kCCCCCk", "kCCCCCk", "kCCCCCk", "kkCCCkk", ".kkkkk."]
+## Somebody says something; its tail is drawn by [SpeechBubble].
+const BUBBLE: Array[String] = ["..kkk..", ".kwwwk.", "kwwwwwk", "kwwwwwk", "kwwwwwk", ".kccck.", "..kkk.."]
 ## The ring round something a tour points at; clear in the middle.
 const HIGHLIGHT: Array[String] = [
 	".kkkkkkk.",
@@ -89,6 +96,8 @@ const BUTTON_DISABLED: Array[String] = [
 	"kbBBBBk",
 	".kkkkk.",
 ]
+## A frame of one light pixel, tinted by whoever draws it: the colour of what a held card would do.
+const RING: Array[String] = [".wwwww.", "w.....w", "w.....w", "w.....w", "w.....w", "w.....w", ".wwwww."]
 const FOCUS: Array[String] = [".ccccc.", "c.....c", "c.....c", "c.....c", "c.....c", "c.....c", ".ccccc."]
 const BAR: Array[String] = [".kkk.", "kkkkk", "kkkkk", "kkkkk", ".kkk."]
 const BAR_FILL: Array[String] = [".....", ".lll.", ".yyy.", ".YYY.", "....."]
@@ -240,6 +249,27 @@ const ICONS: Dictionary[String, Array] = {
 	],
 	"coin": ["..kkkkk..", ".klyyyYk.", "klykkkyYk", "kykyyyYYk", "kykyyyYYk", "kykyyyYYk", "kyykkkYYk", ".kYYYYYk.", "..kkkkk.."],
 	"moon": ["...kkkk..", ".kkllk...", ".klyk....", "klyk.....", "klyk.....", "klyyk..kk", ".klyykkyk", ".kkyyyYk.", "...kkkk.."],
+	"tick": [".......kk.", "......khhk", ".....khhek", ".kk.kheek.", "khhkheek..", "kheheek...", ".kheek....", "..kek.....", "...k......"],
+	"cross": [".kk...kk.", "kook.kook", "korrkrrrk", ".krrrrrk.", "..krrrk..", ".krrrrrk.", "krrrkrrRk", "krRk.krRk", ".kk...kk."],
+	"shield": [
+		".kkkkkkkkkkkkkkkk.",
+		".kuuuuuuuuuuuuuuk.",
+		".kuuuuuuuuuuuuuuk.",
+		".kuuUUUUUUUUUUUUk.",
+		".kuuUUUUUUUUUUUUk.",
+		".kuuUUUUUUUUUUUUk.",
+		".kuuUUUUUUUUUUUUk.",
+		".kuuUUUUUUUUUUUUk.",
+		".kuuUUUUUUUUUUUUk.",
+		".kUuUUUUUUUUUUUUk.",
+		"..kUUUUUUUUUUUUk..",
+		"..kUUUUUUUUUUUUk..",
+		"..kkkUUUUUUUUkkk..",
+		"....kUUUUUUUUk....",
+		"....kkkUUUUkkk....",
+		"......kUUUUk......",
+		"......kkkkkk......",
+	],
 	"clock": ["..kkkkk..", ".kwwkwwk.", "kwwwkwwwk", "kwwwkwwwk", "kwwwkkkwk", "kwwwwwwgk", "kwwwwwggk", ".kwwggwk.", "..kkkkk.."],
 	"sequence": ["kkkkkkkkk..................", "kwwwwwwwkkkkkkkkkk.........", "kwwwwwwwkkwwwwwwwkkkkkkkkkk", "kwwwkwwwkkwwwwwwwkkwwwwwwwk", "kwwkkwwwkkwwkkwwwkkwwwwwwwk", "kwwwkwwwkkwwwwkwwkkwwwwwwwk", "kwwwkwwwkkwwwkwwwkkwwwwwwwk", "kwwkkkwwkkwwkwwwwkkwwwwwwwk", "kwwwwwwwkkwwkkkwwkkwkwkwkwk", "kwwwwwwwkkwwwwwwwkkwwwwwwwk", "kgggggggkkwwwwwwwkkwwwwwwwk", "kkkkkkkkkkgggggggkkwwwwwwwk", ".........kkkkkkkkkkgggggggk", "..................kkkkkkkkk"],
 	"blood_drop": ["...k...", "..krk..", "..krk..", ".korRk.", "korrrRk", "korrrRk", "krrrrRk", ".kRRRk.", "..kkk.."],
@@ -437,7 +467,14 @@ func _initialize() -> void:
 	_piece("page", PAGE)
 	_piece("slot", SLOT)
 	_piece("slot_selected", _swap(SLOT, {"b": "c"}))
+	_piece("slot_short", _swap(SLOT, {"b": "r"}))
 	_piece("page_slot", PAGE_SLOT)
+	_piece("page_slot_selected", _swap(PAGE_SLOT, {"m": "b"}))
+	_piece("page_row", PAGE_ROW)
+	_piece("night", NIGHT)
+	_piece("bubble", BUBBLE)
+	_piece("bubble_happy", _swap(BUBBLE, {"w": "h", "c": "e"}))
+	_piece("bubble_sad", _swap(BUBBLE, {"w": "g", "c": "H"}))
 	_piece("highlight", HIGHLIGHT)
 	_piece("plate", PLATE)
 	_piece("focus", FOCUS)
@@ -471,6 +508,17 @@ func _initialize() -> void:
 	_piece("updown", UPDOWN)
 	_piece("stick", _disc(65, ["k", "m", "k"], "B"))
 	_piece("stick_tip", _disc(27, ["k", "c", "m"], "b"))
+	_piece("ring", RING)
+	_piece("ball_rim", _ball_rim())
+	_piece("ball_gloss", _ball(_gloss_pixel))
+	_piece("ball_mark", _ball(_inside_pixel.bind("n")))
+	_piece("ball_lost", _ball(_inside_pixel.bind("H")))
+	_piece("ball_health", _ball(_liquid_pixel.bind("o", "r", "R")))
+	_piece("ball_health_light", _ball(_inside_pixel.bind("o")))
+	_piece("ball_mana", _ball(_liquid_pixel.bind("u", "U", "v")))
+	_piece("ball_mana_light", _ball(_inside_pixel.bind("u")))
+	_piece("pile_deck", _deck())
+	_piece("pile_discard", _boxes(20, 27, [["k", 0, 0, 20, 27], ["w", 1, 1, 18, 25], ["x", 18, 2, 1, 24], ["x", 2, 25, 17, 1]]))
 	for icon: String in ICONS:
 		var rows: Array[String] = []
 		rows.assign(ICONS[icon])
@@ -526,3 +574,73 @@ func _disc(size: int, rings: Array[String], inside: String) -> Array[String]:
 			line += "." if depth < 0 else rings[depth] if depth < rings.size() else inside
 		out.append(line)
 	return out
+
+
+#region The fight's balls and piles
+## The balls of health and mana, all of one size and drawn over each other ([LiquidBall]): the rim with the dark glass, the
+## liquids (the game shows their lower part), a light copy of each for the surface, the marks and the gloss.
+const BALL := 52
+const BALL_INSIDE := 21.0
+
+
+## [param pixel] gets the place and how far it is from the middle, and answers with a letter.
+func _ball(pixel: Callable) -> Array[String]:
+	var out: Array[String] = []
+	for y: int in BALL:
+		var line: String = ""
+		for x: int in BALL:
+			line += str(pixel.call(x, y, Vector2(x - 25.5, y - 25.5).length()))
+		out.append(line)
+	return out
+
+
+func _ball_rim() -> Array[String]:
+	return _ball(func(x: int, y: int, far: float) -> String:
+		if far > 26.0:
+			return "."
+		if far > 25.0 or (far > BALL_INSIDE and far <= 22.0):
+			return "k"
+		if far > 22.0:
+			return "c" if x + y < 40 else "m" if x + y < 62 else "b"
+		return "C" if far > 17.0 else "k")
+
+
+func _inside_pixel(_x: int, _y: int, far: float, letter: String) -> String:
+	return letter if far <= BALL_INSIDE else "."
+
+
+func _liquid_pixel(x: int, y: int, far: float, light: String, base: String, dark: String) -> String:
+	if far > BALL_INSIDE:
+		return "."
+	if (far > 17.0 and x + y > 54) or y > 42:
+		return dark
+	return light if (x * 7 + y * 13) % 61 == 0 else base
+
+
+func _gloss_pixel(x: int, y: int, far: float) -> String:
+	return "w" if far < 19.0 and far > 15.0 and x < 20 and y < 20 and x + y > 12 and y < x + 11 and x < y + 9 else "."
+
+
+## Three card backs, the front one with a frame inside.
+func _deck() -> Array[String]:
+	var boxes: Array = []
+	for i: int in [4, 2]:
+		boxes.append_array([["k", i, 4 - i, 20, 27], ["c", i + 1, 5 - i, 18, 25], ["m", i + 18, 6 - i, 1, 24]])
+	boxes.append_array([["k", 0, 4, 20, 27], ["c", 1, 5, 18, 25], ["B", 2, 6, 16, 23], ["m", 3, 7, 14, 21], ["B", 4, 8, 12, 19]])
+	return _boxes(24, 31, boxes)
+
+
+## Rectangles over each other: letter, left, top, width, height.
+func _boxes(width: int, height: int, boxes: Array) -> Array[String]:
+	var out: Array[String] = []
+	for y: int in height:
+		var line: String = ""
+		for x: int in width:
+			var letter: String = "."
+			for box: Array in boxes:
+				if Rect2i(int(box[1]), int(box[2]), int(box[3]), int(box[4])).has_point(Vector2i(x, y)):
+					letter = str(box[0])
+			line += letter
+		out.append(line)
+	return out
+#endregion

@@ -20,13 +20,13 @@ const DRAG_KIND := &"recipe"
 const BLOCK_LOCKED := &"locked"
 const ITEM_ICON_SCENE: PackedScene = preload("res://core/ui/item_icon.tscn")
 
-## Ink colour of an ingredient that is short.
-@export var missing_color: Color = Color(0.68, 0.1, 0.06)
+## Palette colour of the count of an ingredient that is short.
+@export var missing_colour: String = "Parasite red light"
 ## Ingredient tooltip line: have (after the plan), one pastry needs.
 @export var ingredient_tip_format: String = "have %d, one pastry needs %d"
 ## Theme type variation of the entry, and of the entry under the pointer (an addable one).
-@export var normal_variation: StringName = &"GrimoireSpell"
-@export var hover_variation: StringName = &"GrimoireSpellHover"
+@export var normal_variation: StringName = &"PanelPageRow"
+@export var hover_variation: StringName = &"PanelPageRowSelected"
 ## How many more the pantry covers; %d is the count.
 @export var makeable_format: String = "can make %d"
 ## Alpha of a row that cannot be added.
@@ -100,7 +100,7 @@ func refresh(planner: BakePlanner, locked: bool = false) -> void:
 		var needed: int = need.get(id, 0)
 		var icon: ItemIcon = ingredient_icons[id]
 		icon.set_badge_text("x%d" % needed, ingredient_tip_format % [maxi(left, 0), needed])
-		icon.badge().add_theme_color_override(&"font_color", Color.WHITE if left >= needed else missing_color)
+		icon.badge().add_theme_color_override(&"font_color", Color.WHITE if left >= needed else PixelBatch.colour(missing_colour))
 		icon.modulate = Color.WHITE if left >= needed else Color(1, 0.7, 0.7)
 	makeable = planner.makeable(recipe)
 	_makeable.text = makeable_format % makeable

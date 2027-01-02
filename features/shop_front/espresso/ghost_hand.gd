@@ -1,7 +1,7 @@
 @tool
 class_name GhostHand
 extends Control
-## The semi-transparent pointing hand of the espresso onboarding demo ([EspressoTour]): drawn in code, its index
+## The pointing hand of the espresso onboarding demo ([EspressoTour]): drawn in code, its index
 ## fingertip is the point it acts on. [method tap] plays a press (the hand dips, a ring spreads from the fingertip);
 ## [member held] keeps it pressed for a drag or a hold. Ignores the mouse. Presentation only.
 
@@ -12,10 +12,10 @@ extends Control
 		queue_redraw()
 
 @export_group("Look")
-## Drawn opaque (overlapping shapes stay even); the scene's modulate makes the hand see-through.
-@export var fill_color: Color = Color(0.97, 0.95, 1, 1)
-@export var outline_color: Color = Color(0.16, 0.09, 0.05, 1)
-@export var ring_color: Color = Color(1, 0.93, 0.6, 0.9)
+## Opaque: its shapes overlap, so a see-through hand would show every seam.
+@export var fill_colour: String = "Witch white light"
+@export var outline_colour: String = "Neutral dark"
+@export var ring_colour: String = "Moonlight yellow light"
 ## Fingertip as a share of the hand's size.
 @export var tip: Vector2 = Vector2(0.36, 0.03)
 ## Seconds of one tap.
@@ -23,6 +23,7 @@ extends Control
 
 ## The press ring, 0 none to 1 fully spread.
 var _ring: float = 0.0
+var _batch := PixelBatch.new()
 
 
 func _ready() -> void:
@@ -61,7 +62,8 @@ func _draw() -> void:
 	var dip: Vector2 = Vector2(0, h * 0.05) if held else Vector2.ZERO
 	var t: Vector2 = tip_offset()
 	if _ring > 0.0:
-		draw_arc(t, 8.0 + _ring * w * 0.45, 0.0, TAU, 32, Color(ring_color, ring_color.a * (1.0 - _ring)), 5.0, true)
+		var wave: float = 8.0 + _ring * w * 0.45
+		_batch.add_ring(t, Vector2(wave, wave), PixelBatch.PIXEL, PixelBatch.colour(ring_colour))
 	var finger_w: float = w * 0.2
 	# Index finger, straight up to the fingertip.
 	var finger := Rect2(Vector2(t.x - finger_w * 0.5, t.y), Vector2(finger_w, h * 0.5))
@@ -74,22 +76,23 @@ func _draw() -> void:
 			Vector2(w * 0.0, h * 0.56), Vector2(w * 0.2, h * 0.75)])
 	for i: int in thumb.size():
 		thumb[i] += dip
-	var line: float = maxf(w * 0.035, 2.0)
+	var line: float = PixelBatch.PIXEL
 	# Outlines first (a slightly bigger dark shape), then the pale hand on top.
-	_shape(finger, palm, knuckles, thumb, dip, finger_w, line, outline_color)
-	_shape(finger, palm, knuckles, thumb, dip, finger_w, 0.0, fill_color)
+	_shape(finger, palm, knuckles, thumb, dip, finger_w, line, PixelBatch.colour(outline_colour))
+	_shape(finger, palm, knuckles, thumb, dip, finger_w, 0.0, PixelBatch.colour(fill_colour))
+	_batch.draw_on(self)
 
 
 func _shape(finger: Rect2, palm: Rect2, knuckles: Array[Vector2], thumb: PackedVector2Array, dip: Vector2,
 		finger_w: float, grow: float, color: Color) -> void:
 	var r: float = finger_w * 0.5 + grow
-	draw_circle(finger.position + Vector2(finger_w * 0.5, r - grow), r, color)
-	draw_rect(Rect2(finger.position + Vector2(-grow, r - grow), finger.size + Vector2(grow * 2.0, 0)), color)
+	_batch.add_disc(finger.position + Vector2(finger_w * 0.5, r - grow), r, color)
+	_batch.add_rect(Rect2(finger.position + Vector2(-grow, r - grow), finger.size + Vector2(grow * 2.0, 0)), color)
 	for k: Vector2 in knuckles:
-		draw_circle(k + dip, finger_w * 0.5 + grow, color)
+		_batch.add_disc(k + dip, finger_w * 0.5 + grow, color)
 	var palm_g: Rect2 = palm.grow(grow)
-	draw_rect(Rect2(palm_g.position, palm_g.size - Vector2(0, palm_g.size.y * 0.2)), color)
-	draw_circle(palm_g.get_center() + Vector2(0, palm_g.size.y * 0.1), palm_g.size.x * 0.5, color)
+	_batch.add_rect(Rect2(palm_g.position, palm_g.size - Vector2(0, palm_g.size.y * 0.2)), color)
+	_batch.add_disc(palm_g.get_center() + Vector2(0, palm_g.size.y * 0.1), palm_g.size.x * 0.5, color)
 	if grow > 0.0:
 		var c: Vector2 = Vector2.ZERO
 		for p: Vector2 in thumb:
@@ -97,6 +100,6 @@ func _shape(finger: Rect2, palm: Rect2, knuckles: Array[Vector2], thumb: PackedV
 		var grown := PackedVector2Array()
 		for p: Vector2 in thumb:
 			grown.append(p + (p - c).normalized() * grow)
-		draw_colored_polygon(grown, color)
+		_batch.add_polygon(grown, color)
 	else:
-		draw_colored_polygon(thumb, color)
+		_batch.add_polygon(thumb, color)

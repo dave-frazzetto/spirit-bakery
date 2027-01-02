@@ -9,11 +9,6 @@ extends Control
 signal finger_pressed(at: Vector2)
 signal finger_released()
 
-## The pad's round face and rim (witch purple dark and light).
-@export var face_color: Color = Color(0.169, 0.106, 0.302, 0.82)
-@export var held_face_color: Color = Color(0.329, 0.192, 0.549, 0.9)
-@export var rim_color: Color = Color(0.765, 0.608, 0.941, 0.95)
-@export_range(1.0, 30.0) var rim_px: float = 8.0
 ## A finger that comes down this far out still takes the pad, as a multiple of its radius: a thumb lands roughly.
 @export_range(1.0, 1.5, 0.01) var grab_ratio: float = 1.12
 
@@ -23,6 +18,7 @@ var _has_finger: bool = false
 var _finger: int = 0
 ## The finger's last position, in the pad's own coordinates.
 var _at := Vector2.ZERO
+var _batch := PixelBatch.new()
 
 
 func _ready() -> void:
@@ -83,7 +79,11 @@ func _input(event: InputEvent) -> void:
 		queue_redraw()
 
 
-func _draw_face() -> void:
+## The round face and rim in the browns of the UI set; the pads add their drawing to the same batch.
+func _add_face() -> void:
 	var middle: Vector2 = size * 0.5
-	draw_circle(middle, radius(), held_face_color if is_held() else face_color)
-	draw_arc(middle, radius() - rim_px * 0.5, 0.0, TAU, 72, rim_color, rim_px, true)
+	var r: float = PixelBatch.snap(radius())
+	var px: float = PixelBatch.PIXEL
+	_batch.add_ring(middle, Vector2(r, r), px * 4.0, PixelBatch.colour("Neutral dark"))
+	_batch.add_ring(middle, Vector2(r - px, r - px), px * 2.0, PixelBatch.colour("Bakery warm light" if is_held() else "Bakery warm base"))
+	_batch.add_disc(middle, r - px * 4.0, PixelBatch.colour("Bakery warm shadow" if is_held() else "Bakery warm dark", 0.9))

@@ -79,9 +79,7 @@ const SECTION_COUNT := 4
 @export var page_label_format: String = "%s %d/%d"
 ## Width of the ribbon of the section shown, and of the others.
 @export_range(80.0, 400.0, 1.0) var active_tab_width: float = 172.0
-@export_range(80.0, 400.0, 1.0) var inactive_tab_width: float = 150.0
-## Tint of the ribbons of the sections not shown.
-@export var inactive_tab_tint: Color = Color(0.78, 0.74, 0.7)
+@export_range(80.0, 400.0, 1.0) var inactive_tab_width: float = 152.0
 @export_group("")
 
 @export_group("Pages")
@@ -613,7 +611,7 @@ func _show_section() -> void:
 	_familiar_stage.visible = _section == SECTION_FAMILIARS
 	_hexes_book.visible = _section == SECTION_HEXES
 	_hexes_stage.visible = _section == SECTION_HEXES
-	_backdrop.set_mood(StageBackdrop.Mood.NIGHT if _section == SECTION_FAMILIARS or _section == SECTION_HEXES else StageBackdrop.Mood.WARM)
+	_backdrop.set_mood(StageBackdrop.Mood.NIGHT if _section == SECTION_FAMILIARS or _section == SECTION_HEXES else StageBackdrop.Mood.PAPER)
 	if _section < section_titles.size():
 		_page_title.text = section_titles[_section]
 	var per_page: int = maxi(recipes_per_page, 1)
@@ -632,7 +630,6 @@ func _show_section() -> void:
 		var active: bool = i == _section
 		_tab_ribbons[i].visible = is_section_visible(i)
 		_tab_ribbons[i].custom_minimum_size.x = active_tab_width if active else inactive_tab_width
-		_tab_ribbons[i].modulate = Color.WHITE if active else inactive_tab_tint
 	_update_nav()
 
 

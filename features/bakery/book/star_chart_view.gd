@@ -21,12 +21,11 @@ extends Control
 		_layout()
 
 @export_group("Lines")
-@export var lit_line_color: Color = Color(1.0, 0.8, 0.36, 0.95)
-@export var lit_glow_color: Color = Color(1.0, 0.66, 0.2, 0.2)
-## A line from a lit star to a star that can be lit next.
-@export var open_line_color: Color = Color(1.0, 0.85, 0.55, 0.38)
-@export var dim_line_color: Color = Color(0.62, 0.68, 0.95, 0.22)
-@export_range(0.5, 8.0, 0.5) var line_width: float = 2.5
+## Palette colours: a line between two lit stars, the shade along it, and a line from a lit star to one that can be lit next.
+@export var lit_colour: String = "Moonlight yellow base"
+@export var lit_edge_colour: String = "Moonlight yellow dark"
+@export var open_colour: String = "Moonlight yellow shadow"
+@export var dim_colour: String = "Dungeon cold shadow"
 ## Seconds the line from the parent star takes to glow in when a star is lit.
 @export_range(0.05, 3.0, 0.05) var line_glow_seconds: float = 0.55
 
@@ -67,13 +66,13 @@ var _line_progress: Dictionary[String, float] = {}
 var _hint_labels: Array[Label] = []
 var _whisper_tween: Tween = null
 var _reset_armed: bool = false
+var _batch := PixelBatch.new()
 var _reset_timer: SceneTreeTimer = null
 
 @onready var _stars: Control = %Stars
 @onready var _hints: Control = %Hints
 @onready var _title: Label = %TitleLabel
 @onready var _currency_box: Control = %CurrencyBox
-@onready var _currency_icon: CoinIcon = %CurrencyIcon
 @onready var _currency_label: Label = %CurrencyLabel
 @onready var _whisper: Label = %Whisper
 @onready var _stars_label: Label = %StarsLabel
@@ -268,14 +267,12 @@ func _reason(verdict: StarChart.Verdict) -> String:
 	return StarChart.verdict_text(verdict)
 
 
-## The Obol balance (default gold coin).
+## The Obol balance.
 func _refresh_currency() -> void:
 	_currency_box.visible = _chart != null
 	if _chart == null:
 		return
 	_currency_label.text = str(GameState.obols)
-	_currency_icon.coin_color = Color(0.98, 0.8, 0.3)
-	_currency_icon.rim_color = Color(0.62, 0.42, 0.12)
 	_currency_box.tooltip_text = "Obols to buy stars with"
 
 
@@ -301,6 +298,7 @@ func _refresh_toolbar() -> void:
 	if not any_spent:
 		_reset_armed = false
 	_reset_button.text = reset_confirm_text if _reset_armed else reset_text
+	_reset_button.theme_type_variation = &"ButtonSmallWarning" if _reset_armed else &"ButtonSmall"
 	_reset_button.disabled = not any_spent
 	_reset_button.tooltip_text = reset_tooltip
 
@@ -442,15 +440,15 @@ func _draw() -> void:
 			if lit.has(required) and lit.has(star.id):
 				var progress: float = _line_progress.get(_line_key(required, star.id), 1.0)
 				var end: Vector2 = from.lerp(to, progress)
-				draw_line(from, end, lit_glow_color, line_width * 6.0, true)
-				draw_line(from, end, Color(lit_glow_color, lit_glow_color.a * 1.6), line_width * 3.0, true)
-				draw_line(from, end, lit_line_color, line_width, true)
 				if progress < 1.0:
-					draw_line(end, to, open_line_color, line_width * 0.6, true)
+					_batch.add_line(from, to, PixelBatch.colour(open_colour), 1, 2)
+				_batch.add_line(from, end, PixelBatch.colour(lit_edge_colour), 3)
+				_batch.add_line(from, end, PixelBatch.colour(lit_colour), 1)
 			elif lit.has(required):
-				draw_dashed_line(from, to, open_line_color, line_width * 0.8, 9.0, true, true)
+				_batch.add_line(from, to, PixelBatch.colour(open_colour), 1, 3)
 			else:
-				draw_dashed_line(from, to, dim_line_color, line_width * 0.6, 6.0, true, true)
+				_batch.add_line(from, to, PixelBatch.colour(dim_colour), 1, 2)
+	_batch.draw_on(self)
 
 
 static func _line_key(from_id: StringName, to_id: StringName) -> String:

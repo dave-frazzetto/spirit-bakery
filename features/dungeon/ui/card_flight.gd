@@ -4,6 +4,9 @@ extends SubViewportContainer
 ## true perspective while it circles the viewer (the camera) and comes back to its slot. The only 3D in the reveal,
 ## and it renders only while a card flies (ADR level-up-offer-revealed-on-the-picker-s-own-cards).
 ##
+## The view is drawn at a quarter of the size and enlarged without smoothing (`stretch_shrink`), so the flying card has
+## the same large pixels as everything else.
+##
 ## The quad starts and ends exactly where the 2D card lies: at [constant DISTANCE] one unit is [constant PIXELS] px.
 
 const PIXELS := 100.0

@@ -17,7 +17,7 @@ theme_override_constants/separation = 10
 alignment = 1
 
 [node name="Coin" type="Control" parent="ObolsRow"]
-custom_minimum_size = Vector2(38, 38)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -27,14 +27,12 @@ script = ExtResource("2")
 theme_type_variation = &"GrimoireHeadingLarge"
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.36, 0.06, 1)
 text = "0 Obols to spend"
 
 [node name="BoughtLabel" type="Label" parent="ObolsRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"GrimoireHeading"
-theme_override_colors/font_color = Color(0.16, 0.42, 0.12, 1)
 
 [node name="Note" type="Label" parent="."]
 layout_mode = 2
@@ -45,7 +43,6 @@ autowrap_mode = 3
 
 [node name="Rule" type="HSeparator" parent="."]
 layout_mode = 2
-theme_type_variation = &"GrimoireRule"
 
 [node name="Entries" type="VBoxContainer" parent="."]
 unique_name_in_owner = true

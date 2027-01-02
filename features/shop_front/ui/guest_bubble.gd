@@ -71,7 +71,7 @@ func set_line(line: String, mood: SpeechBubble.Mood = SpeechBubble.Mood.NEUTRAL)
 	_line = line
 	_flash_token += 1
 	_set_text(line)
-	_style.bg_color = _mood_color(mood)
+	_set_mood(mood)
 
 
 ## Shows [param line] for [param seconds], then the previous line again.

@@ -20,7 +20,8 @@ extends Node
 ## as blood drops ([BloodDrops]) into the health bar. Centrepiece -> perk overlay (one use per visit; the shop
 ## never runs out of uses). Pentagram, pressed: the first time it is the trap that summons the boss ([method _summon_boss]),
 ## once he is beaten -> run won, summary, bakery. Ingredients and substance go to GameState the moment they
-## are gathered or won, so a defeat keeps them; the deck lives only in the run.
+## are gathered or won; the deck lives only in the run. Lost: she brings home a few kinds of what the run gathered, picked
+## in the scene [member bring_home_scene_id] ([BringHome]). Abandoned: the state from before the run comes back ([RunUndo]).
 ##
 ## Narrative is data (ADR `story-beats-selected-from-data-by-a-story-director`): the host only announces moments
 ## to the [code]StoryDirector[/code] ([StoryTriggers]: room entered, fight starting, fight lost / won) with its
@@ -67,9 +68,11 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @export_group("Flow")
 ## Scene to go to when the run ends.
 @export var bakery_scene_id: StringName = &"bakery"
-## Label of the pause menu's abandon action, and what it says after the first press.
+## Scene where she picks what to carry home from a lost run.
+@export var bring_home_scene_id: StringName = &"bring_home"
+## Label of the pause menu's abandon action, and what it says before it happens.
 @export var abandon_text: String = "Abandon run"
-@export var abandon_confirm_text: String = "Really leave?"
+@export_multiline var abandon_note: String = "Everything from this run is lost: ingredients, Substance, bones, new cards and levels. It will be as if you never left, and the door stays open today."
 ## Seconds of the camera glide that frames a fight.
 @export_range(0.0, 3.0, 0.05) var fight_glide_seconds: float = 0.6
 ## Seconds the "Fight!" banner stays before the card overlay fades in.
@@ -149,8 +152,11 @@ var _requested_map_seed: int = -1
 ## The state at the start of the running fight ([method RunSave.checkpoint]); saves write it while it lasts, so a quit
 ## during a fight (or its closing lines) restarts the fight. Empty outside a fight.
 var _fight_checkpoint: Dictionary = {}
-## A fight was lost and its closing lines are playing: a save now continues at the bakery, the defeat is final.
+## The run is lost (the killing blow, the banner or the closing lines may still play): the defeat is final, a save now continues where she picks what to
+## carry home, and the run can no longer be abandoned.
 var _fight_lost: bool = false
+## GameState before this run ([method RunUndo.snapshot]), saved with the run: what [method abandon] brings back.
+var _before_run: Dictionary = {}
 ## The Obi card offer on screen (saved, so quitting does not reroll it); empty otherwise.
 var _offer_on_screen: Array[CardData] = []
 ## The current room's arrival lines have finished (saved: false replays them on resume).
@@ -203,6 +209,8 @@ func _ready() -> void:
 	if map_data == null:
 		push_error("DungeonRun: no map (set 'map_data' with a run); falling back to an empty map")
 		map_data = DungeonMapData.new()
+	if not is_prologue():
+		_before_run = RunUndo.snapshot(GameState) if resumed.is_empty() else resumed["before"]
 	if is_prologue():
 		# A throwaway run: its own deck and health, no run events, GameState untouched.
 		var cards: Array[CardData] = []
@@ -231,8 +239,8 @@ func _ready() -> void:
 		else:
 			SaveScenes.register(self, &"dungeon", _save_provider)
 		EventBus.game_menu_closed.connect(_on_game_menu_closed)
-		# The pause menu's "Abandon run" (two presses: the first asks "Really leave?").
-		GameMenu.add_scene_action(abandon_text, abandon, abandon_confirm_text)
+		# The pause menu's "Abandon run" (it says what is lost and asks first).
+		GameMenu.add_scene_action(abandon_text, abandon, abandon_note)
 	if not is_prologue():
 		EventBus.ingredient_discovered.connect(_on_ingredient_discovered)
 	_world.encounter_triggered.connect(_on_encounter_triggered)
@@ -374,7 +382,7 @@ func can_edit_run_health() -> bool:
 
 
 ## The game menu closed: a run set to 0 HP from the debug menu is lost now, exactly like a lost fight (Obi's
-## defeat line, home, everything gathered is kept).
+## defeat line, then what she can carry home).
 func _on_game_menu_closed(resumed: bool) -> void:
 	if not resumed:
 		return
@@ -390,17 +398,22 @@ func _on_game_menu_closed(resumed: bool) -> void:
 
 
 #region Saving and resuming
-## What the save holds for the dungeon entry: the whole run at room level, or a redirect to the bakery when the run
-## cannot be described (ended, lost, no room yet, a card that cannot be saved): the loot is already in GameState.
+## What the save holds for the dungeon entry: the whole run at room level; a redirect to the bring-home screen once the
+## run is lost; or one to the bakery when the run cannot be described (ended, no room yet, a card that cannot be saved):
+## the loot is already in GameState.
 func _save_provider() -> Dictionary:
 	# A press still playing its reaction is granted now: no save holds a used spot without its ingredients.
 	if _world != null:
 		_world.flush_gathering()
-	if run == null or run.ended or run.health < 1 or _fight_lost or _state == State.ENDED or _state == State.SUMMARY \
+	if _fight_lost:
+		var haul: Dictionary = _haul()
+		return {SaveScenes.KEY_CONTINUE_AS: bring_home_scene_id, SaveScenes.KEY_CONTINUE_DATA: haul} \
+				if BringHome.has_choice(haul) else _bakery_redirect()
+	if run == null or run.ended or run.health < 1 or _state == State.ENDED or _state == State.SUMMARY \
 			or run.current_node_id == &"" or _map_seed < 0:
 		return _bakery_redirect()
 	var data: Dictionary = RunSave.encode(run, _map_seed, _settings_for_map(), _world.snapshot_state(), _offer_on_screen,
-			StoryDirector.facts.run_records(), _announced, _fight_checkpoint, _owed_discoveries())
+			StoryDirector.facts.run_records(), _announced, _fight_checkpoint, _owed_discoveries(), _before_run)
 	return data if not data.is_empty() else _bakery_redirect()
 
 
@@ -465,12 +478,35 @@ func _resume_run(saved: Dictionary) -> void:
 #endregion
 
 
-func _lose_run() -> void:
-	if not await _tell(StoryTriggers.FIGHT_LOST):
+## The defeat is final from here on. A lost fight calls it the moment its rules are settled, before the killing blow shows,
+## so this save is silent: the corner icon would give the end away.
+func _settle_loss() -> void:
+	if _fight_lost:
+		return
+	_fight_lost = true
+	GameMenu.remove_scene_action(abandon_text)
+	SaveGame.save_now(&"fight_lost", false)
+
+
+## The run is lost: the closing lines play, then she picks what to carry home (straight home
+## when the run gathered nothing).
+func _lose_run(encounter: EncounterData = null) -> void:
+	_settle_loss()
+	SaveGame.save_now(&"fight_lost")
+	if not await _tell(StoryTriggers.FIGHT_LOST, encounter):
 		return
 	_end_run(false)
 	_set_state(State.ENDED)
-	SceneRouter.goto(bakery_scene_id)
+	var haul: Dictionary = _haul()
+	if BringHome.has_choice(haul):
+		SceneRouter.goto(bring_home_scene_id, {SaveScenes.KEY_RESUME: haul})
+	else:
+		SceneRouter.goto(bakery_scene_id)
+
+
+## What the run gathered, as the bring-home screen takes and saves it.
+func _haul() -> Dictionary:
+	return BringHome.data_of(run, settings.substance.id if settings != null and settings.substance != null else &"")
 #endregion
 
 
@@ -687,7 +723,7 @@ func _load_node(node: MapNodeData, resuming: bool = false, room_state: Dictionar
 		# A stitched node whose every attempt failed its checks (practically impossible: the recipe tries hundreds of
 		# seeds), or a node with neither a recipe nor a room. There is no room to play: end the run rather than hang.
 		push_error("DungeonRun: no room for node '%s' (%s)" % [node.id, "no stitched layout passed its checks" if node.recipe != null else "no recipe and no room"])
-		# End like a lost run (what was gathered is kept) and go home, so the player is never left on an empty screen.
+		# No defeat: end the run and go home with everything that was gathered, so the player is never left on an empty screen.
 		_end_run(false)
 		_set_state(State.ENDED)
 		SceneRouter.goto(bakery_scene_id)
@@ -948,6 +984,8 @@ func _start_combat(enemy: WorldEnemy, forced_seed: int = -1) -> void:
 		return
 	_combat.connect(&"combat_finished", _on_combat_finished, CONNECT_ONE_SHOT)
 	_combat.connect(&"witch_fell", _fade_prologue_music)
+	if not is_prologue():
+		_combat.connect(&"fight_lost", _settle_loss)
 	_set_state(State.COMBAT)
 	_combat_slot.add_child(_combat)
 
@@ -978,13 +1016,8 @@ func _on_combat_finished(result: CombatResult) -> void:
 	# fight is never replayed after a win and a defeat is final.
 	_fight_checkpoint = {}
 	if not won:
-		_fight_lost = true
 		_music.fade_out()
-		if not await _tell(StoryTriggers.FIGHT_LOST, enemy.encounter):
-			return
-		_end_run(false)
-		_set_state(State.ENDED)
-		SceneRouter.goto(bakery_scene_id)
+		await _lose_run(enemy.encounter)
 		return
 	_follow_music() # a beaten boss is known before the loops could come back
 	_music.end_fight()
@@ -1307,6 +1340,8 @@ func _on_pentagram_used() -> void:
 		_summon_boss()
 		return
 	_end_run(true)
+	# Won and recorded: nothing is left to abandon.
+	GameMenu.remove_scene_action(abandon_text)
 	_summary_label.text = _summary_text()
 	_fill_summary_icons()
 	_set_state(State.SUMMARY)
@@ -1346,11 +1381,13 @@ func return_to_bakery() -> void:
 	SceneRouter.goto(bakery_scene_id)
 
 
-## Ends the run early (lost, no Obi line here: the first time he speaks at home, beat_bakery_after_abandon) and goes home, from any state (exploring, the map, the inventory, a
-## dialogue, mid-fight, a reward or a perk): the open overlays close and everything gathered so far is kept. The
-## GameMenu's "Abandon run" action calls it after two presses. Not in the prologue, nor once the run has ended.
+## Ends the run as if it had never happened and goes home, from any state (exploring, the map, the inventory, a
+## dialogue, mid-fight, a reward or a perk): the open overlays close and GameState is again what it was before the run,
+## today's expedition included ([RunUndo]; only lines that were heard stay heard). No Obi line here: the first time he
+## speaks at home, beat_bakery_after_abandon. GameMenu's "Abandon run" action calls it after asking. Not in the prologue,
+## nor once the run has ended or is lost.
 func abandon() -> bool:
-	if is_prologue() or _state == State.ENDED:
+	if is_prologue() or _state == State.ENDED or _fight_lost:
 		return false
 	if _state == State.SUMMARY:
 		# The run is already won and recorded: leaving now is just going home.
@@ -1375,7 +1412,11 @@ func abandon() -> bool:
 	_fight_banner.visible = false
 	if _world != null:
 		_world.end_fight_staging(true)
+	# First the end of the run (it grants what is still flying to the bag), then everything is taken back.
 	_end_run(false)
+	var problem: String = RunUndo.restore(_before_run, GameState)
+	if not problem.is_empty():
+		push_error("DungeonRun: the state before the run cannot be restored (%s)" % problem)
 	# Not awaited: its beats only set flags, which are set when fire() returns; the bakery says the line.
 	StoryDirector.fire(StoryTriggers.RUN_ABANDONED, story_context())
 	SceneRouter.goto(bakery_scene_id)

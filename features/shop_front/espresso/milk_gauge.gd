@@ -28,14 +28,12 @@ extends Control
 	set(v):
 		caption = v
 		queue_redraw()
-## Bar colour when [member value] is inside the band, below it and above it.
-@export var in_band_color: Color = Color(0.45, 0.85, 0.45)
-@export var low_color: Color = Color(0.95, 0.93, 0.85)
-@export var over_color: Color = Color(0.92, 0.3, 0.22)
-@export var back_color: Color = Color(0.12, 0.08, 0.06, 0.9)
-@export var band_color: Color = Color(0.45, 0.85, 0.45, 0.35)
-@export var frame_color: Color = Color(1, 0.9, 0.7)
-@export var caption_color: Color = Color(1, 0.93, 0.78)
+## Palette colours of the bar when [member value] is inside the band, below it and above it.
+@export var in_band_colour: String = "Green base"
+@export var low_colour: String = "Bakery warm light"
+@export var over_colour: String = "Parasite red base"
+
+var _batch := PixelBatch.new()
 
 
 ## The bar's area: the whole width, leaving room for the caption (and the bulb).
@@ -46,29 +44,33 @@ func _bar() -> Rect2:
 
 func _draw() -> void:
 	var bar: Rect2 = _bar()
-	draw_rect(bar, back_color)
+	var px: float = PixelBatch.PIXEL
+	var dark: Color = PixelBatch.colour("Neutral dark")
 	var band_top: float = bar.end.y - bar.size.y * band_max
 	var band_bottom: float = bar.end.y - bar.size.y * band_min
-	var colour: Color = low_color
+	var colour: Color = PixelBatch.colour(low_colour)
 	if value > band_max:
-		colour = over_color
+		colour = PixelBatch.colour(over_colour)
 	elif value >= band_min:
-		colour = in_band_color
+		colour = PixelBatch.colour(in_band_colour)
 	if bulb:
 		var centre := Vector2(bar.get_center().x, bar.end.y + size.x * 0.3)
-		draw_circle(centre, size.x * 0.4, back_color)
-		draw_circle(centre, size.x * 0.3, colour)
-	var level: float = bar.size.y * value
-	draw_rect(Rect2(Vector2(bar.position.x + 4.0, bar.end.y - level), Vector2(bar.size.x - 8.0, level)), colour)
-	# The target band over the bar, with edge lines so it reads even under the fill.
-	draw_rect(Rect2(Vector2(bar.position.x - 6.0, band_top), Vector2(bar.size.x + 12.0, band_bottom - band_top)),
-			band_color)
-	draw_line(Vector2(bar.position.x - 8.0, band_top), Vector2(bar.end.x + 8.0, band_top), in_band_color, 3.0)
-	draw_line(Vector2(bar.position.x - 8.0, band_bottom), Vector2(bar.end.x + 8.0, band_bottom), in_band_color, 3.0)
-	draw_rect(bar, frame_color, false, 2.0)
+		_batch.add_disc(centre, size.x * 0.4, PixelBatch.colour("Bakery warm base"))
+		_batch.add_disc(centre, size.x * 0.4 - px, dark)
+		_batch.add_disc(centre, size.x * 0.4 - px * 2.0, colour)
+	_batch.add_rect(bar, PixelBatch.colour("Bakery warm base"))
+	_batch.add_rect(bar.grow(-px), dark)
+	# The target band, green behind the bar and two lines over it, so it reads under the fill too.
+	var band := Rect2(Vector2(bar.position.x - px * 2.0, band_top), Vector2(bar.size.x + px * 4.0, band_bottom - band_top))
+	_batch.add_rect(band.grow_individual(-px * 3.0, 0.0, -px * 3.0, 0.0), PixelBatch.colour("Green shadow"))
+	var level: float = (bar.size.y - px * 2.0) * value
+	_batch.add_rect(Rect2(Vector2(bar.position.x + px * 2.0, bar.end.y - px - level), Vector2(bar.size.x - px * 4.0, level)), colour)
+	for y: float in [band_top, band_bottom]:
+		_batch.add_rect(Rect2(band.position.x, y - px * 0.5, band.size.x, px), PixelBatch.colour(in_band_colour))
+	_batch.draw_on(self)
 	if caption.is_empty():
 		return
 	var font: Font = get_theme_default_font()
 	var text_w: float = font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.px(TextStyle.Role.SMALL)).x
 	draw_string(font, Vector2((size.x - text_w) * 0.5, size.y - 4.0), caption, HORIZONTAL_ALIGNMENT_LEFT, -1,
-			TextStyle.px(TextStyle.Role.SMALL), caption_color)
+			TextStyle.px(TextStyle.Role.SMALL), PixelBatch.colour("Bakery warm light"))

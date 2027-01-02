@@ -85,12 +85,17 @@ ADR `the-ui-is-one-pixel-art-set-baked-into-the-project-theme`; how to use and c
 - **One scale:** a drawn pixel is 4 screen pixels. Never scale a piece; sizes and gaps are multiples of 4.
 - **Fights wear the familiar's colours** (Obi: the blues of his cards) on panels, slots and his own buttons. What belongs to the game
   and not to the familiar stays brown: End Turn, Turn, Speed and the pause button.
+- **Health and mana in a fight are two glass balls** (ADR `in-a-fight-health-and-mana-are-two-balls-and-the-piles-are-cards`): red bottom left,
+  blue bottom right, the rim in the familiar's colours, the number inside. Block is a small blue shield on the red one. The draw pile is card
+  backs in his colours, the discard pile one plain card in the colour of his cards.
 - **Buttons:** calm brown; dark red only for what cannot be undone; green for the one thing to do next.
 - **Bars:** health red, EXP purple, mana blue, good green, anything else gold. An icon or a number always says which it is.
 - **The pause button** is always the same size at the same place top right, with nothing under it.
 - **The main menu** is a drawn night street with the lit bakery, in pieces at the same 4 screen pixels (ADR
   `the-main-menu-is-a-drawn-night-street-in-pieces-at-the-pixel-size-of-the-ui`): vivid only where there is light, food, roof and awning.
 - **A kind of room** is one small drawing, the same on the map and in a gate: campfire, cauldron, altar, blind spirit, skull (miniboss), skull with red horns (the last room).
+- **The level-up's crystal ball** (ADR `the-crystal-ball-is-drawn-by-a-shader-in-whole-pixels-at-every-size`): hard-stepped rim, purple
+  mist in hard steps, one hard highlight at the top left, a dark pink cushion (no Parasite red) with a gold cord. It grows by whole drawn pixels and is never stretched.
 - Text keeps its smooth font (`TextStyle`); only what is drawn is pixel art.
 
 ## Dungeon art
@@ -252,7 +257,8 @@ set, and whose it is.
 | Enemy | its own, feet on the bottom row, facing left | `assets/art/enemies/<id>/<id>.pxo` | `tools/art/character_frames` |
 | Portrait | 64x80 | `assets/art/characters/<id>/portraits/` | the character's `.dch` |
 | Card art and placeholders; mana gem; card page, border, studs | 94x66; 29x29; 126x175 | `assets/art/cards/<school>/` | `art` of its card; `data/ui/<school>_card_page.tres` |
-| UI piece; small UI icon | 5-32 px, nine-patch; at most 16x16 | `assets/art/ui/set/`; `assets/art/ui/icons/` | `tools/ui_set/bake.sh` |
+| UI piece; fight ball; small UI icon | 5-32 px, nine-patch; 52x52; at most 27x17 | `assets/art/ui/set/`; `assets/art/ui/icons/` | `tools/ui_set/bake.sh` |
+| Back of a card, and its smaller drawings for far away | 72x100, shown at 4 pixels per pixel; a strip of 72x100 cells | `assets/art/cards/` | `features/dungeon/ui/card_back.gd` |
 | Card kind symbol | 19x19 | `assets/art/ui/card_kinds/` | `data/ui/card_kind_symbols.tres` |
 | Main menu street piece | see `PIECES` in its builder | `assets/art/street/` | `features/main_menu/street/menu_street.tscn` |
 | Kind of room, on the map and in gates | 24x24 | `assets/art/ui/icons/` | `tools/ui_set/draw_ui_set.gd` |

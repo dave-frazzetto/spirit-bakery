@@ -26,7 +26,10 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - A single paged grimoire page is on the left, and a stage drawn in the world is on the right.
 - Bookmark ribbons mark its sections, and arrows page through the whole book.
 - The sections, in order, are Recipes, Familiars, Upgrades and Hexes.
-- The book's look is in the Theme `grimoire/grimoire_theme.tres` and the drawing nodes in `grimoire/` and `book/`.
+- Its frames, pages, slots and buttons are kinds of the UI set (`core/ui/UI_SET.md`): paper pages in a brown cover, dark blue
+  behind the star map and the hexes. The Theme `grimoire/grimoire_theme.tres` adds only its text kinds (ink, stage text).
+- Ribbons, medallions, stars and their lines are drawn by the nodes in `grimoire/` and `book/` with `PixelBatch`.
+- The right page ends left of the pause button (`PauseGap`).
 
 ## Recipes pages
 

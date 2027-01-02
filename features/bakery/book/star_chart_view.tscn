@@ -44,7 +44,7 @@ tooltip_text = "Obols to spend on stars"
 
 [node name="CurrencyIcon" type="Control" parent="Header/CurrencyBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(30, 30)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -67,7 +67,7 @@ offset_right = -8.0
 offset_bottom = 110.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="StarsLabel" type="Label" parent="Toolbar"]
 unique_name_in_owner = true
@@ -81,13 +81,13 @@ text_overrun_behavior = 3
 [node name="BuyButton" type="Button" parent="Toolbar"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"StageButton"
+theme_type_variation = &"ButtonSmall"
 text = "Buy a star (10 Obols)"
 
 [node name="ResetButton" type="Button" parent="Toolbar"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"StageButton"
+theme_type_variation = &"ButtonSmall"
 text = "Reset stars"
 
 [node name="Hints" type="Control" parent="."]
@@ -132,7 +132,7 @@ script = ExtResource("3")
 touch_text = "Buy stars with Obols, then tap a glowing star to spend one. Hold a star to read it."
 
 [node name="Whisper" type="Label" parent="."]
-theme_type_variation = &"TextSmall"
+theme_type_variation = &"StageWarning"
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
@@ -140,7 +140,6 @@ offset_right = 40.0
 offset_bottom = 23.0
 mouse_filter = 2
 text = "Not enough Obols"
-theme_override_colors/font_color = Color(1, 0.78, 0.5, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.03, 0.1, 0.9)
 theme_override_constants/outline_size = 6
 horizontal_alignment = 1

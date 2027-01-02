@@ -10,9 +10,9 @@ extends BakeryPanel
 @export var title_format: String = "Good morning! Yesterday at the shop (day %d)"
 ## Shown when the shop never opened.
 @export var never_opened_text: String = "The shop never opened yesterday."
-@export var good_color: Color = Color(0.75, 1.0, 0.7)
-@export var bad_color: Color = Color(1.0, 0.62, 0.55)
-@export var plain_color: Color = Color(1.0, 0.93, 0.8)
+@export var good_colour: String = "Green light"
+@export var bad_colour: String = "Parasite red light"
+@export var plain_colour: String = "Bakery warm light"
 ## Short captions in front of the icon rows.
 @export var compost_caption: String = "Compost:"
 @export var garden_caption: String = "Garden:"
@@ -78,7 +78,7 @@ func _refresh() -> void:
 	_fill_icons(_bought_row, bought)
 	_fill_icons(_leftovers_row, summary.leftovers)
 	if _leftovers_row.visible:
-		_leftovers_row.add_child(_text_label(compost_caption, plain_color))
+		_leftovers_row.add_child(_text_label(compost_caption, plain_colour))
 		_leftovers_row.move_child(_leftovers_row.get_child(-1), 0)
 	_obols_text = "+%d" % summary.obols_earned
 	_obols_label.text = _obols_text
@@ -86,7 +86,7 @@ func _refresh() -> void:
 	_popularity_text = ("+%d" % change) if change >= 0 else str(change)
 	_clear(_popularity_row)
 	_add_text(_popularity_row, "%s %s  (%d)" % [popularity_caption, _popularity_text, summary.popularity_after],
-			good_color if change > 0 else (bad_color if change < 0 else plain_color))
+			good_colour if change > 0 else (bad_colour if change < 0 else plain_colour))
 	_refresh_garden_row()
 
 
@@ -99,7 +99,7 @@ func _refresh_garden_row() -> void:
 	_garden_text = ", ".join(parts)
 	_clear(_garden_row)
 	if _garden_row.visible:
-		_garden_row.add_child(_text_label(garden_caption, plain_color))
+		_garden_row.add_child(_text_label(garden_caption, plain_colour))
 	for id: StringName in summary.garden_gained:
 		_add_item(_garden_row, _ingredient(id), summary.garden_gained[id])
 
@@ -135,19 +135,19 @@ func _add_mark(row: Control, ok: bool, amount: int) -> void:
 	mark.custom_minimum_size = Vector2(mark_size, mark_size)
 	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	box.add_child(mark)
-	box.add_child(_text_label("x%d" % amount, good_color if ok else bad_color))
+	box.add_child(_text_label("x%d" % amount, good_colour if ok else bad_colour))
 	row.add_child(box)
 
 
-func _add_text(row: Control, text: String, color: Color) -> void:
-	row.add_child(_text_label(text, color))
+func _add_text(row: Control, text: String, colour: String) -> void:
+	row.add_child(_text_label(text, colour))
 
 
-func _text_label(text: String, color: Color) -> Label:
+func _text_label(text: String, colour: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.theme_type_variation = TextStyle.label_type(TextStyle.Role.BUTTON)
-	label.add_theme_color_override(&"font_color", color)
+	label.add_theme_color_override(&"font_color", PixelBatch.colour(colour))
 	return label
 
 

@@ -356,7 +356,7 @@ it, the room always holds enough ingredients for one batch of the cheapest recip
 among the recipes that fit the night): `RecipeSupplySpots` (`world/`, rules in the node-free `logic/recipe_supply.gd`) reads
 the live recipe book each time the room loads and splits that recipe over gathering spots at its `Marker3D`
 children (one spot per ingredient kind, rounded up to a multiple of 3; three presses each, as every spot), except its Substance (fights only): the guard's win drops at least what that recipe needs
-(`RoomWorld.get_supply_substance`, `DungeonRun.substance_for`), so a won first room always bakes a first Plain Bun (a lost or abandoned guard fight brings no Substance home: nothing to bake that day). ADR `edge-room-gathering-spots-are-generated-from-the-live-recipe-book`. Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds both doors. Obi's intro to it is the story beat
+(`RoomWorld.get_supply_substance`, `DungeonRun.substance_for`), so a won first room always bakes a first Plain Bun (a lost guard fight or an abandoned run brings no Substance home: nothing to bake that day). ADR `edge-room-gathering-spots-are-generated-from-the-live-recipe-book`. Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds both doors. Obi's intro to it is the story beat
 `data/story/obi_strange_creature.tres` (trigger `fight_starting`, condition `encounter == abyss_edge`, once per game
 through the story flag `obi_strange_creature_seen`). Every dungeon fight hands the combat overlay its story context
 (`CombatScene.KEY_STORY_CONTEXT`), so combat announces `sequence_linked`: the first time the witch links two cards the
@@ -590,13 +590,16 @@ and contains the `RewardPicker`. The picker owns the cards (`ui/reward_card.tscn
 down and closed; the reveal turns those same nodes over in ascending rarity and then opens the picker. `DungeonRun` calls `play` per
 level, `redeal` after a reroll, `show_ready` for an offer restored from a save, `close` after the last and `cancel` on abandon. Order and steps
 are node-free in `logic/level_reveal_plan.gd`, every number is in `data/dungeon/level_reveal_settings.tres`. `instant` skips the reveal.
-The first offer of a batch opens with the ritual: a layer behind the cards (`BallInside`: halo, depth, haze) and one in front (`BallFront`: `fog.gdshader`,
-glass) scale together with the picker, so the viewer sinks into the ball while the fog clears. The backdrop is opaque: once it is fully there the
+The first offer of a batch opens with the ritual: `Ball`, one full-screen quad behind the cards (`crystal_ball.gdshader`: night,
+rim, thin mist, stars, cushion), and `Mist` in front of them (`crystal_mist.gdshader`). Both draw in whole pixels of 4 screen pixels at the radius they are
+given, so the ball grows without a pixel being stretched, and the picker comes closer with it in the steps the card backs are drawn in (`CardBack`; ADR
+`the-crystal-ball-is-drawn-by-a-shader-in-whole-pixels-at-every-size`). `Ball` is opaque: once it is fully there the
 3D behind it is off (`_cover_room`), and it is back before the screen fades out and when the scene is left. Three taps on the screen skip it
-(`logic/level_reveal_skip.gd`: never the first ritual of a save, story flag `level_reveal_seen`). Art: `tools/art/build_reveal_art.gd` bakes
-`assets/art/cards/card_back.png` and `assets/art/reveal/`; replace the PNGs to change it.
-What each flip plays comes from `LevelRevealPlan.Step`: the shake and the glow are on `RewardCard`, bursts, rings and the flash are 2D in `ui/reveal_fx.gd` (one
-layer over the cards, one under them), and a rare card flies round the viewer in `ui/card_flight.tscn`, a small 3D world that renders only while a card is in
+(`logic/level_reveal_skip.gd`: never the first ritual of a save, story flag `level_reveal_seen`). Art: `tools/art/build_reveal_art.gd` draws
+the card backs (`assets/art/cards/`) and, in `assets/art/reveal/`, the sparkle, the stars, the mist's noise and the strip of palette colours; the ball and cushion themselves are in
+`ui/crystal_ball.gdshaderinc`.
+What each flip plays comes from `LevelRevealPlan.Step`: the shake and the glow are on `RewardCard`, bursts, rings (`RevealRing`, also the ingredient reveal's) and the flash are 2D in `ui/reveal_fx.gd` (one
+layer over the cards, one under them), and a rare card flies round the viewer in `ui/card_flight.tscn`, a small 3D world (drawn at a quarter of the size, for large pixels) that renders only while a card is in
 the air. The card's sides are drawn one z step above the glows, so a glow never lies over the next card.
 Sounds: `ui/reveal_audio.gd` (`RevealAudio`) plays `data/dungeon/level_reveal_sounds.tres`, the ambient loop on the Music bus and the rest on SFX; they pause
 with the tree and stop on abandon. `tools/sfx/generate_reveal_sfx.py` writes the placeholder WAVs. Debug menu, Dungeon tab: "Reset level reveal" and "Force
@@ -644,22 +647,31 @@ counter (the spendable `RunState.bones`, held back while bones fly like the EXP 
 `get_bag_target()`, `hold_ingredients` / `land_ingredients` let ingredients fly into it); top right Deck, left of the pause button.
 The top left stays empty, it is kept for quests. The bottom corners hide while a dialogue plays. In touch mode the action buttons
 stand above the bag and the meters take no touches, so the stick also works over them (ADR `one-pause-button-at-one-place-top-right`).
-Abandoning is the pause menu's "Abandon run" action (two presses: "Really leave?"), not in the prologue:
-`DungeonRun.abandon()` works from any state (exploring, map, inventory, dialogue, mid-fight, reward, perk), frees a
-running fight or perk overlay, ends the run as lost (no Obi line in the dungeon, gathered items kept), announces `run_abandoned` and goes to the bakery (ADR
-`abandon-run-lives-in-the-pause-menu-and-works-from-any-state`). A new player's first abandoned run gets Obi's lines and the
+Abandoning is the pause menu's "Abandon run" action (it says what is lost and asks first), not in the prologue, nor once the run is
+lost or won: `DungeonRun.abandon()` works from any state (exploring, map, inventory, dialogue, mid-fight, reward, perk), frees a
+running fight or perk overlay, brings back GameState from before the run (`logic/run_undo.gd`, a snapshot in the save's own shape taken
+at the start and saved with the run; only story flags stay), announces `run_abandoned` and goes to the bakery, whose door is open again (ADRs
+`abandon-run-lives-in-the-pause-menu-and-works-from-any-state`, `a-lost-run-brings-home-three-kinds-and-an-abandoned-run-never-happened`).
+A new player's first abandoned run gets Obi's lines and the
 cauldron glow at home (ADR `abandoning-the-first-run-teaches-the-cauldron-through-a-flag-only-story-beat-fired-at-once`).
+
+**A lost run** is final the moment the fight's rules settle it (`CombatScene.fight_lost`, before the killing blow and the DEFEAT banner
+show): from then on a save leads to the bring-home screen and Abandon run is gone. `DungeonRun._lose_run` then plays its closing lines, then opens the scene `bring_home` (`bring_home/`): the inventory's grid
+with what this run gathered, where she picks up to `GameState.carry_home_kinds` kinds, each in full (`logic/bring_home.gd`, node-free).
+Substance is always kept and the pantry from before is not at risk. Obi's line is the trigger `bring_home_opened`. Skipped when
+nothing but Substance was gathered.
 
 - The route sim (`tests/support/route_sim.gd`, CLI `run_route_sim.gd`) plays a generated map per run seed (`MapBuilder`), the unique rooms and the stitched plans of each node (`RoomPlanner`), so map, room and encounter edits are reflected in it; re-run it after such edits (`tools/rooms/map_report.gd` and `generation_report.gd` print what the settings produce).
 
 ## Saving and resuming
 
-A run is saved at room level (PRD `save-game` FR-13, ADR `dungeon-resume-is-room-level-and-fights-restart-from-turn-1`). `DungeonRun` registers `_save_provider` with `SaveScenes` when the run walks a generated map (injected `map_data`, as in tests, and the prologue are not saved). The data (`RunSave`, node-free): the map seed and the map settings fingerprint (the map is rebuilt, never stored; a changed rule or number drops the run), `RunState.to_dict()`, the room's changing state (`RoomWorld.snapshot_state()`: presses left per gathering spot by its path inside the layout, names of beaten enemies), the Obi offer on screen, `announced` (the room's arrival lines finished; false replays them), the fight checkpoint and the once-per-run story records.
+A run is saved at room level (PRD `save-game` FR-13, ADR `dungeon-resume-is-room-level-and-fights-restart-from-turn-1`). `DungeonRun` registers `_save_provider` with `SaveScenes` when the run walks a generated map (injected `map_data`, as in tests, and the prologue are not saved). The data (`RunSave`, node-free): the map seed and the map settings fingerprint (the map is rebuilt, never stored; a changed rule or number drops the run), `RunState.to_dict()`, the room's changing state (`RoomWorld.snapshot_state()`: presses left per gathering spot by its path inside the layout, names of beaten enemies), the Obi offer on screen, `announced` (the room's arrival lines finished; false replays them), the fight checkpoint, the once-per-run story records and `before`, the GameState from before the run.
 
 - Autosaves: room entered, fight start, fight won (after substance and bones are in the run, so the save holds the win).
-- A fight is never saved mid-turn. At fight start `_fight_checkpoint` keeps the run, the room and the fight seed; every save while the fight lasts (manual, focus-out, main menu, even the closing dialogue) writes it, and Continue starts that fight again at once from turn 1 with the same seed.
+- A fight is never saved mid-turn. At fight start `_fight_checkpoint` keeps the run, the room and the fight seed; every save until the fight is won or lost (manual, focus-out, main menu) writes it, and Continue starts that fight again at once from turn 1 with the same seed.
 - Open overlays (perk, shop, well, inventory, map, deck) are not restored: their effects are already in the run. A pending Obi offer comes back with the same three cards (the level counts as offered only once chosen or skipped).
-- An ended or lost run, or one that cannot be described (a card without a path or merge recipe), saves as the bakery (`SaveScenes.KEY_CONTINUE_AS`).
+- A lost run saves as the bring-home screen with what was gathered (`SaveScenes.KEY_CONTINUE_DATA`), from the moment the fight is lost.
+- An ended run, or one that cannot be described (a card without a path or merge recipe), saves as the bakery (`SaveScenes.KEY_CONTINUE_AS`).
 - Layout edits: gathering spot paths and enemy names in the room block are matched against the layout and unknown ones ignored; an unknown map node, a map whose settings changed or a card that no longer exists makes the saved run invalid, and Continue then opens the bakery with the rest of the save kept.
 
 ## Enemy patrol and chase

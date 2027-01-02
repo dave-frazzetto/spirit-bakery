@@ -90,7 +90,9 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - A hated jinxed pastry sends its guest away unpaid.
 - What she carries floats at her right and left, one `ui/HeldItemBadge` per hand, with the wisp when jinxed.
 - Serving happens at a table, on the nearer matching chair.
-- The HUD's small `ui/ShiftClock` shows the time left beside Close shop, left of the pause button; Obols and popularity stand top left, the status line bottom left.
+- The HUD's small `ui/ShiftClock` shows the time left beside Close shop, left of the pause button; Obols and popularity stand top left, Open / Closed with the guest counts on one line bottom left.
+- Frames and bubbles are kinds of the UI set (`core/ui/UI_SET.md`); clocks, bubble tails, the espresso game's cup, jug, gauges,
+  latte art and ghost hand are drawn with `PixelBatch`. Guests, furniture and the bench's blocks are still placeholders.
 - Close shop, and the leave-through-the-door confirm (`ShopHud`), end the shift early.
 - Every session ends with `ui/SessionEndCard`, whose title says closed, closed early or time's up.
 - The card has a row for the tables (a table icon) and one for the counter (the `core/ui/FamiliarIcon`), then the total.

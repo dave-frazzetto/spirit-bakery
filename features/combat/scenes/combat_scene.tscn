@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://features/combat/scenes/moonlight_meter.tscn" id="moon_meter"]
 [ext_resource type="PackedScene" path="res://features/combat/scenes/fear_meter.tscn" id="fear_meter"]
 [ext_resource type="PackedScene" path="res://features/combat/scenes/pile_viewer.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://features/combat/scenes/health_ball.tscn" id="health"]
+[ext_resource type="PackedScene" path="res://features/combat/scenes/fight_pile.tscn" id="pile"]
 [ext_resource type="Script" path="res://features/combat/scenes/drag_controller.gd" id="6"]
 [ext_resource type="Resource" path="res://data/encounters/mite_pair.tres" id="7"]
 [ext_resource type="Script" path="res://features/combat/scenes/juice/combat_sfx.gd" id="8"]
@@ -78,7 +80,7 @@ anchor_bottom = 1.0
 offset_left = 16.0
 offset_top = 16.0
 offset_right = 266.0
-offset_bottom = -310.0
+offset_bottom = -312.0
 
 [node name="MoonlightMeter" parent="." instance=ExtResource("moon_meter")]
 unique_name_in_owner = true
@@ -86,9 +88,9 @@ layout_mode = 1
 anchors_preset = -1
 anchor_bottom = 1.0
 offset_left = 276.0
-offset_top = 96.0
-offset_right = 360.0
-offset_bottom = -310.0
+offset_top = 100.0
+offset_right = 364.0
+offset_bottom = -312.0
 
 [node name="FearMeter" parent="." instance=ExtResource("fear_meter")]
 unique_name_in_owner = true
@@ -97,9 +99,9 @@ layout_mode = 1
 anchors_preset = -1
 anchor_bottom = 1.0
 offset_left = 276.0
-offset_top = 96.0
-offset_right = 360.0
-offset_bottom = -310.0
+offset_top = 100.0
+offset_right = 364.0
+offset_bottom = -312.0
 
 [node name="WitchView" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true
@@ -112,6 +114,7 @@ offset_top = 190.0
 offset_right = -366.0
 offset_bottom = 610.0
 shows_intent = false
+shows_health = false
 
 [node name="ObiView" parent="." instance=ExtResource("2")]
 unique_name_in_owner = true
@@ -151,22 +154,26 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="TurnLabel" type="Label" parent="."]
-unique_name_in_owner = true
+[node name="TurnPanel" type="PanelContainer" parent="."]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -60.0
+offset_left = 14.0
 offset_top = 16.0
-offset_right = 340.0
-offset_bottom = 66.0
-theme_type_variation = &"TextHeading"
+offset_right = 266.0
+offset_bottom = 80.0
+theme_type_variation = &"PanelSmall"
 mouse_filter = 2
-theme_override_colors/font_outline_color = Color(0.082, 0.063, 0.125, 1)
-theme_override_constants/outline_size = 8
+
+[node name="TurnLabel" type="Label" parent="TurnPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TextButton"
+mouse_filter = 2
 text = "Turn 1"
 horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="SpeedButton" type="Button" parent="."]
 unique_name_in_owner = true
@@ -181,30 +188,38 @@ offset_bottom = 96.0
 theme_type_variation = &"ButtonSmall"
 text = "Speed: x1"
 
-[node name="DrawPileButton" type="Button" parent="."]
+[node name="DrawPile" parent="." instance=ExtResource("pile")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -214.0
-offset_right = 236.0
-offset_bottom = -20.0
-theme_type_variation = &"ButtonBody"
-text = "Draw pile\n0"
+offset_left = 24.0
+offset_top = -152.0
+offset_right = 120.0
+offset_bottom = -28.0
+
+[node name="HealthBall" parent="." instance=ExtResource("health")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 132.0
+offset_top = -216.0
+offset_right = 340.0
+offset_bottom = -8.0
 
 [node name="HandRow" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 0.5
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -690.0
+offset_left = 364.0
 offset_top = -88.0
-offset_right = 630.0
+offset_right = -340.0
 offset_bottom = 162.0
 grow_vertical = 0
 mouse_filter = 2
@@ -219,12 +234,13 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -256.0
-offset_top = -310.0
-offset_right = -16.0
-offset_bottom = -230.0
-theme_type_variation = &"ButtonHeading"
-text = "End Turn"
+offset_left = -124.0
+offset_top = -264.0
+offset_right = -20.0
+offset_bottom = -160.0
+theme_type_variation = &"ButtonBody"
+text = "End
+Turn"
 
 [node name="ManaPool" parent="." instance=ExtResource("4")]
 unique_name_in_owner = true
@@ -234,12 +250,12 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -400.0
-offset_top = -238.0
-offset_right = -170.0
-offset_bottom = -12.0
+offset_left = -332.0
+offset_top = -216.0
+offset_right = -124.0
+offset_bottom = -8.0
 
-[node name="DiscardPileButton" type="Button" parent="."]
+[node name="DiscardPile" parent="." instance=ExtResource("pile")]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = -1
@@ -247,12 +263,12 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -158.0
-offset_top = -210.0
-offset_right = -16.0
-offset_bottom = -20.0
-theme_type_variation = &"ButtonBody"
-text = "Discard\n0"
+offset_left = -108.0
+offset_top = -136.0
+offset_right = -28.0
+offset_bottom = -28.0
+piece = "discard"
+title = "Discard pile"
 
 [node name="ExileLabel" type="Label" parent="."]
 unique_name_in_owner = true
@@ -262,13 +278,15 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -158.0
-offset_top = -231.0
-offset_right = -16.0
-offset_bottom = -208.0
+offset_left = -124.0
+offset_top = -30.0
+offset_right = -12.0
 visible = false
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.85, 0.8, 1, 1)
+theme_type_variation = &"TextSmall"
+theme_override_colors/font_color = Color(0.9098039, 0.9019608, 0.9607843, 1)
+theme_override_colors/font_outline_color = Color(0.078431375, 0.0627451, 0.12156863, 1)
+theme_override_constants/outline_size = 6
 text = "Exiled 0"
 horizontal_alignment = 1
 

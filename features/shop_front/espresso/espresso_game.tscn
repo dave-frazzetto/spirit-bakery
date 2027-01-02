@@ -12,90 +12,6 @@
 
 [sub_resource type="StyleBoxEmpty" id="Flat"]
 
-[sub_resource type="StyleBoxFlat" id="Ticket"]
-bg_color = Color(0.96, 0.92, 0.8, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.45, 0.3, 0.18, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="Brew"]
-bg_color = Color(0.78, 0.22, 0.18, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.35, 0.08, 0.06, 1)
-corner_radius_top_left = 60
-corner_radius_top_right = 60
-corner_radius_bottom_right = 60
-corner_radius_bottom_left = 60
-
-[sub_resource type="StyleBoxFlat" id="BrewHover"]
-bg_color = Color(0.92, 0.32, 0.25, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.35, 0.08, 0.06, 1)
-corner_radius_top_left = 60
-corner_radius_top_right = 60
-corner_radius_bottom_right = 60
-corner_radius_bottom_left = 60
-
-[sub_resource type="StyleBoxFlat" id="BrewDisabled"]
-bg_color = Color(0.42, 0.36, 0.36, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.25, 0.2, 0.2, 1)
-corner_radius_top_left = 60
-corner_radius_top_right = 60
-corner_radius_bottom_right = 60
-corner_radius_bottom_left = 60
-
-[sub_resource type="StyleBoxFlat" id="Done"]
-bg_color = Color(0.3, 0.55, 0.3, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(1, 0.86, 0.45, 1)
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
-
-[sub_resource type="StyleBoxFlat" id="DoneHover"]
-bg_color = Color(0.38, 0.66, 0.38, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(1, 0.9, 0.55, 1)
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
-
-[sub_resource type="StyleBoxFlat" id="Shelf"]
-bg_color = Color(0.3, 0.2, 0.14, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.5, 0.34, 0.2, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-
 [node name="EspressoGame" type="CanvasLayer"]
 layer = 10
 script = ExtResource("1")
@@ -117,7 +33,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.16, 0.1, 0.08, 1)
+color = Color(0.168627, 0.141176, 0.12549, 1)
 
 [node name="Wall" type="ColorRect" parent="Root"]
 layout_mode = 1
@@ -126,7 +42,7 @@ anchor_right = 1.0
 anchor_bottom = 0.5
 offset_bottom = 100.0
 mouse_filter = 2
-color = Color(0.33, 0.23, 0.19, 1)
+color = Color(0.290196, 0.164706, 0.117647, 1)
 
 [node name="Backsplash" type="ColorRect" parent="Root"]
 layout_mode = 1
@@ -137,7 +53,7 @@ anchor_bottom = 0.5
 offset_top = -140.0
 offset_bottom = 260.0
 mouse_filter = 2
-color = Color(0.4, 0.3, 0.25, 1)
+color = Color(0.360784, 0.317647, 0.27451, 1)
 
 [node name="Bench" type="ColorRect" parent="Root"]
 layout_mode = 1
@@ -147,7 +63,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = 260.0
 mouse_filter = 2
-color = Color(0.48, 0.3, 0.17, 1)
+color = Color(0.54902, 0.309804, 0.168627, 1)
 
 [node name="BenchEdge" type="ColorRect" parent="Root"]
 layout_mode = 1
@@ -158,7 +74,7 @@ anchor_bottom = 0.5
 offset_top = 260.0
 offset_bottom = 286.0
 mouse_filter = 2
-color = Color(0.62, 0.41, 0.24, 1)
+color = Color(0.54902, 0.309804, 0.168627, 1)
 
 [node name="CupStack" type="Button" parent="Root"]
 unique_name_in_owner = true
@@ -189,9 +105,10 @@ offset_right = 145.0
 offset_bottom = 205.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.97, 0.95, 0.9, 1)
+border_width = 4.0
+color = Color(0.909804, 0.901961, 0.960784, 1)
 label_text = "Cups"
-label_color = Color(0.3, 0.2, 0.14, 1)
+label_color = Color(0.290196, 0.164706, 0.117647, 1)
 font_size = 26
 
 [node name="Saucers" type="Control" parent="Root/CupStack"]
@@ -202,7 +119,8 @@ offset_right = 170.0
 offset_bottom = 245.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.9, 0.86, 0.8, 1)
+border_width = 4.0
+color = Color(0.960784, 0.85098, 0.658824, 1)
 
 [node name="Grinder" type="Button" parent="Root"]
 unique_name_in_owner = true
@@ -240,7 +158,8 @@ offset_right = 240.0
 offset_bottom = 150.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.62, 0.42, 0.26, 1)
+border_width = 4.0
+color = Color(0.54902, 0.309804, 0.168627, 1)
 label_text = "Beans"
 font_size = 28
 
@@ -252,7 +171,8 @@ offset_right = 260.0
 offset_bottom = 360.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.3, 0.3, 0.34, 1)
+border_width = 4.0
+color = Color(0.466667, 0.45098, 0.541176, 1)
 label_text = "Grinder"
 font_size = 32
 
@@ -264,7 +184,8 @@ offset_right = 175.0
 offset_bottom = 400.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.2, 0.2, 0.22, 1)
+border_width = 4.0
+color = Color(0.227451, 0.207843, 0.278431, 1)
 
 [node name="GrindStream" type="ColorRect" parent="Root/Grinder/GrinderBody"]
 unique_name_in_owner = true
@@ -275,7 +196,7 @@ offset_top = 400.0
 offset_right = 162.0
 offset_bottom = 520.0
 mouse_filter = 2
-color = Color(0.36, 0.22, 0.12, 1)
+color = Color(0.290196, 0.164706, 0.117647, 1)
 
 [node name="Base" type="Control" parent="Root/Grinder/GrinderBody"]
 layout_mode = 0
@@ -285,7 +206,8 @@ offset_right = 280.0
 offset_bottom = 640.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.25, 0.25, 0.28, 1)
+border_width = 4.0
+color = Color(0.227451, 0.207843, 0.278431, 1)
 
 [node name="GrinderSpot" type="Control" parent="Root/Grinder"]
 unique_name_in_owner = true
@@ -318,7 +240,8 @@ offset_right = 540.0
 offset_bottom = 30.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.75, 0.75, 0.78, 1)
+border_width = 4.0
+color = Color(0.705882, 0.701961, 0.741176, 1)
 
 [node name="WarmerSpot" type="Control" parent="Root/Machine"]
 unique_name_in_owner = true
@@ -337,7 +260,8 @@ offset_right = 560.0
 offset_bottom = 480.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.62, 0.62, 0.66, 1)
+border_width = 4.0
+color = Color(0.560784, 0.662745, 0.721569, 1)
 
 [node name="Title" type="Label" parent="Root/Machine"]
 theme_type_variation = &"TextHeading"
@@ -346,7 +270,7 @@ offset_left = 60.0
 offset_top = 45.0
 offset_right = 540.0
 offset_bottom = 95.0
-theme_override_colors/font_color = Color(0.15, 0.12, 0.12, 1)
+theme_override_colors/font_color = Color(0.290196, 0.164706, 0.117647, 1)
 text = "Espresso machine"
 horizontal_alignment = 1
 
@@ -358,7 +282,8 @@ offset_right = 370.0
 offset_bottom = 160.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.4, 0.4, 0.44, 1)
+border_width = 4.0
+color = Color(0.333333, 0.439216, 0.541176, 1)
 
 [node name="Portafilter" type="Control" parent="Root/Machine"]
 unique_name_in_owner = true
@@ -369,7 +294,8 @@ offset_right = 410.0
 offset_bottom = 205.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.55, 0.55, 0.58, 1)
+border_width = 4.0
+color = Color(0.592157, 0.541176, 0.470588, 1)
 label_text = "Portafilter"
 font_size = 22
 
@@ -380,7 +306,7 @@ offset_top = 170.0
 offset_right = 520.0
 offset_bottom = 195.0
 mouse_filter = 2
-color = Color(0.15, 0.1, 0.08, 1)
+color = Color(0.168627, 0.141176, 0.12549, 1)
 
 [node name="PourStream" type="ColorRect" parent="Root/Machine"]
 unique_name_in_owner = true
@@ -391,7 +317,7 @@ offset_top = 205.0
 offset_right = 310.0
 offset_bottom = 430.0
 mouse_filter = 2
-color = Color(0.32, 0.16, 0.06, 1)
+color = Color(0.290196, 0.164706, 0.117647, 1)
 
 [node name="DripTray" type="Control" parent="Root/Machine"]
 layout_mode = 0
@@ -401,7 +327,8 @@ offset_right = 450.0
 offset_bottom = 480.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.3, 0.3, 0.33, 1)
+border_width = 4.0
+color = Color(0.227451, 0.207843, 0.278431, 1)
 
 [node name="BrewSpot" type="Control" parent="Root/Machine"]
 unique_name_in_owner = true
@@ -420,7 +347,8 @@ offset_right = 580.0
 offset_bottom = 520.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.35, 0.35, 0.38, 1)
+border_width = 4.0
+color = Color(0.227451, 0.207843, 0.278431, 1)
 
 [node name="BrewButton" type="Button" parent="Root/Machine"]
 unique_name_in_owner = true
@@ -431,13 +359,6 @@ offset_right = 530.0
 offset_bottom = 320.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
-theme_override_colors/font_disabled_color = Color(0.75, 0.7, 0.7, 1)
-theme_override_styles/normal = SubResource("Brew")
-theme_override_styles/hover = SubResource("BrewHover")
-theme_override_styles/pressed = SubResource("Brew")
-theme_override_styles/disabled = SubResource("BrewDisabled")
-theme_override_styles/focus = SubResource("Flat")
 text = "Brew"
 
 [node name="MilkStation" type="Panel" parent="Root"]
@@ -453,7 +374,6 @@ offset_top = -290.0
 offset_right = 710.0
 offset_bottom = 260.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("Shelf")
 
 [node name="Title" type="Label" parent="Root/MilkStation"]
 theme_type_variation = &"TextButton"
@@ -462,7 +382,6 @@ offset_left = 10.0
 offset_top = 12.0
 offset_right = 380.0
 offset_bottom = 56.0
-theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
 text = "Milk station"
 horizontal_alignment = 1
 
@@ -480,7 +399,6 @@ offset_left = 16.0
 offset_top = 76.0
 offset_right = 374.0
 offset_bottom = 160.0
-theme_override_colors/font_color = Color(1, 0.86, 0.6, 1)
 text = "Comes with the Milk Steamer"
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -493,10 +411,11 @@ offset_right = 150.0
 offset_bottom = 530.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.9, 0.86, 0.72, 1)
+border_width = 4.0
+color = Color(0.960784, 0.85098, 0.658824, 1)
 label_text = "Oat
 milk"
-label_color = Color(0.3, 0.2, 0.14, 1)
+label_color = Color(0.290196, 0.164706, 0.117647, 1)
 font_size = 24
 
 [node name="Jug" type="Control" parent="Root/MilkStation/MilkLocked"]
@@ -507,9 +426,10 @@ offset_right = 320.0
 offset_bottom = 530.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.78, 0.8, 0.84, 1)
+border_width = 4.0
+color = Color(0.72549, 0.721569, 0.85098, 1)
 label_text = "Jug"
-label_color = Color(0.2, 0.2, 0.24, 1)
+label_color = Color(0.227451, 0.207843, 0.278431, 1)
 font_size = 24
 
 [node name="MilkTools" type="Control" parent="Root/MilkStation"]
@@ -523,9 +443,9 @@ mouse_filter = 2
 [node name="Carton" type="Button" parent="Root/MilkStation/MilkTools"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 12.0
+offset_left = 16.0
 offset_top = 250.0
-offset_right = 112.0
+offset_right = 116.0
 offset_bottom = 530.0
 tooltip_text = "Oat milk"
 focus_mode = 0
@@ -543,10 +463,11 @@ offset_right = 100.0
 offset_bottom = 280.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.9, 0.86, 0.72, 1)
+border_width = 4.0
+color = Color(0.960784, 0.85098, 0.658824, 1)
 label_text = "Oat
 milk"
-label_color = Color(0.3, 0.2, 0.14, 1)
+label_color = Color(0.290196, 0.164706, 0.117647, 1)
 font_size = 24
 
 [node name="Cap" type="ColorRect" parent="Root/MilkStation/MilkTools/Carton"]
@@ -556,7 +477,7 @@ offset_top = 40.0
 offset_right = 96.0
 offset_bottom = 60.0
 mouse_filter = 2
-color = Color(0.35, 0.55, 0.35, 1)
+color = Color(0.337255, 0.392157, 0.247059, 1)
 
 [node name="MilkStream" type="ColorRect" parent="Root/MilkStation/MilkTools"]
 unique_name_in_owner = true
@@ -567,7 +488,7 @@ offset_top = 296.0
 offset_right = 120.0
 offset_bottom = 440.0
 mouse_filter = 2
-color = Color(0.97, 0.95, 0.88, 1)
+color = Color(0.909804, 0.901961, 0.960784, 1)
 
 [node name="SteamButton" type="Button" parent="Root/MilkStation/MilkTools"]
 unique_name_in_owner = true
@@ -580,13 +501,6 @@ offset_bottom = 120.0
 tooltip_text = "Steam wand"
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(1, 0.95, 0.85, 1)
-theme_override_colors/font_disabled_color = Color(0.75, 0.7, 0.7, 1)
-theme_override_styles/normal = SubResource("Brew")
-theme_override_styles/hover = SubResource("BrewHover")
-theme_override_styles/pressed = SubResource("Brew")
-theme_override_styles/disabled = SubResource("BrewDisabled")
-theme_override_styles/focus = SubResource("Flat")
 text = "Steam"
 
 [node name="Wand" type="ColorRect" parent="Root/MilkStation/MilkTools"]
@@ -597,7 +511,7 @@ offset_top = 120.0
 offset_right = 190.0
 offset_bottom = 420.0
 mouse_filter = 2
-color = Color(0.6, 0.62, 0.66, 1)
+color = Color(0.560784, 0.662745, 0.721569, 1)
 
 [node name="SteamPuff" type="Label" parent="Root/MilkStation/MilkTools"]
 unique_name_in_owner = true
@@ -608,7 +522,6 @@ offset_left = 120.0
 offset_top = 300.0
 offset_right = 250.0
 offset_bottom = 360.0
-theme_override_colors/font_color = Color(1, 1, 1, 0.85)
 text = "~ ~ ~"
 horizontal_alignment = 1
 
@@ -643,8 +556,7 @@ mouse_filter = 2
 script = ExtResource("7")
 bulb = true
 caption = "Heat"
-in_band_color = Color(0.45, 0.85, 0.45, 1)
-low_color = Color(0.45, 0.7, 0.95, 1)
+low_colour = "Obi blue light"
 
 [node name="Trash" type="Control" parent="Root"]
 unique_name_in_owner = true
@@ -668,7 +580,8 @@ offset_right = 190.0
 offset_bottom = 55.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.24, 0.28, 0.24, 1)
+border_width = 4.0
+color = Color(0.227451, 0.207843, 0.278431, 1)
 
 [node name="Bin" type="Control" parent="Root/Trash"]
 layout_mode = 0
@@ -677,7 +590,8 @@ offset_right = 180.0
 offset_bottom = 255.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.32, 0.38, 0.32, 1)
+border_width = 4.0
+color = Color(0.337255, 0.392157, 0.247059, 1)
 label_text = "Trash"
 font_size = 30
 
@@ -723,7 +637,6 @@ offset_top = -420.0
 offset_right = 300.0
 offset_bottom = 290.0
 visible = false
-theme_override_styles/panel = SubResource("Shelf")
 
 [node name="Title" type="Label" parent="Root/LatteArt"]
 theme_type_variation = &"TextHeading"
@@ -732,7 +645,6 @@ offset_left = 10.0
 offset_top = 14.0
 offset_right = 610.0
 offset_bottom = 60.0
-theme_override_colors/font_color = Color(1, 0.93, 0.78, 1)
 text = "Latte art"
 horizontal_alignment = 1
 
@@ -747,7 +659,7 @@ script = ExtResource("8")
 
 [node name="ConfirmArt" type="Button" parent="Root/LatteArt"]
 unique_name_in_owner = true
-theme_type_variation = &"ButtonHeading"
+theme_type_variation = &"ButtonHeadingGo"
 layout_mode = 0
 offset_left = 190.0
 offset_top = 570.0
@@ -755,26 +667,31 @@ offset_right = 430.0
 offset_bottom = 670.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
-theme_override_styles/normal = SubResource("Done")
-theme_override_styles/hover = SubResource("DoneHover")
-theme_override_styles/pressed = SubResource("Done")
-theme_override_styles/focus = SubResource("Flat")
 text = "Confirm"
 
 [node name="Ticket" type="Button" parent="Root"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 30.0
-offset_top = 30.0
-offset_right = 330.0
-offset_bottom = 170.0
+offset_left = 32.0
+offset_top = 24.0
+offset_right = 332.0
+offset_bottom = 164.0
 focus_mode = 0
-theme_override_styles/normal = SubResource("Ticket")
-theme_override_styles/hover = SubResource("Ticket")
-theme_override_styles/pressed = SubResource("Ticket")
-theme_override_styles/disabled = SubResource("Ticket")
+theme_override_styles/normal = SubResource("Flat")
+theme_override_styles/hover = SubResource("Flat")
+theme_override_styles/pressed = SubResource("Flat")
+theme_override_styles/disabled = SubResource("Flat")
 theme_override_styles/focus = SubResource("Flat")
+
+[node name="Paper" type="Panel" parent="Root/Ticket"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"PanelPage"
 
 [node name="TicketLabel" type="Label" parent="Root/Ticket"]
 unique_name_in_owner = true
@@ -784,7 +701,7 @@ offset_left = 112.0
 offset_top = 14.0
 offset_right = 290.0
 offset_bottom = 126.0
-theme_override_colors/font_color = Color(0.25, 0.16, 0.1, 1)
+theme_override_colors/font_color = Color(0.290196, 0.164706, 0.117647, 1)
 text = "No ticket"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -800,7 +717,8 @@ offset_right = 112.0
 offset_bottom = 120.0
 mouse_filter = 2
 script = ExtResource("3")
-color = Color(0.36, 0.2, 0.1, 1)
+border_width = 4.0
+color = Color(0.290196, 0.164706, 0.117647, 1)
 
 [node name="PatienceClock" type="Control" parent="Root"]
 unique_name_in_owner = true
@@ -828,13 +746,8 @@ offset_left = -280.0
 offset_top = -130.0
 offset_right = -40.0
 offset_bottom = -30.0
-theme_type_variation = &"ButtonTitle"
+theme_type_variation = &"ButtonTitleGo"
 focus_mode = 0
-theme_override_colors/font_color = Color(1, 0.96, 0.85, 1)
-theme_override_styles/normal = SubResource("Done")
-theme_override_styles/hover = SubResource("DoneHover")
-theme_override_styles/pressed = SubResource("Done")
-theme_override_styles/focus = SubResource("Flat")
 text = "Done"
 
 [node name="CloseHint" type="Label" parent="Root"]
@@ -846,7 +759,6 @@ offset_left = 40.0
 offset_top = -90.0
 offset_right = 900.0
 offset_bottom = -40.0
-theme_override_colors/font_color = Color(1, 0.9, 0.75, 0.8)
 text = "Esc: close without a drink"
 vertical_alignment = 1
 

@@ -18,10 +18,10 @@ signal continued
 @export var count_line: String = "x{n}"
 @export var obols_line: String = "+{n}"
 @export var popularity_line: String = "Popularity {popularity}"
-@export var ok_color: Color = Color(0.75, 1.0, 0.7)
-@export var fail_color: Color = Color(1.0, 0.62, 0.55)
-## A counter guest who found nothing left: no failure, so not red.
-@export var unsold_color: Color = Color(0.72, 0.68, 0.64)
+## Palette colours of the counts. A counter guest who found nothing left is no failure, so not red.
+@export var ok_colour: String = "Green light"
+@export var fail_colour: String = "Parasite red light"
+@export var unsold_colour: String = "Neutral light"
 @export var mark_size: float = 40.0
 ## Edge of the table and familiar icons in front of the rows.
 @export var place_size: float = 64.0
@@ -56,17 +56,17 @@ func show_summary(summary: CafeSession.Summary) -> void:
 			_title.text = natural_title
 	_clear(_tables_row)
 	_tables_row.add_child(_make_table())
-	_add_count(_tables_row, _make_mark(true), summary.bubbles_served, ok_color)
-	_add_count(_tables_row, _make_mark(false), summary.bubbles_failed, fail_color)
+	_add_count(_tables_row, _make_mark(true), summary.bubbles_served, ok_colour)
+	_add_count(_tables_row, _make_mark(false), summary.bubbles_failed, fail_colour)
 	_add_label(_tables_row, _make_coin(), obols_line.format({"n": summary.obols}))
 	_clear(_counter_row)
 	_counter_row.visible = summary.counter_sold + summary.counter_unsold > 0
 	_counter_row.add_child(FamiliarIcon.make(place_size))
-	_add_count(_counter_row, _make_mark(true), summary.counter_sold, ok_color)
+	_add_count(_counter_row, _make_mark(true), summary.counter_sold, ok_colour)
 	if summary.counter_unsold > 0:
 		var pale: CheckMark = _make_mark(false)
-		pale.fail_color = unsold_color
-		_add_count(_counter_row, pale, summary.counter_unsold, unsold_color)
+		pale.pale = true
+		_add_count(_counter_row, pale, summary.counter_unsold, unsold_colour)
 	_add_label(_counter_row, _make_coin(), obols_line.format({"n": summary.counter_obols}))
 	_obols.text = obols_line.format({"n": summary.total_obols()})
 	_popularity.text = popularity_line.format({"popularity": "%+d" % summary.popularity_change})
@@ -77,7 +77,7 @@ func show_summary(summary: CafeSession.Summary) -> void:
 func _add_row(index: int) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override(&"separation", 14)
+	row.add_theme_constant_override(&"separation", 16)
 	_title.get_parent().add_child(row)
 	_title.get_parent().move_child(row, index)
 	return row
@@ -89,8 +89,8 @@ func _clear(row: Control) -> void:
 		child.queue_free()
 
 
-func _add_count(row: Control, icon: Control, n: int, color: Color) -> void:
-	_add_label(row, icon, count_line.format({"n": n})).add_theme_color_override(&"font_color", color)
+func _add_count(row: Control, icon: Control, n: int, colour: String) -> void:
+	_add_label(row, icon, count_line.format({"n": n})).add_theme_color_override(&"font_color", PixelBatch.colour(colour))
 
 
 func _add_label(row: Control, icon: Control, line: String) -> Label:
@@ -115,7 +115,7 @@ func _make_table() -> TextureRect:
 func _icon_before(label: Label, icon: Control) -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override(&"separation", 10)
+	row.add_theme_constant_override(&"separation", 12)
 	var host: Node = label.get_parent()
 	var at: int = label.get_index()
 	host.remove_child(label)

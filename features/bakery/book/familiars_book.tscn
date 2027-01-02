@@ -29,7 +29,6 @@ columns = 2
 
 [node name="Rule" type="HSeparator" parent="."]
 layout_mode = 2
-theme_type_variation = &"GrimoireRule"
 
 [node name="InfoName" type="Label" parent="."]
 unique_name_in_owner = true

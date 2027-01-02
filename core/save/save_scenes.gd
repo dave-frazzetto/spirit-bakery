@@ -14,12 +14,15 @@ const KEY_RESUME := &"save_resume"
 ## Key a provider may put in its dictionary to send Continue to another scene instead (its state is then not saved):
 ## `{KEY_CONTINUE_AS: &"bakery"}`. A scene that cannot describe itself right now (a dungeon run that just ended) uses it.
 const KEY_CONTINUE_AS := &"continue_as"
+## Beside [constant KEY_CONTINUE_AS]: the dictionary that other scene resumes from (none: it starts as on a normal visit).
+const KEY_CONTINUE_DATA := &"continue_data"
 
 ## Scenes whose saved data is checked at launch, before Continue is offered: scene id -> script with a
 ## `static func validate_resume(data: Dictionary) -> String` ("" = usable, else why not). Paths by string so core never
 ## imports a feature (same pattern as [member SceneRouter.SCENES]). A scene absent here has nothing to check.
 const RESUME_VALIDATORS: Dictionary[StringName, String] = {
 	&"dungeon": "res://features/dungeon/logic/run_save.gd",
+	&"bring_home": "res://features/dungeon/logic/bring_home.gd",
 }
 
 static var _active: Dictionary = {}
@@ -62,7 +65,7 @@ static func snapshot() -> Dictionary:
 	var provider: Callable = _active["provider"]
 	var data: Dictionary = provider.call() if provider.is_valid() else {}
 	if data.has(KEY_CONTINUE_AS):
-		return {"id": String(data[KEY_CONTINUE_AS]), "data": {}}
+		return {"id": String(data[KEY_CONTINUE_AS]), "data": data.get(KEY_CONTINUE_DATA, {})}
 	var continue_as: StringName = _active["continue_as"]
 	return {"id": String(continue_as if continue_as != &"" else _active["id"]), "data": data}
 
