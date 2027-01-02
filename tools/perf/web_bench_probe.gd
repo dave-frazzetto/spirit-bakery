@@ -277,6 +277,18 @@ func _stage_grimoire() -> void:
 	await _seconds(1.0)
 
 
+## The overview map over the first room.
+func _stage_map() -> void:
+	await _explore(1)
+	(SceneRouter.current_scene_node as DungeonRun).toggle_overview()
+	await _seconds(1.0)
+
+
+func _valid_map() -> bool:
+	var dungeon := SceneRouter.current_scene_node as DungeonRun
+	return dungeon != null and dungeon.is_overview_open()
+
+
 func _stage_main_menu() -> void:
 	await _go(&"main_menu")
 	await _seconds(2.0)

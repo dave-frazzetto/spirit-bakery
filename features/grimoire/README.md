@@ -7,6 +7,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 
 - It is a read-only browser of every `CardData` in `data/cards` (ADR
   `grimoire-lists-every-card-by-scanning-data-cards`).
+- Its panels, buttons and fields are the plain kinds of the UI set (`core/ui/UI_SET.md`); it has no look of its own.
 - The filters are search, school (Basic / Dreams), kind (what the symbol tells, `CardKindPalette.role_of`) and rarity, with a sort.
 - The filtering is in the node-free `GrimoireQuery` (`logic/`).
 - `GrimoireQuery` hides tokens.

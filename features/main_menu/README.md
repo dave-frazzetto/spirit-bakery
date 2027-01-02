@@ -15,6 +15,15 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - A small Debug button sits in the bottom-right corner, outside the button column.
 - The Debug button is in every build during the prototype, and the column's layout never depends on it.
 
+- The column and the title sign stand on the left, so the bakery in the background stays free.
+
+## The street
+
+- The background is `street/menu_street.tscn`, a pixel drawing in pieces (ADR `the-main-menu-is-a-drawn-night-street-in-pieces-at-the-pixel-size-of-the-ui`).
+- It fills any screen shape: a wider screen shows more street, a taller one more sky. No piece is ever scaled to fit.
+- The chimney smokes and the shop windows flicker, both on one timer (`smoke_step_sec`, `flicker_chance`).
+- The drawings come from `tools/art/street/build.sh`.
+
 ## Notices
 
 - A one-time notice appears when an old save was discarded.

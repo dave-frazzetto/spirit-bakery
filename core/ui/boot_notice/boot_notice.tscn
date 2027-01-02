@@ -32,7 +32,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.05, 0.05, 0.1, 1)
+color = Color(0.078431375, 0.0627451, 0.12156863, 1)
 
 [node name="Center" type="VBoxContainer" parent="Cover/Content" unique_id=1703046548]
 layout_mode = 1
@@ -57,11 +57,13 @@ size_flags_horizontal = 4
 ladle = true
 label_text = ""
 
-[node name="Notice" type="Label" parent="Cover/Content/Center" unique_id=802636860]
-custom_minimum_size = Vector2(1100, 0)
+[node name="NoticePanel" type="PanelContainer" parent="Cover/Content/Center"]
+layout_mode = 2
+
+[node name="Notice" type="Label" parent="Cover/Content/Center/NoticePanel" unique_id=802636860]
+custom_minimum_size = Vector2(1044, 0)
 layout_mode = 2
 theme_type_variation = &"TextButton"
-theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
 text = "This game saves automatically. When this icon appears, the game is saving. Please don't close the page or turn off your device while it is shown."
 horizontal_alignment = 1
 autowrap_mode = 3
@@ -78,7 +80,6 @@ offset_bottom = -60.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_type_variation = &"TextBody"
-theme_override_colors/font_color = Color(1, 0.95, 0.8, 0.7)
 horizontal_alignment = 1
 
 [node name="FadeIn" type="ColorRect" parent="Cover/Content"]

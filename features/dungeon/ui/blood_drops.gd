@@ -7,6 +7,8 @@ extends Control
 ## One drop arrived carrying [param value] health.
 signal drop_landed(value: int)
 
+const DROP: Texture2D = preload("res://data/ui/ui_set/icons/blood_drop.tres")
+
 ## At most this many drops fly (a bigger heal splits its health among them).
 @export_range(1, 40) var max_drops: int = 12
 ## Seconds between two drops leaving the well.
@@ -14,7 +16,6 @@ signal drop_landed(value: int)
 ## Seconds of one drop's flight.
 @export_range(0.1, 3.0, 0.05) var flight_seconds: float = 0.6
 @export_range(0.0, 600.0, 1.0) var arc_height: float = 160.0
-@export var drop_color: Color = Color(0.8, 0.08, 0.12)
 
 var _in_flight: int = 0
 
@@ -44,9 +45,10 @@ func fly(from: Vector2, amount: int, target: Vector2, instant: bool = false) -> 
 
 
 func _launch(from: Vector2, target: Vector2, delay: float, value: int) -> void:
-	var drop := _Drop.new()
-	drop.color = drop_color
-	drop.size = Vector2(26, 36)
+	var drop := TextureRect.new()
+	drop.texture = DROP
+	drop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	drop.size = DROP.get_size()
 	drop.pivot_offset = drop.size * 0.5
 	drop.position = from - drop.size * 0.5
 	drop.scale = Vector2.ZERO
@@ -64,16 +66,3 @@ func _launch(from: Vector2, target: Vector2, delay: float, value: int) -> void:
 		_in_flight -= 1
 		drop_landed.emit(value))
 
-
-## One drawn drop (a circle under a point).
-class _Drop extends Control:
-	var color: Color = Color.RED
-
-	func _draw() -> void:
-		var r: float = size.x * 0.42
-		var c := Vector2(size.x * 0.5, size.y - r - 2.0)
-		draw_circle(c, r + 2.0, Color(0.2, 0, 0))
-		draw_colored_polygon(PackedVector2Array([Vector2(size.x * 0.5, 0), c + Vector2(-r - 2.0, 0), c + Vector2(r + 2.0, 0)]), Color(0.2, 0, 0))
-		draw_circle(c, r, color)
-		draw_colored_polygon(PackedVector2Array([Vector2(size.x * 0.5, 3), c + Vector2(-r, 0), c + Vector2(r, 0)]), color)
-		draw_circle(c + Vector2(-r * 0.35, -r * 0.3), r * 0.25, Color(1, 0.7, 0.7, 0.7))

@@ -11,5 +11,3 @@ extends Resource
 ## Pixels the open drawing is moved right of the door's middle, for one whose opening is left of its own middle (a
 ## boulder rolled aside), so the opening stays where it was.
 @export_range(-64, 64) var open_shift_px: int = 0
-## The dark plate behind the next room's icon, which sits in the opening.
-@export var icon_backing: Color = Color.BLACK

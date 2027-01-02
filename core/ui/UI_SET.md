@@ -49,8 +49,13 @@ Plain is gold. `BarHealth` red, `BarExp` purple, `BarPopularity`, `BarGood` gree
 
 ### Icons
 
-`data/ui/ui_set/icons/<name>.tres`: pause, heart, ankh, bone, bag, coin, moon, clock, sequence, shield, more, tick, cross. Use one as the `icon` of a
+`data/ui/ui_set/icons/<name>.tres`: pause, heart, ankh, bone, bag, coin, moon, clock, sequence, shield, more, tick, cross, blood_drop, and the rooms of the map (24x24): room_start, room_cauldron,
+room_campfire, room_altar, room_shop, room_miniboss, room_final. Use one as the `icon` of a
 `Button` or the `texture` of a `TextureRect` with `stretch_mode` Keep Centered, at its own size.
+
+### Text on the game
+
+A hint along the bottom is a `Label` in a `PanelPlate`; a prompt at a thing ("E: kitchen") is one in a `PanelSmall`. `WorldControls` has both.
 
 ### Shapes drawn in code
 

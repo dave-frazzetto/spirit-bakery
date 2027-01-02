@@ -69,6 +69,11 @@ Refused = the owner's: `--owner-asked` only when the owner asked for that file. 
 `$GODOT --headless --path . -s tools/art/build_interaction_star.gd` writes `assets/art/world/interaction_star_*` from the exact pixels in
 `concept_art/interaction_star/interaction_star.txt`. Change the text file, never the pictures.
 
+## The street of the main menu
+
+`tools/art/street/build.sh` draws the pieces of the night street (`draw_street.gd`), makes their `.pxo` files and installs them in
+`assets/art/street/`. `preview.gd` puts them together in one picture, to look at without the game.
+
 ## Draw scenery by script
 
 The dungeon's flat scenery is drawn by one builder per biome in `scenery/` on shared code (`shared.gd`: what carries no biome in its name;

@@ -2,22 +2,6 @@
 
 [ext_resource type="Script" path="res://features/dungeon/ui/well_panel.gd" id="1"]
 
-[sub_resource type="StyleBoxFlat" id="Panel"]
-bg_color = Color(0.07, 0.03, 0.05, 0.9)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(0.6, 0.12, 0.16, 1)
-corner_radius_top_left = 16
-corner_radius_top_right = 16
-corner_radius_bottom_right = 16
-corner_radius_bottom_left = 16
-content_margin_left = 28.0
-content_margin_top = 22.0
-content_margin_right = 28.0
-content_margin_bottom = 22.0
-
 [node name="WellPanel" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -41,7 +25,6 @@ offset_right = 300.0
 offset_bottom = -120.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_styles/panel = SubResource("Panel")
 
 [node name="Row" type="HBoxContainer" parent="Box"]
 layout_mode = 2

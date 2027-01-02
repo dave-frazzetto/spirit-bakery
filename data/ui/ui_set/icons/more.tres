@@ -4,4 +4,4 @@
 
 [resource]
 atlas = ExtResource("1_1apd7")
-region = Rect2(328, 1272, 36, 24)
+region = Rect2(40, 1432, 36, 24)

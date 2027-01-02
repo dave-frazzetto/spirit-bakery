@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://features/dungeon/perks/cauldron.gd" id="script"]
-[ext_resource type="Script" path="res://core/ui/art_view.gd" id="art"]
 [ext_resource type="PackedScene" path="res://core/ui/deck_picker.tscn" id="picker"]
 [ext_resource type="PackedScene" path="res://core/ui/card_view.tscn" id="card"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/features/cauldron.png" id="cauldron"]
 
 [node name="Cauldron" type="Control"]
 layout_mode = 1
@@ -22,7 +22,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.05, 0.12, 0.13, 0.6)
+color = Color(0.078431375, 0.0627451, 0.12156863, 0.72)
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 1
@@ -32,7 +32,6 @@ offset_top = 16.0
 offset_bottom = 90.0
 theme_type_variation = &"TextBanner"
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.882, 0.969, 0.416, 1)
 text = "The Witch's Cauldron"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -67,65 +66,16 @@ custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Pot" type="Control" parent="Right/Cauldron"]
+[node name="CauldronArt" type="TextureRect" parent="Right/Cauldron"]
+texture_filter = 1
 layout_mode = 0
-offset_left = 190.0
-offset_top = 40.0
-offset_right = 430.0
-offset_bottom = 150.0
+offset_left = 440.0
+offset_top = -36.0
+offset_right = 684.0
+offset_bottom = 156.0
 mouse_filter = 2
-script = ExtResource("art")
-color = Color(0.12, 0.12, 0.14, 1)
-label_text = "CAULDRON"
-font_size = 26
-
-[node name="Brew" type="Control" parent="Right/Cauldron"]
-layout_mode = 0
-offset_left = 210.0
-offset_top = 20.0
-offset_right = 410.0
-offset_bottom = 60.0
-mouse_filter = 2
-script = ExtResource("art")
-color = Color(0.561, 0.851, 0.169, 1)
-label_text = ""
-font_size = 12
-
-[node name="Bubble0" type="Control" parent="Right/Cauldron"]
-layout_mode = 0
-offset_left = 230.0
-offset_top = 0.0
-offset_right = 254.0
-offset_bottom = 24.0
-mouse_filter = 2
-script = ExtResource("art")
-color = Color(0.882, 0.969, 0.416, 1)
-label_text = ""
-font_size = 8
-
-[node name="Bubble1" type="Control" parent="Right/Cauldron"]
-layout_mode = 0
-offset_left = 300.0
-offset_top = 0.0
-offset_right = 324.0
-offset_bottom = 24.0
-mouse_filter = 2
-script = ExtResource("art")
-color = Color(0.882, 0.969, 0.416, 1)
-label_text = ""
-font_size = 8
-
-[node name="Bubble2" type="Control" parent="Right/Cauldron"]
-layout_mode = 0
-offset_left = 360.0
-offset_top = 4.0
-offset_right = 384.0
-offset_bottom = 28.0
-mouse_filter = 2
-script = ExtResource("art")
-color = Color(0.882, 0.969, 0.416, 1)
-label_text = ""
-font_size = 8
+texture = ExtResource("cauldron")
+expand_mode = 1
 
 [node name="Slots" type="HBoxContainer" parent="Right"]
 layout_mode = 2
@@ -199,7 +149,6 @@ text = "Swap first and second cards"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 90)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.882, 0.969, 0.416, 1)
 text = "Status"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -207,10 +156,10 @@ autowrap_mode = 3
 
 [node name="ConfirmButton" type="Button" parent="Right"]
 unique_name_in_owner = true
-theme_type_variation = &"ButtonHeading"
 custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 text = "Brew it!"
+theme_type_variation = &"ButtonHeadingGo"
 
 [node name="LeaveButton" type="Button" parent="Right"]
 unique_name_in_owner = true
@@ -218,4 +167,3 @@ theme_type_variation = &"ButtonHeading"
 custom_minimum_size = Vector2(0, 76)
 layout_mode = 2
 text = "Leave"
-

@@ -1,0 +1,7 @@
+[gd_resource type="AtlasTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://data/ui/ui_set/bakery_atlas.tres" id="1_plupg"]
+
+[resource]
+atlas = ExtResource("1_plupg")
+region = Rect2(300, 1112, 96, 96)

@@ -40,6 +40,9 @@ those numbers vary by several ms. Bloom was still on in all of them.
 | Grimoire | 5.4 > 3.6 | 7.7 > 7.2 | 5.0 > 3.5 | 8.8 > 5.7 |
 | Main menu | 4.8 > 3.2 | 7.5 > 6.0 | 4.3 > 2.7 | 6.4 > 4.6 |
 
+**The pixel-art main menu and map (2027-01-02)**, old and new build one after the other, 1920x1080, one round: main menu 3.9 > 3.3 ms (33 > 26 WebGL
+draw calls), map over the first forest room 8.8 > 9.2 ms (122 > 125), within the spread of the measurement.
+
 **Bloom** was then turned off. Switched off in the new build it saved, at 2880x1620, 6.3 ms in the forest, 5.9 in the caves and 6.2 in the
 fight (1.7, 1.7 and 1.1 at 1920x1080). That leaves about 16 to 17 ms there. Phones never had it.
 

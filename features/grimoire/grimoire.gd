@@ -18,8 +18,8 @@ const KIND_ROLES: Array[CardKindPalette.Role] = [CardKindPalette.Role.ATTACK, Ca
 ## Scale of the card in the detail panel.
 @export_range(1.0, 3.0, 0.05) var detail_card_scale: float = 1.55
 ## Colours of the keyword names / explanations in the detail panel.
-@export var keyword_color: Color = Color(1.0, 0.82, 0.4)
-@export var keyword_description_color: Color = Color(0.92, 0.9, 0.97)
+@export var keyword_color: Color = Color(1.0, 0.8235294, 0.24705882)
+@export var keyword_description_color: Color = Color(0.9607843, 0.8509804, 0.65882355)
 
 @onready var _back_button: Button = %BackButton
 @onready var _count_label: Label = %CountLabel
