@@ -1,18 +1,19 @@
 class_name FearMeter
 extends PanelContainer
 ## Oni's Fear meter, standing where Obi's Moonlight meter stands: a ghost, the Fear as a big number, "/ cap" and a bar
-## with a notch per unit. No locked room. It shows only what the scene tells it ([method show_fear]: the event
+## with a cell per unit ([MeterCells]). No locked room. It shows only what the scene tells it ([method show_fear]: the event
 ## playback). While a card is held over the column it shows its play ([method show_play_preview]): the slice it would
 ## spend, or "needs N" with a line at that height. Colours are from the project palette.
 
 ## Fill of the bar, and while it is full.
 @export var fill_color: Color = Color8(138, 82, 204)
 @export var full_color: Color = Color8(195, 155, 240)
+@export var light_color: Color = Color8(195, 155, 240)
+@export var dark_color: Color = Color8(84, 49, 140)
+## An empty cell.
 @export var track_color: Color = Color8(20, 16, 31)
-@export var border_color: Color = Color8(84, 49, 140)
-@export var notch_color: Color = Color8(58, 53, 71)
 @export var value_color: Color = Color8(232, 230, 245)
-@export var empty_color: Color = Color8(119, 115, 138)
+@export var empty_color: Color = Color8(180, 179, 189)
 ## The slice a held card would spend.
 @export var spend_color: Color = Color8(255, 181, 208)
 ## The line at the height a held card needs, and its "needs N".
@@ -127,28 +128,15 @@ func _refresh() -> void:
 	_bar.queue_redraw()
 
 
-func _level_y(value: float) -> float:
-	return _bar.size.y * (1.0 - clampf(value / float(_cap), 0.0, 1.0))
-
-
 func _draw_bar() -> void:
-	var w: float = _bar.size.x
-	var h: float = _bar.size.y
-	if w <= 0.0 or h <= 0.0:
+	if _bar.size.x <= 0.0 or _bar.size.y <= 0.0:
 		return
-	var track := Rect2(Vector2.ZERO, _bar.size)
-	_bar.draw_rect(track, track_color)
-	var top: float = _level_y(_value)
-	if _value > 0:
-		_bar.draw_rect(Rect2(0.0, top, w, h - top), full_color if _value >= _cap else fill_color)
+	var cells := MeterCells.new(_bar, _bar.size, _cap)
+	cells.fill(0, _cap, track_color)
+	cells.fill(0, _value, full_color if _value >= _cap else fill_color, light_color, dark_color)
 	if _preview_spend > 0:
-		_bar.draw_rect(Rect2(0.0, top, w, _level_y(_value - _preview_spend) - top), spend_color)
-	for unit: int in range(1, _cap):
-		var y: float = _level_y(unit)
-		_bar.draw_line(Vector2(-4.0, y), Vector2(w + 4.0, y), track_color if unit < _value else notch_color, 2.0)
+		cells.fill(_value - _preview_spend, _value, spend_color)
 	if _preview_need > 0:
-		var need_y: float = _level_y(_preview_need)
-		_bar.draw_line(Vector2(-8.0, need_y), Vector2(w + 8.0, need_y), need_color, 5.0)
-	_bar.draw_rect(track, border_color, false, 2.0)
+		cells.line(_preview_need, need_color)
 	if is_spend_locked():
-		LockGlyph.draw_spend_lock(_bar, track, spend_lock_color, spend_lock_outline)
+		LockGlyph.draw_spend_lock(_bar, Rect2(Vector2.ZERO, cells.size), spend_lock_color, spend_lock_outline)

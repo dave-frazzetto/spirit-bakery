@@ -9,8 +9,6 @@ extends VBoxContainer
 @export var death_color: Color = Color(1.0, 0.25, 0.22)
 @export var block_color: Color = Color(0.55, 0.78, 1.0)
 @export var heal_color: Color = Color(0.5, 0.95, 0.55)
-## Background of every chip.
-@export var chip_background: Color = Color(0.06, 0.04, 0.09, 0.88)
 ## Text on the death chip.
 @export var death_text: String = "DIES"
 
@@ -37,16 +35,8 @@ func _ready() -> void:
 
 
 func _style_chip(chip: PanelContainer, color: Color, strong: bool) -> void:
-	var style := StyleBoxFlat.new()
-	style.bg_color = color.darkened(0.55) if strong else chip_background
-	style.border_color = color
-	style.set_border_width_all(3 if strong else 2)
-	style.set_corner_radius_all(14)
-	style.content_margin_left = 8.0
-	style.content_margin_right = 10.0
-	style.content_margin_top = 2.0
-	style.content_margin_bottom = 2.0
-	chip.add_theme_stylebox_override(&"panel", style)
+	if strong:
+		chip.add_theme_stylebox_override(&"panel", get_theme_stylebox(&"normal", &"ButtonWarning"))
 	(chip.get_node(^"HBox/Icon") as CombatIcon).color = color.lightened(0.15) if strong else color
 	(chip.get_node(^"HBox/Label") as Label).add_theme_color_override(&"font_color", Color.WHITE if strong else color)
 

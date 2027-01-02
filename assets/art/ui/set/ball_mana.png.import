@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgus8art0pqxo"
-path="res://.godot/imported/pillow.png-5c6bb4d8034d795d7912c9ceeccef496.ctex"
+uid="uid://c5ai04uftj3j8"
+path="res://.godot/imported/ball_mana.png-9d39a5123d4dcbd5698456fe253707ce.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/reveal/pillow.png"
-dest_files=["res://.godot/imported/pillow.png-5c6bb4d8034d795d7912c9ceeccef496.ctex"]
+source_file="res://assets/art/ui/set/ball_mana.png"
+dest_files=["res://.godot/imported/ball_mana.png-9d39a5123d4dcbd5698456fe253707ce.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -37,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

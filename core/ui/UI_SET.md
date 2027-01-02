@@ -27,6 +27,9 @@ project theme, so a plain `Button` or `PanelContainer` already wears it. ADR `th
 | `PanelCell`, `PanelCellSelected`, `PanelCellShort` | an icon in a row of icons: nothing round it, lit, or red because there is too little |
 | `PanelBubble`, `PanelBubbleHappy`, `PanelBubbleSad` | speech bubbles; `SpeechBubble` in the cafe adds the tail |
 | `PanelPlate` | see-through dark plate behind text that lies on the game |
+| `PanelBadge` | the small see-through plate behind a number, an icon or a tag in a fight |
+| `PanelBadgeSolid` | the same, not see-through: a number that must read over anything (what a play would do) |
+| `PanelRing` | a white frame with nothing inside, tinted by who draws it (the sequence column's verdict) |
 | `PanelHighlight` | a golden frame with nothing inside, round what a tour shows |
 
 ### Buttons
@@ -34,7 +37,7 @@ project theme, so a plain `Button` or `PanelContainer` already wears it. ADR `th
 | Kind | For |
 | --- | --- |
 | (none), `ButtonSmall`, `ButtonHeading`... | calm: nearly every button; the name is the size of its text |
-| `ButtonWarning` | cannot be undone, or the second press of "Really leave?" |
+| `ButtonWarning` | cannot be undone, such as the "Yes" of `ConfirmPanel` |
 | `ButtonGo` | the one thing to do next on this screen |
 | `ButtonSmallWarning`, `ButtonTitleGo`... | size and kind together |
 
@@ -46,7 +49,7 @@ Plain is gold. `BarHealth` red, `BarExp` purple, `BarPopularity`, `BarGood` gree
 
 ### Icons
 
-`data/ui/ui_set/icons/<name>.tres`: pause, heart, ankh, bone, bag, coin, moon, clock, sequence, more, tick, cross. Use one as the `icon` of a
+`data/ui/ui_set/icons/<name>.tres`: pause, heart, ankh, bone, bag, coin, moon, clock, sequence, shield, more, tick, cross. Use one as the `icon` of a
 `Button` or the `texture` of a `TextureRect` with `stretch_mode` Keep Centered, at its own size.
 
 ### Shapes drawn in code
@@ -59,13 +62,16 @@ that only grows (latte art) adds each new piece to an `Image` with `stamp_on(ima
 
 ## The familiar's colours (fights)
 
-A kind whose name ends in `Familiar` wears the colours of the familiar: `PanelFamiliar`, `PanelSmallFamiliar`, `PanelSlotFamiliar`,
+A kind whose name ends in `Familiar` wears the colours of the familiar: `PanelFamiliar`, `PanelSmallFamiliar`, `PanelTightFamiliar` (upright columns), `PanelSlotFamiliar`,
 `PanelSlotSelectedFamiliar`, `ButtonFamiliar`, `Button<Role>Familiar`, `BarFamiliar`. Set
 `theme = FamiliarColours.theme_of(familiar_id)` on the root of the fight; everything else under it stays brown. Without that line
 they show the colours of Obi.
 
-A new familiar is one file, `data/ui/familiar_colours/<id>.tres` (`FamiliarColours`: the name of a palette ramp and the colour of
-button text), then `tools/ui_set/bake.sh`.
+A new familiar is one file, `data/ui/familiar_colours/<id>.tres` (`FamiliarColours`: the name of a palette ramp, the colour of
+button text, the ramp of his cards and the colour of the number on them), then `tools/ui_set/bake.sh`.
+
+The balls of health and mana (`LiquidBall`) and the two piles (`FightPile`) are loose drawings, not boxes: theme icons of the types
+`FightBall` and `FightPile`, listed in `UiSetBaker.FIGHT_ICONS`. The liquids stay red and blue for every familiar.
 
 ## The pause button
 

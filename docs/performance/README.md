@@ -49,6 +49,12 @@ when switched off in the old build.
 **The pixel-art bakery screens** (2027-01-02, another session, a busy machine: compare only within a row). WebGL draw calls and
 processor time of the page's main thread, 1920x1080: spell book 393 > 297 calls, 4.6 > 4.1 ms; full cafe 289 > 276, 4.0 > 3.1 ms.
 Phone size: spell book 393 > 297, 3.9 > 3.5 ms; cafe 296 > 281, 3.9 > 3.1; Pastry Time 65 > 38, 2.5 > 2.7; espresso 122 > 99, 3.1 > 2.4.
+**2027-01-02, the pixel fight screen** (balls of health and mana, piles as cards), fight with four enemies, before > after in one
+session: WebGL draw calls 259 > 228 at 1920x1080 and 264 > 233 at phone size; the time of a frame is the same within the noise
+(median 10.8 > 10.7 ms and 10.7 > 10.1 ms).
+**The pixel-art crystal ball** (2027-01-02, Trello #200) replaced seven soft layers by two. Same laptop, builds alternated twice with other
+work running, medians, old > new: half way into the ball 5.1 > 4.5 ms at 1920x1080, 9.2 > 7.8 at 2880x1620, 4.2 > 3.9 at phone size; picking a card
+4.9 > 4.2, 10.3 > 8.6 (one round) and 4.3 > 3.8. Draw calls 35 > 28 and 54 > 49.
 
 ## What each thing cost before the changes
 

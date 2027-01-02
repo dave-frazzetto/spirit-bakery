@@ -1,0 +1,7 @@
+[gd_resource type="CanvasTexture" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/atlas/oni.png" id="1_qhacc"]
+
+[resource]
+diffuse_texture = ExtResource("1_qhacc")
+texture_filter = 1

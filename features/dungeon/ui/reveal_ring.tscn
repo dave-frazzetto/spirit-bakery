@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/dungeon/ui/reveal_ring.gd" id="1"]
+[ext_resource type="Shader" path="res://features/dungeon/ui/pixel_ring.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="RingMaterial"]
+resource_local_to_scene = true
+shader = ExtResource("2")
+
+[node name="RevealRing" type="ColorRect"]
+material = SubResource("RingMaterial")
+mouse_filter = 2
+script = ExtResource("1")

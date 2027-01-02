@@ -15,6 +15,10 @@ const DEFAULT_ID: StringName = &"obi"
 @export var ramp: String = "Obi blue"
 ## Colour of the text on the familiar's buttons, by its full palette name.
 @export var button_text: String = "Witch white light"
+## The ramp of the familiar's cards: the plain card of the discard pile ("Witch white": Obi's white pages).
+@export var card_ramp: String = "Witch white"
+## Colour of the number on that card, by its full palette name.
+@export var card_number: String = "Obi blue dark"
 
 
 ## The theme with the colours of the familiar [param id] ([constant DEFAULT_ID]'s when it has none of its own).

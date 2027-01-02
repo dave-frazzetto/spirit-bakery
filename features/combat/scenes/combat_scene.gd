@@ -26,6 +26,9 @@ extends Control
 
 ## Emitted once when the fight is over and the banner has been dealt with, with the result for the caller.
 signal combat_finished(result: CombatResult)
+## Emitted once when the rules have settled the fight as lost (a win at 0 health counts as a loss), before any of it is
+## shown: the host makes the defeat final here, so nothing done during the playback or the banner can undo it.
+signal fight_lost
 ## The hit that kills the witch just landed on screen, before the rest of the playback and the Defeat banner.
 signal witch_fell
 ## Emitted each time a batch of events has been fully played back.
@@ -162,6 +165,12 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @export var poison_outline_color: Color = Color(1.0, 0.541, 0.4)
 ## Haunt damage numbers (witch purple, never green).
 @export var haunt_color: Color = Color8(195, 155, 240)
+## The mana ball lights up in this colour when mana comes in.
+@export var mana_gain_color: Color = Color8(143, 211, 246)
+## How far (left, top, right, bottom pixels) a card may be dropped beside the mana ball.
+@export var mana_drop_margins: Vector4 = Vector4(24, 24, 0, 8)
+## End Turn while there is mana left: see-through, but it can always be pressed.
+@export_range(0.1, 1.0, 0.05) var end_turn_idle_alpha: float = 0.5
 ## Popups for spores attaching to a card and bursting when it is played.
 @export var spore_color: Color = Color(1.0, 0.541, 0.4)
 
@@ -176,6 +185,7 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _banner_dim: ColorRect = $Banner/Dim
 @onready var _hand_row: HBoxContainer = %HandRow
 @onready var _sequence_column: SequenceColumn = %SequenceColumn
+@onready var _health_ball: HealthBall = %HealthBall
 @onready var _mana_pool: ManaPool = %ManaPool
 @onready var _moonlight_meter: MoonlightMeter = %MoonlightMeter
 @onready var _fear_meter: FearMeter = %FearMeter
@@ -183,8 +193,8 @@ const SPEED_CHOICES: Array[float] = [1.0, 2.0, 4.0, 0.0]
 @onready var _sfx: CombatSfx = %CombatSfx
 @onready var _aim_arrow: AimArrow = %AimArrow
 @onready var _turn_label: Label = %TurnLabel
-@onready var _draw_button: Button = %DrawPileButton
-@onready var _discard_button: Button = %DiscardPileButton
+@onready var _draw_pile: FightPile = %DrawPile
+@onready var _discard_pile: FightPile = %DiscardPile
 @onready var _exile_label: Label = %ExileLabel
 @onready var _end_turn_button: Button = %EndTurnButton
 @onready var _speed_button: Button = %SpeedButton
@@ -300,17 +310,17 @@ func _ready() -> void:
 		if not _moonlight_meter.is_concealed():
 			_sfx.play(CombatSfx.Sound.LOCK))
 	_drag.moved.connect(func(_i: int, pointer: Vector2) -> void: _update_aim_arrow(pointer))
-	_drag.register_zone(ZONE_SACRIFICE, _mana_pool)
+	_drag.register_zone(ZONE_SACRIFICE, _mana_pool, mana_drop_margins)
 	_drag.register_zone(ZONE_SEQUENCE, _sequence_column)
 	_drag.exclude_area(_hand_row)
-	for hud_button: Control in [_end_turn_button, _draw_button, _discard_button]:
+	for hud_button: Control in [_end_turn_button, _draw_pile, _discard_pile, _health_ball]:
 		_drag.cancel_area(hud_button)
 	_mana_pool.health_sacrifice_pressed.connect(func() -> void: sacrifice_health())
 	_drag.cancel_area(_mana_pool.get_health_button())
 	_drag.hovered_zone_changed.connect(_on_hovered_zone_changed)
 	_drag.dropped.connect(_on_dropped)
-	_draw_button.pressed.connect(_open_pile.bind(true))
-	_discard_button.pressed.connect(_open_pile.bind(false))
+	_draw_pile.pressed.connect(_open_pile.bind(true))
+	_discard_pile.pressed.connect(_open_pile.bind(false))
 	_end_turn_button.pressed.connect(end_turn)
 	_speed_button.pressed.connect(_cycle_speed)
 	_banner_button.pressed.connect(return_to_caller)
@@ -377,6 +387,7 @@ func debug_set_witch_health(value: int) -> void:
 		shown.health = _engine.witch.health
 		shown.max_health = _engine.witch.max_health
 	_refresh_combatant(_engine.witch)
+	_announce_loss()
 
 
 ## Debug (through [CombatFightControl]): wins the live fight; the next [method _on_game_menu_closed] plays it out.
@@ -622,8 +633,7 @@ func get_zone_center(zone_id: StringName) -> Vector2:
 
 ## The hint shown on a zone right now ("" when none).
 func get_zone_hint(zone_id: StringName) -> String:
-	var zone: CombatDropZone = _mana_pool if zone_id == ZONE_SACRIFICE else _sequence_column
-	return zone.get_hint() if zone.get_hint() != zone.idle_hint else ""
+	return _mana_pool.get_hint() if zone_id == ZONE_SACRIFICE else _sequence_column.get_hint()
 
 
 ## The play-outcome preview on the battlefield right now (null when none is shown).
@@ -633,6 +643,11 @@ func get_outcome_preview() -> PlayOutcomePreview:
 
 func get_mana_pool() -> ManaPool:
 	return _mana_pool
+
+
+## The ball with the witch's health and block (tests, screenshots).
+func get_health_ball() -> HealthBall:
+	return _health_ball
 
 
 ## The Moonlight meter beside the sequence column (tests, screenshots).
@@ -679,6 +694,7 @@ func _start_fight() -> void:
 		_request.encounter = default_encounter
 	if _request.deck.is_empty():
 		_request.deck = _starter_deck()
+	theme = FamiliarColours.theme_of(_request.familiar)
 	_engine = CombatEngine.new()
 	# Also carries the lit familiar stars (empty for the prologue, null for the combat test), applied by start().
 	_engine.setup_from_request(_request, _settings)
@@ -1037,6 +1053,7 @@ func _start_drag(hand_card: HandCard, pointer: Vector2) -> void:
 	_press_point = Vector2.INF
 	_dragged = hand_card
 	hand_card.set_dragging(true)
+	_mana_pool.set_card_held(true)
 	_drag.fallback_zone = &"" if _card_aims(hand_card.index) else ZONE_SEQUENCE
 	_aim_pick = null
 	_drag.resolver = _resolve_aim if _card_aims(hand_card.index) else Callable()
@@ -1064,7 +1081,9 @@ func _set_intent_tooltips_suppressed(on: bool) -> void:
 func _clear_drag_visuals() -> void:
 	if _dragged != null and is_instance_valid(_dragged):
 		_dragged.set_dragging(false)
+		_dragged.clear_link_hint()
 	_dragged = null
+	_mana_pool.set_card_held(false)
 	_aim_pick = null
 	_set_intent_tooltips_suppressed(false)
 	_mana_pool.clear_hint()
@@ -1153,6 +1172,8 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 	_mana_pool.clear_hint()
 	_sequence_column.clear_hint()
 	_clear_outcome_preview()
+	if _dragged != null and is_instance_valid(_dragged):
+		_dragged.clear_link_hint()
 	if hand_index < 0 or hand_index >= _engine.hand.size():
 		return
 	if zone_id == ZONE_SACRIFICE and _engine.sacrifices_health():
@@ -1163,12 +1184,16 @@ func _on_hovered_zone_changed(hand_index: int, zone_id: StringName) -> void:
 		var gain: int = _engine.settings.sacrifice_mana
 		_mana_pool.set_hint("Sacrifice: +%d mana" % gain, extend_color)
 		_mana_pool.show_gain(gain)
-	elif zone_id == ZONE_SEQUENCE:
-		_show_play_preview(hand_index)
-	elif _aim_zones.has(zone_id) and not _card_aims(hand_index):
-		_show_play_preview(hand_index)
+	elif zone_id == ZONE_SEQUENCE or (_aim_zones.has(zone_id) and not _card_aims(hand_index)):
+		_show_verdict(_dragged, _show_play_preview(hand_index))
 	elif _aim_zones.has(zone_id) and _engine.can_aim(_aim_zones[zone_id]):
-		_show_play_preview(hand_index, _aim_zones[zone_id])
+		_show_verdict(_dragged, _show_play_preview(hand_index, _aim_zones[zone_id]))
+
+
+## The tag over a hovered or dragged hand card: what [method _show_play_preview] answered.
+func _show_verdict(hand_card: HandCard, verdict: Array) -> void:
+	if hand_card != null and is_instance_valid(hand_card) and not verdict.is_empty():
+		hand_card.show_link_hint(verdict[0], verdict[1])
 
 
 ## Puts the aim chevron on the enemy the shown state aims at; none once the fight is over ([param over], or the
@@ -1181,7 +1206,8 @@ func _refresh_aim_marker(over: bool = false) -> void:
 
 ## The play preview of hand card [param hand_index]: the sequence column hint (extends / breaks /
 ## unaffordable) and the outcome badges on the battlefield. Shared by dragging a card over the sequence column
-## and hovering it in the hand; returns the short verdict and its colour for the hovered card's own hint.
+## and hovering it in the hand; returns the short verdict and its colour for the tag over the card. A second line there
+## says what the player cannot see elsewhere while the pointer is on the card: the Moonlight a break lacks, a won fight.
 ## [param target] (a living enemy) previews the play aimed at it ("AIM <name>: ..."); null keeps the current aim.
 func _show_play_preview(hand_index: int, target: Combatant = null) -> Array:
 	var card: CardData = _engine.hand[hand_index]
@@ -1202,11 +1228,15 @@ func _show_play_preview(hand_index: int, target: Combatant = null) -> Array:
 				why += " (locked Moonlight frees)"
 			_sequence_column.set_hint("%s\n%sBREAKS: %s" % [_card_tag(card), aim, why], break_color)
 			verdict = ["BREAKS", break_color]
+			if _engine.moon_phase_short(card):
+				verdict[0] = "BREAKS\nneeds %d Moonlight" % _moon_phase_need()
 		CombatEngine.PlayPreview.UNAFFORDABLE:
 			_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [_engine.live_cost(card), _engine.mana], blocked_color)
 			verdict = ["UNAFFORDABLE", blocked_color]
 	var outcome: PlayOutcomePreview = _engine.preview_play_outcome(hand_index, target)
 	_show_outcome_preview(outcome)
+	if outcome != null and outcome.fight_won and not verdict.is_empty():
+		verdict[0] += "\nWINS THE FIGHT"
 	return verdict
 
 
@@ -1241,9 +1271,7 @@ func _refresh_hover_preview() -> void:
 	if hand_card.index < 0 or hand_card.index >= _engine.hand.size():
 		return
 	hand_card.set_sacrifice_available(_engine.can_sacrifice(hand_card.index))
-	var verdict: Array = _show_play_preview(hand_card.index)
-	if not verdict.is_empty():
-		hand_card.show_link_hint(verdict[0], verdict[1])
+	_show_verdict(hand_card, _show_play_preview(hand_card.index))
 
 
 func _clear_hover_preview() -> void:
@@ -1380,6 +1408,7 @@ func _select_touch_card(hand_card: HandCard) -> void:
 	if _touch_selected != null and is_instance_valid(_touch_selected):
 		_touch_selected.set_touch_selected(false)
 	_touch_selected = hand_card
+	_mana_pool.set_card_held(hand_card != null)
 	if hand_card != null:
 		hand_card.set_touch_selected(true)
 
@@ -1469,7 +1498,7 @@ func _show_outcome_preview(preview: PlayOutcomePreview) -> void:
 		var view: CombatantView = _views.get(outcome.enemy)
 		if view != null:
 			view.show_outcome_preview(outcome.total_damage(), outcome.dies, outcome.block_gained, 0)
-	_witch_view.show_outcome_preview(preview.witch_health_lost + preview.witch_block_lost, preview.fight_lost,
+	_health_ball.get_outcome_badge().show_outcome(preview.witch_health_lost + preview.witch_block_lost, preview.fight_lost,
 			preview.witch_block_gained, preview.witch_healed)
 	if preview.fight_won:
 		_sequence_column.set_hint("%s\nWINS THE FIGHT" % _sequence_column.get_hint(), extend_color)
@@ -1487,6 +1516,7 @@ func _clear_outcome_preview() -> void:
 	_outcome_preview = null
 	_moonlight_meter.clear_prediction()
 	_fear_meter.show_play_preview(null)
+	_health_ball.get_outcome_badge().clear()
 	for hand_card: HandCard in _hand_views:
 		if is_instance_valid(hand_card):
 			hand_card.set_spend_preview(SequenceEntry.GATE_NONE)
@@ -1580,6 +1610,7 @@ func _wait_seconds(seconds: float) -> void:
 ## [param hold_busy]: the opening deal before the Moonlight reveal keeps input blocked (no idle gap, no playback_finished).
 func _present(events: Array[CombatEvent], hold_busy: bool = false) -> void:
 	_busy = true
+	_announce_loss()
 	_refresh_buttons()
 	_playing = events
 	for i: int in events.size():
@@ -1600,6 +1631,17 @@ func _present(events: Array[CombatEvent], hold_busy: bool = false) -> void:
 	playback_finished.emit()
 	if _engine.is_over() and not _finished:
 		await _finish_fight()
+
+
+## Tells the host as soon as the fight is lost ([signal fight_lost]), once.
+func _announce_loss() -> void:
+	if _loss_announced or not _engine.is_over():
+		return
+	var result: CombatResult = _engine.make_result()
+	if result.won and result.health > 0:
+		return
+	_loss_announced = true
+	fight_lost.emit()
 
 
 ## What the play just shown did, announced to the StoryDirector one after the other: it linked (Obi's sequence tip),
@@ -1739,9 +1781,8 @@ func _play_event(event: CombatEvent) -> void:
 					_show_message("")
 		CombatEvent.Type.SECOND_WIND:
 			_refresh_combatant(event.target)
-			if target_view != null:
-				target_view.play_flash(Color(1.0, 0.95, 0.7), _beat())
-				target_view.spawn_popup("Second Wind!", heal_color, popup_time)
+			_flash_health(event.target, Color(1.0, 0.95, 0.7))
+			_pop_health(event.target, "Second Wind!", heal_color, popup_time)
 			_show_message("Second Wind keeps you on your feet" if _state.familiar_swallowed else "Second Wind: Obi keeps you on your feet")
 			await _wait(0.8)
 		CombatEvent.Type.GATE_RESOLVED:
@@ -1760,9 +1801,8 @@ func _play_event(event: CombatEvent) -> void:
 			_refresh_combatant(event.target)
 		CombatEvent.Type.HEALTH_SACRIFICED:
 			_refresh_combatant(event.target)
-			if target_view != null:
-				target_view.play_flash(Color(1.0, 0.35, 0.3), _beat())
-				target_view.spawn_popup("-%d" % event.amount, damage_color, popup_time)
+			_flash_health(event.target, Color(1.0, 0.35, 0.3))
+			_pop_health(event.target, "-%d" % event.amount, damage_color, popup_time)
 			await _wait(0.3)
 		CombatEvent.Type.MOONLIGHT_WASTED:
 			_moonlight_meter.shake_room(not instant)
@@ -1827,36 +1867,28 @@ func _play_event(event: CombatEvent) -> void:
 			_shot(event)
 			if is_overlay() and _slots.has(event.target):
 				_stage.play_hit(_slots[event.target], _beat())
-			if target_view != null:
-				target_view.play_flash(Color(1.0, 0.35, 0.3), _beat())
-				if event.amount > 0 or event.blocked == 0:
-					var text: String = "-%d" % event.amount
-					if event.blocked > 0:
-						text += " (%d blocked)" % event.blocked
-					if event.status != null:
-						text = "%s -%d" % [event.status.display_name, event.amount]
-						if event.status is HauntStatus:
-							target_view.spawn_popup(text, haunt_color, popup_time)
-						else:
-							target_view.spawn_popup(text, poison_color, popup_time, poison_outline_color)
-					else:
-						target_view.spawn_popup(text, damage_color, popup_time)
-				else:
-					target_view.spawn_popup("Blocked %d" % event.blocked, block_color, popup_time)
+			_flash_health(event.target, Color(1.0, 0.35, 0.3))
+			if event.amount == 0 and event.blocked > 0:
+				_pop_health(event.target, "Blocked %d" % event.blocked, block_color, popup_time)
+			elif event.status != null:
+				var haunt: bool = event.status is HauntStatus
+				_pop_health(event.target, "%s -%d" % [event.status.display_name, event.amount], haunt_color if haunt else poison_color,
+						popup_time, NumberPopup.DEFAULT_OUTLINE if haunt else poison_outline_color)
+			else:
+				var blocked: String = " (%d blocked)" % event.blocked if event.blocked > 0 else ""
+				_pop_health(event.target, "-%d%s" % [event.amount, blocked], damage_color, popup_time)
 			await _wait(0.5)
 		CombatEvent.Type.BLOCK_GAINED:
 			_refresh_combatant(event.target)
-			if target_view != null:
-				target_view.play_flash(Color(0.6, 0.8, 1.0), _beat())
-				target_view.spawn_popup("+%d block" % event.amount, block_color, popup_time)
+			_flash_health(event.target, Color(0.6, 0.8, 1.0))
+			_pop_health(event.target, "+%d block" % event.amount, block_color, popup_time)
 			await _wait(0.4)
 		CombatEvent.Type.BLOCK_CLEARED:
 			_refresh_combatant(event.target)
 		CombatEvent.Type.HEAL:
 			_refresh_combatant(event.target)
-			if target_view != null:
-				target_view.play_flash(Color(0.6, 1.0, 0.65), _beat())
-				target_view.spawn_popup("+%d" % event.amount, heal_color, popup_time)
+			_flash_health(event.target, Color(0.6, 1.0, 0.65))
+			_pop_health(event.target, "+%d" % event.amount, heal_color, popup_time)
 			await _wait(0.4)
 		CombatEvent.Type.WOKEN:
 			_refresh_combatant(event.target)
@@ -1958,6 +1990,23 @@ func _play_event(event: CombatEvent) -> void:
 			pass
 
 
+## Lights up who was hit, healed or shielded; the witch's ball lights up with her.
+func _flash_health(who: Combatant, color: Color) -> void:
+	var view: CombatantView = _views.get(who)
+	if view != null:
+		view.play_flash(color, _beat())
+	if who != null and who.is_witch:
+		_health_ball.flash(color, _beat())
+
+
+## A number about health or block: out of the witch's ball, or over the enemy.
+func _pop_health(who: Combatant, text: String, color: Color, seconds: float, outline: Color = NumberPopup.DEFAULT_OUTLINE) -> void:
+	if who != null and who.is_witch:
+		_health_ball.spawn_popup(text, color, seconds, outline)
+	elif _views.has(who):
+		_views[who].spawn_popup(text, color, seconds, outline)
+
+
 ## The UI signal that the turn ended by itself: a "TURN OVER" notice over the battlefield and a pulse on End Turn.
 func _show_turn_notice(reason: String) -> void:
 	_turn_notice_label.text = "TURN OVER\n%s" % reason.get_slice(":", 0)
@@ -2021,6 +2070,7 @@ func return_to_caller() -> void:
 
 
 var _returned: bool = false
+var _loss_announced: bool = false
 #endregion
 
 
@@ -2110,14 +2160,14 @@ func _hand_seconds(seconds: float) -> float:
 	return seconds / maxf(playback_speed, 0.01)
 
 
-## Dealing: the new cards fly from the draw pile button into their place in the fan, one after another
+## Dealing: the new cards fly from the draw pile into their place in the fan, one after another
 ## ([member hand_deal_stagger] apart), small at the pile and full size as they land. Returns when the last has landed.
 func _deal_hand_cards(cards: Array[HandCard]) -> void:
 	if cards.is_empty():
 		return
 	# The hand row places its children deferred: wait for the layout before measuring where they rest.
 	await get_tree().process_frame
-	var from: Vector2 = _draw_button.get_global_rect().get_center()
+	var from: Vector2 = _draw_pile.get_global_rect().get_center()
 	var stagger: float = _hand_seconds(hand_deal_stagger)
 	var seconds: float = _hand_seconds(hand_deal_seconds)
 	for i: int in cards.size():
@@ -2126,12 +2176,12 @@ func _deal_hand_cards(cards: Array[HandCard]) -> void:
 	await get_tree().create_timer((cards.size() - 1) * stagger + seconds, false).timeout
 
 
-## End of turn: the hand flies to the discard pile button one card after another (left to right), shrinking, then
+## End of turn: the hand flies to the discard pile one card after another (left to right), shrinking, then
 ## the views are removed.
 func _discard_hand_views() -> void:
 	var views: Array[HandCard] = _hand_views.duplicate()
 	if _hand_animated() and not views.is_empty():
-		var to: Vector2 = _discard_button.get_global_rect().get_center()
+		var to: Vector2 = _discard_pile.get_global_rect().get_center()
 		var stagger: float = _hand_seconds(hand_deal_stagger)
 		var seconds: float = _hand_seconds(hand_discard_seconds)
 		for i: int in views.size():
@@ -2182,7 +2232,11 @@ func _refresh_exile() -> void:
 
 
 func _refresh_mana() -> void:
-	_mana_pool.show_mana(_state.mana, _engine.settings.mana_per_turn)
+	var gained: bool = _state.mana > _mana_pool.get_shown_mana()
+	_mana_pool.show_mana(_state.mana, _engine.settings.mana_per_turn, _busy and not instant)
+	if gained and _busy:
+		_mana_pool.flash(mana_gain_color, _beat())
+	_end_turn_button.self_modulate.a = end_turn_idle_alpha if _state.mana > 0 else 1.0
 	_refresh_affordability()
 
 
@@ -2247,8 +2301,8 @@ func _is_moonlight_event(event: CombatEvent) -> bool:
 
 
 func _refresh_piles() -> void:
-	_draw_button.text = "Draw pile\n%d" % _state.draw_count
-	_discard_button.text = "Discard\n%d" % _state.discard_count
+	_draw_pile.show_count(_state.draw_count)
+	_discard_pile.show_count(_state.discard_count)
 	_refresh_exile()
 
 
@@ -2282,8 +2336,12 @@ func _refresh_combatant(who: Combatant) -> void:
 	var shown: CombatViewState.Shown = _state.shown.get(who)
 	if view == null or shown == null:
 		return
-	view.show_health(shown.health, shown.max_health, _state.recent_loss if who.is_witch else 0)
-	view.show_block(shown.block)
+	if who.is_witch:
+		_health_ball.show_health(shown.health, shown.max_health, _state.recent_loss, _busy and not instant)
+		_health_ball.show_block(shown.block)
+	else:
+		view.show_health(shown.health, shown.max_health)
+		view.show_block(shown.block)
 	view.show_statuses(_badge_statuses(who, shown), shown.attack_bonus, shown.shield_charges)
 	if not who.is_witch:
 		var note: String = ""

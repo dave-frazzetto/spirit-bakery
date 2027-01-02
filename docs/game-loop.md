@@ -186,12 +186,20 @@ fights in [features/combat/README.md](../features/combat/README.md).
 - A lost fight plays `obi_defeat` and sends the witch home.
 - The first lost fight of a save instead plays `beat_defeat_first`, then a blue-light teleport.
 - `beat_bakery_after_defeat` then plays at home, and the cauldron glows until it is used.
-- Abandoning a run is not a defeat.
+- After the line she picks what to carry home on the bring-home screen (scene `bring_home`): up to
+  `GameState.carry_home_kinds` kinds (3) of what this run gathered, each in full.
+- Substance is always kept, and so is what was in the pantry before the run, also of the same kind.
+- The screen is skipped when the run gathered nothing but Substance.
+- Quitting there and pressing Continue comes back to it.
+- The lost fight gives nothing.
+- Abandoning a run is not a defeat: the run never happened. The pause menu asks first.
+- Everything is again as before the run, and the day's expedition is open again. Only lines that were heard stay heard.
+- A run that is already lost cannot be abandoned.
 - The first abandoned run, if she has neither lost nor baked yet, plays `beat_bakery_after_abandon` at home with the
-  same glow.
+  same glow, which waits until a recipe is known.
 - The first defeat still plays in full later (ADR
   `abandoning-the-first-run-teaches-the-cauldron-through-a-flag-only-story-beat-fired-at-once`).
-- Everything gathered or won so far is kept, and the lost fight gives nothing.
+- ADR `a-lost-run-brings-home-three-kinds-and-an-abandoned-run-never-happened`.
 
 ## Card rarity
 
