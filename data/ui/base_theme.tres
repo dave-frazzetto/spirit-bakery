@@ -1,11 +1,11 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" format=3 uid="uid://bvhcajmcbtkh4"]
 
-[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_bold.ttf" id="1_c04ig"]
+[ext_resource type="FontFile" uid="uid://c53krx0bdhcny" path="res://assets/fonts/alegreya/alegreya_bold.ttf" id="1_c04ig"]
 [ext_resource type="Texture2D" path="res://data/ui/ui_set/bakery_atlas.tres" id="1_waso1"]
-[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_bold_italic.ttf" id="2_i4kuq"]
+[ext_resource type="FontFile" uid="uid://d3t1kd2lcd7ln" path="res://assets/fonts/alegreya/alegreya_bold_italic.ttf" id="2_i4kuq"]
 [ext_resource type="Texture2D" path="res://data/ui/ui_set/obi_atlas.tres" id="2_k46et"]
-[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_italic.ttf" id="3_waso1"]
-[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_regular.ttf" id="4_k46et"]
+[ext_resource type="FontFile" uid="uid://l7aghoh67qv8" path="res://assets/fonts/alegreya/alegreya_italic.ttf" id="3_waso1"]
+[ext_resource type="FontFile" uid="uid://b3dqvf7lgesmy" path="res://assets/fonts/alegreya/alegreya_regular.ttf" id="4_k46et"]
 
 [sub_resource type="StyleBoxTexture" id="bakery_bar_4_4_4_4"]
 content_margin_left = 4.0
