@@ -106,7 +106,7 @@ its `kind` (for the decorations), a recipe and a save nothing. The low walls and
   Density and movement: `data/dungeon/scenery/{forest,caves,sunlit,boss}/*_clusters.tres` (the boss room draws the sunlit set, thinner).
   They leave in a fight. A drawing over the height is left out with a warning.
 - **Tall grass** (`TallGrassSet`, `logic/TallGrassPlan`, drawn by `ClusterField`; only a biome with `tall_grass`, the sunken
-  forest, the edge room too; a room switches it off with `RoomLayout.tall_grass`, as the prologue does): patches of blades (about 1.9 in a square metre) up to `MAX_TALL_HEIGHT` px (about 70% of the witch) with
+  forest, the edge room too; a room switches it off with `RoomLayout.tall_grass`, as the prologue does, and moves its patches with `tall_grass_seed`, as the edge room does so that an ingredient can lie hidden there): patches of blades (about 1.9 in a square metre) up to `MAX_TALL_HEIGHT` px (about 70% of the witch) with
   low grass round them. Blades in front of the witch cover about half of her body, never the hat, by plain depth, and bend away from her.
   No collision, and enemies see her in it as before. Patches keep `clear` metres (`clear_camera_side` where the blades would
   stand in front) from posts, spots, doors, features, finds and props, on top of a low cluster's distance; roaming enemies and
