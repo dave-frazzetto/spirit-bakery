@@ -70,7 +70,14 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 
 ## `enemies/`, `enemy_actions/`, `encounters/`
 
-- `enemies/` holds 8 archetype enemies, the Abyss Devourer and its eye (its `phase_two_partner`).
+- `enemies/` holds the 13 monsters, the Abyss Devourer and its eye (its `phase_two_partner`) and the prologue's one.
+- A new monster is an `EnemyData` file with its actions, and an encounter that holds it. In the Inspector, group "Drop"
+  names the ingredient and amount a won fight gives (empty: nothing) and "Where it lives" the biomes and how often.
+- A rarer version is an `EnemyVariantData` file in `enemies/variants/`: its base, name, colour, size, strength (health,
+  damage and block in percent of the base) and drop. Everything else stays the base's; its base's actions leave
+  `description` empty. The Combat Test lists every file of the folder.
+- A new ingredient goes into `recipe_book.tres` with its recipe (one unit bakes one pastry), and into the gathering pool
+  (`dungeon/ingredient_drop_settings.tres`).
 - `enemies/sprites/` holds their `SpriteFrames`, exported by `tools/art/character_frames`.
 - The source drawing of each is `assets/art/enemies/<id>/<id>.pxo`.
 - Each enemy's `<id>_export.tres` (`FrameExportSettings`) holds its animation speeds and loops.

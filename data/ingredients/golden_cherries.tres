@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"golden_cherries"
+display_name = "Golden Cherries"
+rarity = 2
+placeholder_color = Color(0.9019608, 0.7215686, 0.2509804, 1)

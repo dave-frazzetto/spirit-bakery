@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/enemy_action_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/enemy_actions/manta_wing_slam.tres" id="a0"]
+[ext_resource type="Resource" path="res://data/enemy_actions/manta_sky_dive.tres" id="a1"]
+[ext_resource type="Resource" path="res://data/enemy_actions/manta_mist_veil.tres" id="a2"]
+[ext_resource type="Resource" path="res://data/ingredients/sky_dew.tres" id="drop"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Floating Manta Ray"
+sprite_scale = 2.0
+placeholder_color = Color(0.45, 0.6, 0.8, 1)
+max_health = 90
+actions = Array[ExtResource("2")]([ExtResource("a0"), ExtResource("a1"), ExtResource("a2")])
+drop_ingredient = ExtResource("drop")
+drop_amount = 3

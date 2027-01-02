@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"moonlit_bat_wings"
+display_name = "Moonlit Bat Wings"
+rarity = 2
+placeholder_color = Color(0.7058824, 0.7215686, 0.9411765, 1)

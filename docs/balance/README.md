@@ -1,5 +1,8 @@
 # Final balance pass (branch `slice-final-balance`)
 
+> 2027-01-02: measured before monsters dropped their own ingredients and Substance stopped being an item; not re-run.
+> Monster, encounter and recipe names and prices below are the old ones.
+
 One PR at the end of the 2026-12-24 Trello batch that holds every sim, bot run and retune the feature slices
 left as placeholders (owner decision: "NO balancing / sims / retuning numbers in feature PRs ... all go into ONE
 final PR"). Cards are not retuned (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`: "cards are

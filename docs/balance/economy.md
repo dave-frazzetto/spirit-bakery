@@ -1,5 +1,8 @@
 # Economy balance (Trello "Balance amounts and prices of pastries", section 8)
 
+> 2027-01-02: measured before monsters dropped their own ingredients and Substance stopped being an item; not re-run.
+> Monster, encounter and recipe names and prices below are the old ones.
+
 Part 2 of the final balance pass (see `README.md`). The bakery economy (recipes, prices, Substance, gathering,
 cafe guests, popularity, star and upgrade prices) is tuned with a sim that plays whole campaigns of days 1-8. Cards
 and enemies are not changed here. ADR: `the-bakery-economy-is-tuned-by-a-day-by-day-simulation-of-three-player-profiles`.

@@ -1,12 +1,12 @@
 extends PlaythroughTest
 ## Spawning fights through the real dungeon overlay never soft-lock (the final balance sweep, docs/balance/sweep.md):
-## a Brood Sac pair (the sacs split into mites mid-turn, up to the living cap), played by the bot and by random legal
+## a Tentacle Spider pair (the spiders split into mites mid-turn, up to the living cap), played by the bot and by random legal
 ## actions over several seeds in the first stitched room, staged in depth with the camera re-framing on every spawn and death. Each fight must end, and a won fight must
 ## hand the witch back to the room (rewards settled); a lost one goes home. Flow only: the witch gets a big health
 ## pool so the fights reach their spawns, and no balance number is checked.
 
 const SEEDS: Array[int] = [1, 2, 3, 4, 5, 6]
-const ENCOUNTERS: Array = [["brood_sac", "brood_sac", "hex_moth"]]
+const ENCOUNTERS: Array = [["tentacle_spider", "tentacle_spider", "giant_bat"]]
 
 
 func _encounter(ids: Array) -> EncounterData:

@@ -1,92 +1,92 @@
 [gd_resource type="Resource" script_class="EncounterRamp" format=3 uid="uid://b5k50wre05tfv"]
 
 [ext_resource type="Script" uid="uid://bbt5564dyt7va" path="res://features/dungeon/data_types/encounter_ramp_entry.gd" id="entry"]
-[ext_resource type="Resource" path="res://data/encounters/beetle_and_puffcap.tres" id="e_beetle_and_puffcap"]
-[ext_resource type="Resource" uid="uid://fwq4kn48s11b" path="res://data/encounters/beetle_and_wisp.tres" id="e_beetle_and_wisp"]
-[ext_resource type="Resource" path="res://data/encounters/beetle_lone.tres" id="e_beetle_lone"]
-[ext_resource type="Resource" path="res://data/encounters/beetle_puffcap_wisp.tres" id="e_beetle_puffcap_wisp"]
-[ext_resource type="Resource" path="res://data/encounters/creature_moth_beetle.tres" id="e_creature_moth_beetle"]
+[ext_resource type="Resource" path="res://data/encounters/armadillo_and_mushroom.tres" id="e_armadillo_and_mushroom"]
+[ext_resource type="Resource" uid="uid://fwq4kn48s11b" path="res://data/encounters/armadillo_and_eye.tres" id="e_armadillo_and_eye"]
+[ext_resource type="Resource" path="res://data/encounters/fluffy_armadillo.tres" id="e_fluffy_armadillo"]
+[ext_resource type="Resource" path="res://data/encounters/armadillo_mushroom_eye.tres" id="e_armadillo_mushroom_eye"]
+[ext_resource type="Resource" path="res://data/encounters/creature_bat_armadillo.tres" id="e_creature_bat_armadillo"]
 [ext_resource type="Resource" path="res://data/encounters/creature_pair.tres" id="e_creature_pair"]
-[ext_resource type="Resource" path="res://data/encounters/husk_and_mite.tres" id="e_husk_and_mite"]
-[ext_resource type="Resource" path="res://data/encounters/husk_and_puffcap.tres" id="e_husk_and_puffcap"]
-[ext_resource type="Resource" path="res://data/encounters/husk_lone.tres" id="e_husk_lone"]
-[ext_resource type="Resource" path="res://data/encounters/husk_moth_wisp_mite.tres" id="e_husk_moth_wisp_mite"]
-[ext_resource type="Resource" path="res://data/encounters/husk_wisp_beetle.tres" id="e_husk_wisp_beetle"]
-[ext_resource type="Resource" path="res://data/encounters/miniboss_brood_nest.tres" id="e_miniboss_brood_nest"]
+[ext_resource type="Resource" path="res://data/encounters/toad_and_mite.tres" id="e_toad_and_mite"]
+[ext_resource type="Resource" path="res://data/encounters/toad_and_mushroom.tres" id="e_toad_and_mushroom"]
+[ext_resource type="Resource" path="res://data/encounters/giant_toad.tres" id="e_giant_toad"]
+[ext_resource type="Resource" path="res://data/encounters/toad_bat_eye_mite.tres" id="e_toad_bat_eye_mite"]
+[ext_resource type="Resource" path="res://data/encounters/toad_eye_armadillo.tres" id="e_toad_eye_armadillo"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_spider_nest.tres" id="e_miniboss_spider_nest"]
 [ext_resource type="Resource" path="res://data/encounters/miniboss_ember_host.tres" id="e_miniboss_ember_host"]
-[ext_resource type="Resource" path="res://data/encounters/miniboss_hex_circle.tres" id="e_miniboss_hex_circle"]
-[ext_resource type="Resource" path="res://data/encounters/miniboss_shell_wall.tres" id="e_miniboss_shell_wall"]
-[ext_resource type="Resource" path="res://data/encounters/miniboss_stone_court.tres" id="e_miniboss_stone_court"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_bat_circle.tres" id="e_miniboss_bat_circle"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_fluffy_wall.tres" id="e_miniboss_fluffy_wall"]
+[ext_resource type="Resource" path="res://data/encounters/miniboss_toad_court.tres" id="e_miniboss_toad_court"]
 [ext_resource type="Resource" path="res://data/encounters/mite_and_creature.tres" id="e_mite_and_creature"]
 [ext_resource type="Resource" path="res://data/encounters/mite_pair.tres" id="e_mite_pair"]
 [ext_resource type="Resource" uid="uid://bl4kf67p6g7sw" path="res://data/encounters/mite_swarm.tres" id="e_mite_swarm"]
-[ext_resource type="Resource" path="res://data/encounters/moth_and_beetle.tres" id="e_moth_and_beetle"]
-[ext_resource type="Resource" path="res://data/encounters/moth_and_mite.tres" id="e_moth_and_mite"]
-[ext_resource type="Resource" path="res://data/encounters/moth_lone.tres" id="e_moth_lone"]
-[ext_resource type="Resource" path="res://data/encounters/puffcap_and_moth.tres" id="e_puffcap_and_moth"]
-[ext_resource type="Resource" path="res://data/encounters/puffcap_lone.tres" id="e_puffcap_lone"]
-[ext_resource type="Resource" uid="uid://dagu0k1ifpm" path="res://data/encounters/puffcap_swarm.tres" id="e_puffcap_swarm"]
-[ext_resource type="Resource" path="res://data/encounters/sacs_and_beetle.tres" id="e_sacs_and_beetle"]
-[ext_resource type="Resource" path="res://data/encounters/sac_and_beetle.tres" id="e_sac_and_beetle"]
-[ext_resource type="Resource" path="res://data/encounters/sac_and_mite.tres" id="e_sac_and_mite"]
-[ext_resource type="Resource" path="res://data/encounters/sac_and_wisp.tres" id="e_sac_and_wisp"]
-[ext_resource type="Resource" path="res://data/encounters/sac_lone.tres" id="e_sac_lone"]
-[ext_resource type="Resource" path="res://data/encounters/sac_puffcap_moth.tres" id="e_sac_puffcap_moth"]
-[ext_resource type="Resource" uid="uid://ctiyomnvb6g7" path="res://data/encounters/wisp_and_creatures.tres" id="e_wisp_and_creatures"]
-[ext_resource type="Resource" path="res://data/encounters/wisp_lone.tres" id="e_wisp_lone"]
+[ext_resource type="Resource" path="res://data/encounters/bat_and_armadillo.tres" id="e_bat_and_armadillo"]
+[ext_resource type="Resource" path="res://data/encounters/bat_and_mite.tres" id="e_bat_and_mite"]
+[ext_resource type="Resource" path="res://data/encounters/giant_bat.tres" id="e_giant_bat"]
+[ext_resource type="Resource" path="res://data/encounters/mushroom_and_bat.tres" id="e_mushroom_and_bat"]
+[ext_resource type="Resource" path="res://data/encounters/walking_mushroom.tres" id="e_walking_mushroom"]
+[ext_resource type="Resource" uid="uid://dagu0k1ifpm" path="res://data/encounters/mushroom_swarm.tres" id="e_mushroom_swarm"]
+[ext_resource type="Resource" path="res://data/encounters/spiders_and_armadillo.tres" id="e_spiders_and_armadillo"]
+[ext_resource type="Resource" path="res://data/encounters/spider_and_armadillo.tres" id="e_spider_and_armadillo"]
+[ext_resource type="Resource" path="res://data/encounters/spider_and_mite.tres" id="e_spider_and_mite"]
+[ext_resource type="Resource" path="res://data/encounters/spider_and_eye.tres" id="e_spider_and_eye"]
+[ext_resource type="Resource" path="res://data/encounters/tentacle_spider.tres" id="e_tentacle_spider"]
+[ext_resource type="Resource" path="res://data/encounters/spider_mushroom_bat.tres" id="e_spider_mushroom_bat"]
+[ext_resource type="Resource" uid="uid://ctiyomnvb6g7" path="res://data/encounters/creature_and_eye.tres" id="e_creature_and_eye"]
+[ext_resource type="Resource" path="res://data/encounters/floating_eye.tres" id="e_floating_eye"]
 [ext_resource type="Script" uid="uid://2dflsgo7g6je" path="res://features/dungeon/data_types/encounter_ramp.gd" id="ramp"]
 
 [sub_resource type="Resource" id="r0"]
 script = ExtResource("entry")
-encounter = ExtResource("e_beetle_and_puffcap")
+encounter = ExtResource("e_armadillo_and_mushroom")
 min_level = 3
 max_level = 3
 as_optional = false
 
 [sub_resource type="Resource" id="r1"]
 script = ExtResource("entry")
-encounter = ExtResource("e_beetle_and_puffcap")
+encounter = ExtResource("e_armadillo_and_mushroom")
 min_level = 4
 max_level = 4
 as_guard = false
 
 [sub_resource type="Resource" id="r2"]
 script = ExtResource("entry")
-encounter = ExtResource("e_beetle_and_wisp")
+encounter = ExtResource("e_armadillo_and_eye")
 min_level = 4
 max_level = 4
 as_optional = false
 
 [sub_resource type="Resource" id="r3"]
 script = ExtResource("entry")
-encounter = ExtResource("e_beetle_and_wisp")
+encounter = ExtResource("e_armadillo_and_eye")
 min_level = 3
 max_level = 5
 as_guard = false
 
 [sub_resource type="Resource" id="r4"]
 script = ExtResource("entry")
-encounter = ExtResource("e_beetle_lone")
+encounter = ExtResource("e_fluffy_armadillo")
 max_level = 2
 as_optional = false
 
 [sub_resource type="Resource" id="r5"]
 script = ExtResource("entry")
-encounter = ExtResource("e_beetle_lone")
+encounter = ExtResource("e_fluffy_armadillo")
 min_level = 3
 max_level = 7
 as_guard = false
 
 [sub_resource type="Resource" id="r6"]
 script = ExtResource("entry")
-encounter = ExtResource("e_beetle_puffcap_wisp")
+encounter = ExtResource("e_armadillo_mushroom_eye")
 min_level = 5
 max_level = 5
 as_guard = false
 
 [sub_resource type="Resource" id="r7"]
 script = ExtResource("entry")
-encounter = ExtResource("e_creature_moth_beetle")
+encounter = ExtResource("e_creature_bat_armadillo")
 min_level = 5
 max_level = 6
 as_guard = false
@@ -99,42 +99,42 @@ as_guard = false
 
 [sub_resource type="Resource" id="r9"]
 script = ExtResource("entry")
-encounter = ExtResource("e_husk_and_mite")
+encounter = ExtResource("e_toad_and_mite")
 min_level = 4
 max_level = 4
 as_optional = false
 
 [sub_resource type="Resource" id="r10"]
 script = ExtResource("entry")
-encounter = ExtResource("e_husk_and_puffcap")
+encounter = ExtResource("e_toad_and_mushroom")
 min_level = 4
 max_level = 6
 as_guard = false
 
 [sub_resource type="Resource" id="r11"]
 script = ExtResource("entry")
-encounter = ExtResource("e_husk_lone")
+encounter = ExtResource("e_giant_toad")
 min_level = 3
 max_level = 3
 as_optional = false
 
 [sub_resource type="Resource" id="r12"]
 script = ExtResource("entry")
-encounter = ExtResource("e_husk_lone")
+encounter = ExtResource("e_giant_toad")
 min_level = 4
 max_level = 6
 as_guard = false
 
 [sub_resource type="Resource" id="r13"]
 script = ExtResource("entry")
-encounter = ExtResource("e_husk_moth_wisp_mite")
+encounter = ExtResource("e_toad_bat_eye_mite")
 min_level = 7
 max_level = 7
 as_guard = false
 
 [sub_resource type="Resource" id="r14"]
 script = ExtResource("entry")
-encounter = ExtResource("e_husk_wisp_beetle")
+encounter = ExtResource("e_toad_eye_armadillo")
 min_level = 5
 max_level = 5
 as_optional = false
@@ -168,124 +168,124 @@ as_guard = false
 
 [sub_resource type="Resource" id="r19"]
 script = ExtResource("entry")
-encounter = ExtResource("e_moth_and_beetle")
+encounter = ExtResource("e_bat_and_armadillo")
 min_level = 4
 max_level = 6
 as_guard = false
 
 [sub_resource type="Resource" id="r20"]
 script = ExtResource("entry")
-encounter = ExtResource("e_moth_and_mite")
+encounter = ExtResource("e_bat_and_mite")
 min_level = 3
 max_level = 3
 as_optional = false
 
 [sub_resource type="Resource" id="r21"]
 script = ExtResource("entry")
-encounter = ExtResource("e_moth_lone")
+encounter = ExtResource("e_giant_bat")
 max_level = 7
 as_guard = false
 
 [sub_resource type="Resource" id="r22"]
 script = ExtResource("entry")
-encounter = ExtResource("e_puffcap_and_moth")
+encounter = ExtResource("e_mushroom_and_bat")
 min_level = 4
 max_level = 4
 as_optional = false
 
 [sub_resource type="Resource" id="r23"]
 script = ExtResource("entry")
-encounter = ExtResource("e_puffcap_and_moth")
+encounter = ExtResource("e_mushroom_and_bat")
 min_level = 3
 max_level = 4
 as_guard = false
 
 [sub_resource type="Resource" id="r24"]
 script = ExtResource("entry")
-encounter = ExtResource("e_puffcap_lone")
+encounter = ExtResource("e_walking_mushroom")
 max_level = 5
 as_guard = false
 
 [sub_resource type="Resource" id="r25"]
 script = ExtResource("entry")
-encounter = ExtResource("e_puffcap_swarm")
+encounter = ExtResource("e_mushroom_swarm")
 min_level = 6
 max_level = 7
 as_guard = false
 
 [sub_resource type="Resource" id="r26"]
 script = ExtResource("entry")
-encounter = ExtResource("e_sac_and_beetle")
+encounter = ExtResource("e_spider_and_armadillo")
 min_level = 6
 max_level = 6
 as_optional = false
 
 [sub_resource type="Resource" id="r27"]
 script = ExtResource("entry")
-encounter = ExtResource("e_sac_and_mite")
+encounter = ExtResource("e_spider_and_mite")
 min_level = 3
 max_level = 3
 as_optional = false
 
 [sub_resource type="Resource" id="r28"]
 script = ExtResource("entry")
-encounter = ExtResource("e_sac_and_mite")
+encounter = ExtResource("e_spider_and_mite")
 min_level = 4
 max_level = 4
 as_guard = false
 
 [sub_resource type="Resource" id="r29"]
 script = ExtResource("entry")
-encounter = ExtResource("e_sac_and_wisp")
+encounter = ExtResource("e_spider_and_eye")
 min_level = 4
 max_level = 4
 as_optional = false
 
 [sub_resource type="Resource" id="r30"]
 script = ExtResource("entry")
-encounter = ExtResource("e_sac_and_wisp")
+encounter = ExtResource("e_spider_and_eye")
 min_level = 7
 max_level = 7
 as_guard = false
 
 [sub_resource type="Resource" id="r31"]
 script = ExtResource("entry")
-encounter = ExtResource("e_sac_lone")
+encounter = ExtResource("e_tentacle_spider")
 min_level = 3
 max_level = 5
 as_guard = false
 
 [sub_resource type="Resource" id="r32"]
 script = ExtResource("entry")
-encounter = ExtResource("e_sac_puffcap_moth")
+encounter = ExtResource("e_spider_mushroom_bat")
 min_level = 5
 max_level = 5
 as_guard = false
 
 [sub_resource type="Resource" id="r33"]
 script = ExtResource("entry")
-encounter = ExtResource("e_sacs_and_beetle")
+encounter = ExtResource("e_spiders_and_armadillo")
 min_level = 7
 max_level = 7
 as_guard = false
 
 [sub_resource type="Resource" id="r34"]
 script = ExtResource("entry")
-encounter = ExtResource("e_wisp_and_creatures")
+encounter = ExtResource("e_creature_and_eye")
 min_level = 5
 max_level = 5
 as_guard = false
 
 [sub_resource type="Resource" id="r35"]
 script = ExtResource("entry")
-encounter = ExtResource("e_wisp_lone")
+encounter = ExtResource("e_floating_eye")
 min_level = 3
 max_level = 6
 as_guard = false
 
 [sub_resource type="Resource" id="r36"]
 script = ExtResource("entry")
-encounter = ExtResource("e_miniboss_stone_court")
+encounter = ExtResource("e_miniboss_toad_court")
 min_level = 3
 max_level = 5
 as_guard = false
@@ -294,7 +294,7 @@ as_miniboss = true
 
 [sub_resource type="Resource" id="r37"]
 script = ExtResource("entry")
-encounter = ExtResource("e_miniboss_shell_wall")
+encounter = ExtResource("e_miniboss_fluffy_wall")
 min_level = 3
 max_level = 5
 as_guard = false
@@ -303,7 +303,7 @@ as_miniboss = true
 
 [sub_resource type="Resource" id="r38"]
 script = ExtResource("entry")
-encounter = ExtResource("e_miniboss_brood_nest")
+encounter = ExtResource("e_miniboss_spider_nest")
 min_level = 3
 max_level = 5
 as_guard = false
@@ -312,7 +312,7 @@ as_miniboss = true
 
 [sub_resource type="Resource" id="r39"]
 script = ExtResource("entry")
-encounter = ExtResource("e_miniboss_hex_circle")
+encounter = ExtResource("e_miniboss_bat_circle")
 min_level = 3
 max_level = 5
 as_guard = false

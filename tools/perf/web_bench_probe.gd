@@ -13,7 +13,7 @@ extends "res://tools/rooms/dungeon_scenery_probe.gd"
 ##
 ## To add a scene: write `_stage_<name>()` (and `_valid_<name>() -> bool` if it can end by itself).
 
-const FOES: Array[String] = ["stone_husk", "shell_beetle", "hex_moth", "lantern_wisp"]
+const FOES: Array[String] = ["giant_toad", "fluffy_armadillo", "giant_bat", "floating_eye"]
 const FOREVER := 1.0e9
 ## What makes a view of a room busy: class -> weight, for [method _busy_place].
 const BUSY: Dictionary[String, float] = {"WorldEnemy": 4.0, "GatheringSpot": 2.0, "OmniLight3D": 2.0, "GlowSprite": 2.0,

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/recipe_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
+[ext_resource type="Resource" path="res://data/ingredients/silver_ghostwheat.tres" id="ing_0"]
+
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_start = 44.0
+heat_per_press = 11.0
+heat_fall_per_sec = 13.0
+stir_zone_start = 42.0
+
+[sub_resource type="Resource" id="amt_0"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_0")
+
+[resource]
+script = ExtResource("1")
+id = &"silver_bun"
+display_name = "Silver Bun"
+description = "A plain bun in its moonlight coat."
+placeholder_color = Color(0.827451, 0.852549, 0.8901961, 1)
+ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
+walk_in_price = 5
+demand_weight = 0.6
+bake = SubResource("bake")

@@ -1,12 +1,12 @@
 extends Node
 ## Sweep probe (docs/balance/sweep.md): a dungeon fight in the first stitched room, staged in depth. FOES picks the
-## encounter; with SPLIT the front enemy (a Brood Sac) is dropped to 1 HP and hit, so it splits mid-turn and the camera
+## encounter; with SPLIT the front enemy (a Tentacle Spider) is dropped to 1 HP and hit, so it splits mid-turn and the camera
 ## re-frames; then a second enemy is killed so the camera re-frames on a death too.
 ##   tools/web_shots/build.sh . <out>
 ##   node tools/web_shots/run.mjs <out> tools/web_shots/sweep/fight_probe.gd <png prefix> 1920x1080 [?touch=1]
 ## Copy the file and change FOES / SPLIT / NAME for another fight (fight4_probe.gd is the four-enemy copy).
 
-const FOES: Array = ["brood_sac", "shell_beetle", "hex_moth"]
+const FOES: Array = ["tentacle_spider", "fluffy_armadillo", "giant_bat"]
 const SPLIT := true
 const NAME := "spawn"
 

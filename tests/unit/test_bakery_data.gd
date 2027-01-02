@@ -44,6 +44,19 @@ func test_at_most_one_recipe_mixes_ingredients_and_it_needs_a_rare_one() -> void
 	assert_lte(mixed.size(), 1, "at most one recipe mixes ingredients: %s" % [mixed])
 
 
+## Owner rule (same ADR): one unit of one ingredient bakes one pastry (the one mixed recipe aside), and no ingredient of
+## the book is without a recipe.
+func test_every_recipe_takes_one_unit_and_every_ingredient_has_a_recipe() -> void:
+	var used: Dictionary[StringName, bool] = {}
+	for recipe: RecipeData in BOOK.recipes:
+		for need: IngredientAmount in recipe.ingredients:
+			used[need.ingredient.id] = true
+		if recipe.ingredients.size() == 1:
+			assert_eq(recipe.ingredients[0].amount, 1, "%s takes one unit" % recipe.id)
+	for ingredient: IngredientData in BOOK.ingredients:
+		assert_true(used.has(ingredient.id), "%s has a recipe" % ingredient.id)
+
+
 ## Every ingredient a recipe takes can be found: gathered (a weight above 0 at some depth) or dropped by a monster.
 func test_every_recipe_ingredient_can_be_found() -> void:
 	var dungeon := load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings

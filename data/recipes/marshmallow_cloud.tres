@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/recipe_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
+[ext_resource type="Resource" path="res://data/ingredients/cloud_marshmallow.tres" id="ing_0"]
+
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_start = 30.0
+heat_zone_end = 56.0
+heat_jinx_start = 56.0
+heat_jinx_end = 80.0
+heat_per_press = 8.0
+heat_fall_per_sec = 10.0
+stir_zone_start = 36.0
+stir_zone_end = 68.0
+stir_jinx_start = 68.0
+stir_per_turn = 11.0
+stir_fall_per_sec = 11.0
+charge_seconds = 3.3
+
+[sub_resource type="Resource" id="amt_0"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_0")
+
+[resource]
+script = ExtResource("1")
+id = &"marshmallow_cloud"
+display_name = "Marshmallow Cloud"
+description = "So fluffy it nearly floats away."
+placeholder_color = Color(0.9686274, 0.8807843, 0.7270588, 1)
+ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
+walk_in_price = 12
+demand_weight = 0.4
+bake = SubResource("bake")

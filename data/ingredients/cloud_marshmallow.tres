@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cloud_marshmallow"
+display_name = "Cloud Marshmallow"
+rarity = 2
+placeholder_color = Color(0.9607843, 0.8509804, 0.6588235, 1)

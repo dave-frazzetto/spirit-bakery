@@ -30,6 +30,6 @@ description = "Crunchy and slightly leathery."
 icon = ExtResource("icon_png")
 placeholder_color = Color(0.45, 0.35, 0.5, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
-walk_in_price = 4
+walk_in_price = 6
 demand_weight = 0.6
 bake = SubResource("bake")

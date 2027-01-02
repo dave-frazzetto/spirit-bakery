@@ -10,6 +10,19 @@
 [ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="i_glowing_mushroom"]
 [ext_resource type="Resource" path="res://data/ingredients/larva_milk.tres" id="i_larva_milk"]
 [ext_resource type="Resource" path="res://data/ingredients/toad_eyes.tres" id="i_toad_eyes"]
+[ext_resource type="Resource" path="res://data/ingredients/chocolate_mushroom.tres" id="i_chocolate_mushroom"]
+[ext_resource type="Resource" path="res://data/ingredients/cherries.tres" id="i_cherries"]
+[ext_resource type="Resource" path="res://data/ingredients/ember_cinnamon.tres" id="i_ember_cinnamon"]
+[ext_resource type="Resource" path="res://data/ingredients/silver_ghostwheat.tres" id="i_silver_ghostwheat"]
+[ext_resource type="Resource" path="res://data/ingredients/strawberry_mushroom.tres" id="i_strawberry_mushroom"]
+[ext_resource type="Resource" path="res://data/ingredients/substance_eye.tres" id="i_substance_eye"]
+[ext_resource type="Resource" path="res://data/ingredients/sticky_caramel.tres" id="i_sticky_caramel"]
+[ext_resource type="Resource" path="res://data/ingredients/moonberries.tres" id="i_moonberries"]
+[ext_resource type="Resource" path="res://data/ingredients/void_liquorice.tres" id="i_void_liquorice"]
+[ext_resource type="Resource" path="res://data/ingredients/golden_cherries.tres" id="i_golden_cherries"]
+[ext_resource type="Resource" path="res://data/ingredients/moonlit_bat_wings.tres" id="i_moonlit_bat_wings"]
+[ext_resource type="Resource" path="res://data/ingredients/cloud_marshmallow.tres" id="i_cloud_marshmallow"]
+[ext_resource type="Resource" path="res://data/ingredients/sky_dew.tres" id="i_sky_dew"]
 
 [sub_resource type="Resource" id="row_0"]
 script = ExtResource("2")
@@ -45,5 +58,5 @@ legendary = 1
 
 [resource]
 script = ExtResource("1")
-ingredients = Array[ExtResource("3")]([ExtResource("i_ghostwheat"), ExtResource("i_cobweb_sugar"), ExtResource("i_larva_milk"), ExtResource("i_deep_cave_bat_wings"), ExtResource("i_toad_eyes"), ExtResource("i_glowing_mushroom"), ExtResource("i_cursed_wisps")])
+ingredients = Array[ExtResource("3")]([ExtResource("i_ghostwheat"), ExtResource("i_cobweb_sugar"), ExtResource("i_chocolate_mushroom"), ExtResource("i_cherries"), ExtResource("i_ember_cinnamon"), ExtResource("i_silver_ghostwheat"), ExtResource("i_larva_milk"), ExtResource("i_strawberry_mushroom"), ExtResource("i_deep_cave_bat_wings"), ExtResource("i_substance_eye"), ExtResource("i_sticky_caramel"), ExtResource("i_moonberries"), ExtResource("i_void_liquorice"), ExtResource("i_toad_eyes"), ExtResource("i_glowing_mushroom"), ExtResource("i_golden_cherries"), ExtResource("i_moonlit_bat_wings"), ExtResource("i_cloud_marshmallow"), ExtResource("i_sky_dew"), ExtResource("i_cursed_wisps")])
 depth_rows = Array[ExtResource("2")]([SubResource("row_0"), SubResource("row_1"), SubResource("row_2"), SubResource("row_3"), SubResource("row_4")])

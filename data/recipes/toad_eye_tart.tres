@@ -18,7 +18,6 @@ charge_seconds = 3.2
 [sub_resource type="Resource" id="amt_0"]
 script = ExtResource("2")
 ingredient = ExtResource("ing_0")
-amount = 2
 
 [resource]
 script = ExtResource("1")
@@ -28,5 +27,5 @@ description = "It winks at you."
 icon = ExtResource("icon_png")
 placeholder_color = Color(0.55, 0.8, 0.4, 1)
 ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
-walk_in_price = 8
+walk_in_price = 10
 bake = SubResource("bake")

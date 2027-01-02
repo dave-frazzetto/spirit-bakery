@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyVariantData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/enemy_variant_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/walking_mushroom.tres" id="base"]
+[ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="drop"]
+
+[resource]
+script = ExtResource("1")
+base = ExtResource("base")
+display_name = "Glowing Walking Mushroom"
+placeholder_color = Color(0.24, 0.58, 0.88, 1)
+size = 1.2
+health_percent = 160
+damage_percent = 140
+block_percent = 140
+drop_ingredient = ExtResource("drop")
+drop_amount = 1
