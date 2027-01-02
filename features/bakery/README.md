@@ -38,7 +38,8 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - `RecipeBook.recipes_by_price()` returns a sorted copy, used by the spell book only.
 - Only known recipes show (`RecipeDiscovery`: the pantry covered one pastry of it once).
 - A new game opens an empty book with a note.
-- A newly known recipe appears on the next opening, one at a time, with the tab reveal's unfurl.
+- A newly known recipe appears on the next opening, one at a time, with the tab reveal's unfurl; after the first three
+  (`recipe_reveals_one_by_one`) the rest appears together.
 - A recipe that lands between others first makes the rows slide apart (`grimoire/RowSlide`).
 - On a full page the bottom row fades out to the top of the next page.
 - `tools/bakery/recipe_appearance_probe.gd` takes screenshots of the appearance.
