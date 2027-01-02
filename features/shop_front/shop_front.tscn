@@ -40,6 +40,9 @@ size = Vector3(1.6, 0.6, 0.08)
 albedo_color = Color(0.22, 0.14, 0.1, 1)
 roughness = 0.8
 
+[sub_resource type="BoxShape3D" id="entrance_shape"]
+size = Vector3(2.4, 2, 0.5)
+
 [node name="ShopFront" type="Node3D" unique_id=731990096]
 script = ExtResource("1")
 shopper_scene = ExtResource("2")
@@ -96,6 +99,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 0, 5.75)
 collision_mask = 0
 size = Vector3(12.4, 0.6, 0.5)
 color = Color(0.58, 0.42, 0.36, 1)
+
+[node name="EntranceBlock" type="StaticBody3D" parent="Room"]
+editor_description = "Invisible wall in the entrance: the guests walk through (they have no collision), the witch stays in the shop."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.95, 1, 5.75)
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Room/EntranceBlock"]
+shape = SubResource("entrance_shape")
 
 [node name="Counter" parent="Room" unique_id=1480901183 instance=ExtResource("5")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0, -1.4)

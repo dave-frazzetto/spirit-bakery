@@ -11,6 +11,7 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - A tray shows the recipe icon piled by how many are left, and the exact count.
 - A jinxed stack has its own tray under red smoke.
 - Nothing in the cafe carries the `InteractionStar`: the prompts within reach say what can be used.
+- An invisible wall (`EntranceBlock`) closes the entrance for the witch; guests have no collision and walk through.
 - The room also has the entrance, the kitchen door back to `bakery`, the witch, Obi and the `DayHud`.
 
 ## Opening the shop (PRD `cafe-and-popularity` FR-12..FR-30)
