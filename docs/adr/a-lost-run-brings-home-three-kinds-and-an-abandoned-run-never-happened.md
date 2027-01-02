@@ -51,6 +51,9 @@ A lost and an abandoned run both kept everything gathered, so a defeat cost noth
 Rejected: a list of what the run changed (easy to forget a field); taking everything out of the pantry at the defeat and giving the
 picks back (two places hold the truth); an overlay in the dungeon scene (its pause menu and its save would both need exceptions).
 
+> Amended 2027-01-02 by ADR `every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item`: there is no Substance to keep
+> any more. Every kind the run gathered or won counts towards the limit, and the saved data has no `kept` part (`SAVE_VERSION` 11).
+
 ## Consequences
 
 - A hopeless fight can still be abandoned until the killing blow. That gives up the whole run, Substance included, and the day's

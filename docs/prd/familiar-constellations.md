@@ -45,6 +45,8 @@ obfuscated with a hint, waiting for a later unlock. Charts and stars are designe
 
 ## Requirements
 
+> Amended 2027-01-02 (PRD `ingredients-from-monsters`): Substance is no longer an item, so the second half of FR-11 no longer holds.
+
 > Amended 2026-12-19 (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`): the chart is trimmed to Obi's Heart plus two branches of three stars, defense (Warm Wick, Kindly Glow, Shelter of Light) and attack (Desperation, Shellbreaker, Blaze); Bone Hoard, Lucky Basket, Keen Eye, Second Wind, Obi's Paw and the two unknown constellations are off the chart (their code stays). Per-rank values are retuned in the star files.
 
 > Amended 2026-12-27 by ADR `obi-s-moonstruck-star-raises-the-moonlight-cap-per-fight-through-witchpassives`: Desperation becomes Moonstruck (same id): max Moonlight instead of low-health damage.

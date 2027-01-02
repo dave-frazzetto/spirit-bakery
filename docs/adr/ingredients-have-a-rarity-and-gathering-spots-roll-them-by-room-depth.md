@@ -70,6 +70,9 @@ recipe, and a first room that always allows one Plain Bun.
 > Amended 2026-12-30 by ADR `internal-names-match-player-facing-names-and-renamed-saved-ids-are-mapped-on-load`: the ids follow the
 > display names now (`ghostwheat`, `toad_eyes`, `toad_eye_tart`...); old saves are mapped on load.
 
+> Amended 2027-01-02 by ADR `every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item`: fights pay the
+> monsters' own drops instead of Substance. Spots still roll by depth, now from all 20 ingredients.
+
 ## Consequences
 
 - Deeper rooms give rarer ingredients from one table a designer tunes in the Inspector; no section scene needs editing.

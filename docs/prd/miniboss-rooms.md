@@ -28,6 +28,8 @@ never worth walking into on purpose.
 
 ## Requirements
 
+> Amended 2027-01-02 (PRD `ingredients-from-monsters`): a miniboss also pays the ingredients of its monsters, and Substance is gone (Non-goals).
+
 - FR-1 There are no plain combat rooms. Every node between the edge of the abyss and the final room holds a perk (cauldron,
   campfire, altar, shop) or the miniboss. The edge keeps its hand-made fight (its kind is `START`, formerly `COMBAT`; only the edge uses it).
 - FR-2 A miniboss room is stitched like today's combat room: the same fights per level (the guards of its doors plus optional

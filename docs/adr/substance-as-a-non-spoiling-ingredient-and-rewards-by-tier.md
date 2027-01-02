@@ -6,8 +6,9 @@ tags: []
 generated:
   by: arkouda/0.8.0
   at: 2026-12-02T11:44:52Z
-status: stable
-lifecycle: accepted
+status: deprecated
+lifecycle: superseded
+superseded_by: every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item
 deciders: []
 ---
 
@@ -18,7 +19,7 @@ deciders: []
 The guard reward tier is replaced by [reward-rarity-by-map-depth-for-every-fight-and-the-shop](reward-rarity-by-map-depth-for-every-fight-and-the-shop.md).
 
 
-Accepted
+Superseded by `every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item` (2027-01-02): Substance is no longer an item.
 
 ## Context
 

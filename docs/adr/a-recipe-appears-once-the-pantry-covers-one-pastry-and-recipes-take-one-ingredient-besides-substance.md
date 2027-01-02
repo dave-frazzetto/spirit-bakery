@@ -44,6 +44,9 @@ and one place to tune it.
 - No recipe took Larva Milk after this change, so it was not gathered. Amended the same day at the owner's request: the
   Larva Milk Custard (3 Larva Milk + 2 Substance, 5 Obols) brings it back to the gathering spots and the garden.
 
+> Amended 2027-01-02 by ADR `a-recipe-takes-one-unit-of-one-ingredient-and-only-the-dream-cake-mixes`: recipes take one unit of one
+> ingredient and no Substance. When a recipe appears is unchanged.
+
 ## Consequences
 
 - Every recipe in the book could be baked at least once when it appeared.

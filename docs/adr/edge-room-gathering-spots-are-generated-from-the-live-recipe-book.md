@@ -37,6 +37,9 @@ the spell book, and that promise must survive any later change to the recipes.
 Rejected: spots placed by hand with a test that fails when the recipes outgrow them (needs a fix at every recipe change), and
 topping up only what the pantry lacks (the room would change with the pantry, and most ingredients spoil every night anyway).
 
+> Amended 2027-01-02 by ADR `every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item`: the spots hold the whole
+> recipe again, no Substance is left out and the guard drops no minimum.
+
 ## Consequences
 
 - Adding, removing or retuning recipes needs no change in the dungeon. "Cheapest" means fewest ingredients, not lowest price.

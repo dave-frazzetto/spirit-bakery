@@ -31,6 +31,9 @@ that fills from what the player finds and a moment of discovery the first time a
 
 ## Requirements
 
+> Amended 2027-01-02 (PRD `ingredients-from-monsters`): no recipe takes Substance, and one unit of an ingredient makes its recipe appear
+> (FR-3). A new game's first finds no longer include Substance.
+
 - FR-1 The save stores a discovered flag per ingredient. The first unit of an ingredient added to the pantry
   discovers it; spending it never undiscovers it. A new game discovers nothing.
 - FR-2 The first time an ingredient is found in the dungeon the game pauses briefly with an overlay: "New ingredient

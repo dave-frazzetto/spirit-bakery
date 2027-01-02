@@ -67,6 +67,9 @@ in `data/balance/day_progress.tres` that nothing measured.
   popularity, and the Espresso Machine from day 7. A cafe or price change re-runs the sim and rewrites it, then the
   route sim checks the days whose stars moved.
 
+> Amended 2027-01-02 by ADR `every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item`: the haul counts the drops of each won
+> fight instead of Substance per role. The sim was not run again; its numbers are from before.
+
 ## Consequences
 
 - The economy and the combat schedule now agree: a good player buys 0 / 1 / 3 / 4 / 6 / 8 / 9 / 10 stars on days
