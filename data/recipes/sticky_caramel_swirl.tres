@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/recipe_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
+[ext_resource type="Resource" path="res://data/ingredients/sticky_caramel.tres" id="ing_0"]
+
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_end = 74.0
+heat_jinx_start = 74.0
+heat_jinx_end = 92.0
+heat_per_press = 10.0
+heat_fall_per_sec = 9.0
+stir_zone_start = 46.0
+stir_zone_end = 82.0
+stir_jinx_start = 82.0
+stir_per_turn = 12.0
+stir_fall_per_sec = 14.0
+charge_seconds = 3.1
+
+[sub_resource type="Resource" id="amt_0"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_0")
+
+[resource]
+script = ExtResource("1")
+id = &"sticky_caramel_swirl"
+display_name = "Sticky Caramel Swirl"
+description = "It holds on to your fingers."
+placeholder_color = Color(0.8305882, 0.6329412, 0.3819608, 1)
+ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
+walk_in_price = 6
+demand_weight = 0.6
+bake = SubResource("bake")

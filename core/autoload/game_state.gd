@@ -149,7 +149,7 @@ func get_ingredient_count(id: StringName) -> int:
 	return ingredients.get(id, 0)
 
 
-## Every unit of every ingredient owned, substance included (the dungeon HUD's bag count).
+## Every unit of every ingredient owned (the dungeon HUD's bag count).
 func total_ingredient_count() -> int:
 	var total: int = 0
 	for id: StringName in ingredients:
@@ -312,7 +312,7 @@ func get_compost_count(id: StringName) -> int:
 
 ## Moves every ingredient in the inventory to the compost bin and returns what
 ## moved (ingredient id -> count). Pastries are untouched. Ids in [param keep]
-## (non-spoiling ingredients such as substance) stay in the inventory.
+## (ingredients that do not spoil) stay in the inventory.
 func spoil_all_ingredients(keep: Array[StringName] = []) -> Dictionary[StringName, int]:
 	var spoiled: Dictionary[StringName, int] = {}
 	var kept: Dictionary[StringName, int] = {}

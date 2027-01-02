@@ -35,6 +35,9 @@ hid the star prices away from the Obol counter the player already watches. Stars
 - `StarChartView` shows the Obol balance with the `CoinIcon` and follows `EventBus.obols_changed`.
 - Substance stays the non-spoiling abyss drop, now used only by recipes.
 
+> Amended 2027-01-02 by ADR `every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item`: Substance is no item any more, so recipes do not use it
+> either. Stars still cost Obols.
+
 ## Consequences
 
 Obols now fund both upgrades and stars, so the player trades one against the other. Substance has no sink but recipes.

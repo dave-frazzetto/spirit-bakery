@@ -71,8 +71,8 @@ overview and spawn screenshots.
 - A guarded door opens when its guard falls and leads to the next room. `M` shows a read-only overview map, drawn top to bottom.
 - A gathering spot's prompt is only the plain "E: gather".
 - From the second room to the last one before the boss, a small pentagram where she arrives takes her home with everything (see "The way home").
-- After the final room (the pentagram summons the boss, then leads home, see "The boss is summoned"): summary, then the bakery. Ingredients and Substance go
-  to `GameState` as they are gathered or won, the deck is unchanged, Substance never spoils (PRD `explorable-abyss`).
+- After the final room (the pentagram summons the boss, then leads home, see "The boss is summoned"): summary, then the bakery. Ingredients go
+  to `GameState` as they are gathered or won, the deck is unchanged (PRD `explorable-abyss`).
 
 ## Biomes
 
@@ -369,8 +369,7 @@ two abyss entrances side by side (doors 0 and 1, to the two level 2 rooms: `edge
 it, the room always holds enough ingredients for one batch of the cheapest recipe in the spell book (the fewest ingredients
 among the recipes that fit the night): `RecipeSupplySpots` (`world/`, rules in the node-free `logic/recipe_supply.gd`) reads
 the live recipe book each time the room loads and splits that recipe over gathering spots at its `Marker3D`
-children (one spot per ingredient kind, rounded up to a multiple of 3; three presses each, as every spot), except its Substance (fights only): the guard's win drops at least what that recipe needs
-(`RoomWorld.get_supply_substance`, `DungeonRun.substance_for`), so a won first room always bakes a first Plain Bun (a lost guard fight or an abandoned run brings no Substance home: nothing to bake that day). ADR `edge-room-gathering-spots-are-generated-from-the-live-recipe-book`. Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds both doors. Obi's intro to it is the story beat
+children (one spot per ingredient kind, rounded up to a multiple of 3; three presses each, as every spot), so the first room always bakes something, without a fight. ADR `edge-room-gathering-spots-are-generated-from-the-live-recipe-book`. Change the recipes and the spots follow; move, add or delete markers to change where they stand. The fight is mandatory because the guard holds both doors. Obi's intro to it is the story beat
 `data/story/obi_strange_creature.tres` (trigger `fight_starting`, condition `encounter == abyss_edge`, once per game
 through the story flag `obi_strange_creature_seen`). Every dungeon fight hands the combat overlay its story context
 (`CombatScene.KEY_STORY_CONTEXT`), so combat announces `sequence_linked`: the first time the witch links two cards the
@@ -411,7 +410,7 @@ prologue). Music (`PrologueSettings.combat_music`, node `FightMusic`) loops from
 black. Then (won or lost, or the Skip button at any time, which calls `StoryDirector.cancel()`) the flashback on canvas
 layer 50: already black after a defeat (`StoryDirector.is_faded_to_black()`), so only its text fades in; then
 `SceneRouter.goto(next_scene_id)` (the intro), which clears the director's fade. No run events, rewards, bones or
-substance; the HUD is walk-only (`DungeonHud.set_walk_only`). ADR `prologue-is-a-mode-of-dungeonrun`, PRD `prologue`.
+drops; the HUD is walk-only (`DungeonHud.set_walk_only`). ADR `prologue-is-a-mode-of-dungeonrun`, PRD `prologue`.
 
 ## RoomWorld API (`world/room_world.gd`)
 
@@ -547,13 +546,15 @@ In a depth fight the badges that would overlap on screen slide apart, every fram
 ADR `ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth`. Every ingredient has a rarity
 (`IngredientData.rarity`: common, uncommon, rare, legendary; separate from card rarity) and a `gather_weight` among those
 of its rarity. `data/dungeon/ingredient_drop_settings.tres` (`IngredientDropSettings`, named by
-`DungeonSettings.ingredient_drops`) holds the pool spots may give (never Substance), the rarity weights by map level
+`DungeonSettings.ingredient_drops`) holds the pool spots may give, the rarity weights by map level
 (`IngredientDepthRow`, one row per level band): deeper is rarer, not more. When a room is built `RoomWorld` gives every `GatheringSpot` with
 `roll_by_depth` its yield, one ingredient kind with a unit for each of its `uses` (`IngredientDrops.roll_spot`, node-free in `logic/`), seeded by `RoomWorld.gather_seed` (the host's hash of the run seed, the node id and the room seed) and the
-spot's path in the layout, so Continue rebuilds the same yields; the section scenes carry none. Substance comes from fights
-only: every enemy of a won encounter (spawned ones are not in it) drops `substance_optional` / `_guard` / `_miniboss` /
-`_boss` by its fight's role (`IngredientDrops.substance_for`, `DungeonRun.substance_for`). The numbers are placeholders
-until the economy simulation tunes them.
+spot's path in the layout, so Continue rebuilds the same yields; the section scenes carry none.
+
+A won fight pays the drops of its monsters (ADR `every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item`):
+every enemy of the encounter gives its own `EnemyData.drop_ingredient` x `drop_amount` (`IngredientDrops.fight_drops`).
+Spawned enemies are not in the encounter and give nothing. `DungeonRun` puts the drops into `GameState` and `RunState.gained` right
+after the fight, before the `fight_end` save.
 
 How many (ADR `one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total`): a stitched room has a total
 (`RoomStage.gather_total`) and a number of spots (`gather_spots`) by its row of `generation_settings.tres`. `GatherPlanner`
@@ -568,7 +569,7 @@ The ramp by map level (`data/dungeon/encounter_ramp.tres`; the edge's and the bo
 level 2 has one to two enemies testing damage and protection; level 3 two; level 5 three to four mixed archetypes and
 kill-order puzzles; the final node's optionals have four. Optional fights use their node's tier; at most 4 enemies.
 
-Encounters ramp with the node level (PRD `dreams-card-pool` slice 3, SDD 6 FR-33): a stitched room takes each guard and optional enemy from `data/dungeon/encounter_ramp.tres` (`EncounterRamp`, by map level) and the boss from the boss section; a hand-made room (the edge, the prologue) carries its encounters on its own `WorldEnemy` nodes. There are no per-node encounter lists. The Substance a win gives is per enemy by the fight's role (see "Ingredients by depth"). Rewards (SDD 6 FR-25): there is no guard tier. Every
+Encounters ramp with the node level (PRD `dreams-card-pool` slice 3, SDD 6 FR-33): a stitched room takes each guard and optional enemy from `data/dungeon/encounter_ramp.tres` (`EncounterRamp`, by map level) and the boss from the boss section; a hand-made room (the edge, the prologue) carries its encounters on its own `WorldEnemy` nodes. There are no per-node encounter lists. What a win gives is set on each monster (see "Ingredients by depth"). Rewards (SDD 6 FR-25): there is no guard tier. Every
 Obi level-up (ADR `obi-levels-trigger-card-offers`: bones earned are Obi's EXP, `logic/obi_level.gd`, one offer per level gained, queued in `DungeonRun`) offers cards through `RewardGenerator.generate_offer(level, rng, -1, forced, run.rarity_pity)` with `level` = the node's
 `MapNodeData.level` (the first node is 1, "room N"). Rarity (ADR `reward-rarity-is-a-base-plus-two-pity-counters-clamped-by-a-per-room-ceiling`):
 each chance is `RewardPool`'s base (`uncommon_base`, `rare_base`) plus a step (`uncommon_pity_step`, `rare_pity_step`)
@@ -651,7 +652,7 @@ block (`SaveFile.SAVE_VERSION`). Fight effects (Obi's Paw, Moonlight, damage per
 `move_left/right/up/down` (A D W S, arrows), `interact` (E, Space), `toggle_map` (M, Tab), `inventory` (I; I or Esc closes it). No controller support yet.
 
 The inventory is the shared `core/ui/inventory_view.tscn` (`InventoryView`, also the bakery pantry). It shows everything
-in `GameState` and marks this run's gains (`RunState.gains_by_ingredient`) with "+N this run", and the run's bones ("Bones: N", `InventoryView.set_run_bones`). It opens with `I` or the HUD's bag
+in `GameState` and marks this run's gains (`RunState.gained`) with "+N this run", and the run's bones ("Bones: N", `InventoryView.set_run_bones`). It opens with `I` or the HUD's bag
 button (bottom right; in touch mode it is the only on-screen way). Like the map it opens only
 while exploring (not during a fight, reward, perk overlay, the map or the deck overlay) and exploring pauses while it is open.
 
@@ -672,8 +673,8 @@ cauldron glow at home (ADR `abandoning-the-first-run-teaches-the-cauldron-throug
 **A lost run** is final the moment the fight's rules settle it (`CombatScene.fight_lost`, before the killing blow and the DEFEAT banner
 show): from then on a save leads to the bring-home screen and Abandon run is gone. `DungeonRun._lose_run` then plays its closing lines, then opens the scene `bring_home` (`bring_home/`): the inventory's grid
 with what this run gathered, where she picks up to `GameState.carry_home_kinds` kinds, each in full (`logic/bring_home.gd`, node-free).
-Substance is always kept and the pantry from before is not at risk. Obi's line is the trigger `bring_home_opened`. Skipped when
-nothing but Substance was gathered.
+What the run's monsters dropped counts as gathered; the pantry from before is not at risk. Obi's line is the trigger
+`bring_home_opened`. Skipped when nothing was gathered.
 
 - The route sim (`tests/support/route_sim.gd`, CLI `run_route_sim.gd`) plays a generated map per run seed (`MapBuilder`), the unique rooms and the stitched plans of each node (`RoomPlanner`), so map, room and encounter edits are reflected in it; re-run it after such edits (`tools/rooms/map_report.gd` and `generation_report.gd` print what the settings produce).
 
@@ -681,7 +682,7 @@ nothing but Substance was gathered.
 
 A run is saved at room level (PRD `save-game` FR-13, ADR `dungeon-resume-is-room-level-and-fights-restart-from-turn-1`). `DungeonRun` registers `_save_provider` with `SaveScenes` when the run walks a generated map (injected `map_data`, as in tests, and the prologue are not saved). The data (`RunSave`, node-free): the map seed and the map settings fingerprint (the map is rebuilt, never stored; a changed rule or number drops the run), `RunState.to_dict()`, the room's changing state (`RoomWorld.snapshot_state()`: presses left per gathering spot by its path inside the layout, names of beaten enemies), the Obi offer on screen, `announced` (the room's arrival lines finished; false replays them), the fight checkpoint, the once-per-run story records and `before`, the GameState from before the run.
 
-- Autosaves: room entered, fight start, fight won (after substance and bones are in the run, so the save holds the win).
+- Autosaves: room entered, fight start, fight won (after the drops and bones are in the run, so the save holds the win).
 - A fight is never saved mid-turn. At fight start `_fight_checkpoint` keeps the run, the room and the fight seed; every save until the fight is won or lost (manual, focus-out, main menu) writes it, and Continue starts that fight again at once from turn 1 with the same seed.
 - Open overlays (perk, shop, well, inventory, map, deck) are not restored: their effects are already in the run. A pending Obi offer comes back with the same three cards (the level counts as offered only once chosen or skipped).
 - A lost run saves as the bring-home screen with what was gathered (`SaveScenes.KEY_CONTINUE_DATA`), from the moment the fight is lost.

@@ -5,8 +5,6 @@ extends GutTest
 
 ## Cases the owner has not decided yet (file basenames). Remove a line once its case is renamed.
 const UNDECIDED: Array[String] = [
-	# Fights of one enemy, named "<short name>_lone" while the display name is the enemy's own name.
-	"beetle_lone", "husk_lone", "moth_lone", "puffcap_lone", "sac_lone", "wisp_lone",
 	# The first fight is named after its place; story beats know it by this id.
 	"abyss_edge",
 	# Placeholders for familiars that have no name yet.
@@ -68,7 +66,7 @@ func test_cards_and_enemies_are_filed_under_their_name() -> void:
 		_check(enemy, _without(_file(enemy), FIGHT_VARIANTS), _snake(str(enemy.get("display_name"))))
 
 
-## "Husk, Wisp and Beetle" is husk_wisp_beetle; "Husk and Mite" is husk_and_mite: the "and" is free.
+## "Toad, Eye and Armadillo" is toad_eye_armadillo; "Toad and Mite" is toad_and_mite: the "and" is free.
 func test_encounters_are_filed_under_their_name() -> void:
 	for encounter: Resource in _named("res://data/encounters"):
 		_check(encounter, _without(_file(encounter), FIGHT_VARIANTS).replace("_and_", "_"),

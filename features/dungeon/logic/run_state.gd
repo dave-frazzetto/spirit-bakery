@@ -22,10 +22,9 @@ var current_node_id: StringName = &""
 var visited: Array[StringName] = []
 ## Perk nodes already used (id -> true), so a perk works once per visit.
 var used_perks: Dictionary[StringName, bool] = {}
-## Ingredients dropped so far this run (ingredient id -> count), for the summary.
+## Ingredients gathered and won so far this run (ingredient id -> count; they are also in GameState from the moment they
+## are got): the inventory's marks, the summary, and what a lost run may bring home ([BringHome]).
 var gained: Dictionary[StringName, int] = {}
-## Substance won this run (it is also added to GameState the moment it is won).
-var substance_gained: int = 0
 ## Bones: the run's currency, earned per defeated enemy and spent in the shop. They stay in the dungeon.
 var bones: int = 0
 ## Bones earned this run (spending does not lower it): Obi's EXP ([ObiLevel]) and the summary.
@@ -112,7 +111,6 @@ func to_dict() -> Dictionary:
 		"visited": _strings(visited),
 		"used_perks": perks,
 		"gained": drops,
-		"substance_gained": substance_gained,
 		"bones": bones,
 		"bones_gained": bones_gained,
 		"levels_offered": levels_offered,
@@ -144,7 +142,6 @@ static func parse(d: Dictionary, map: DungeonMapData, mods: FamiliarModifiers) -
 		r.fail("deck is empty")
 	var life: int = r.integer("health", 1)
 	var base_hp: int = r.integer("base_max_health", 1)
-	var substance: int = r.integer("substance_gained", 0)
 	var bone_count: int = r.integer("bones", 0)
 	var bones_total: int = r.integer("bones_gained", 0)
 	var offered: int = r.integer("levels_offered", 0)
@@ -191,7 +188,6 @@ static func parse(d: Dictionary, map: DungeonMapData, mods: FamiliarModifiers) -
 	for id: StringName in perk_ids:
 		run.used_perks[id] = true
 	run.gained = drops
-	run.substance_gained = substance
 	run.bones = bone_count
 	run.bones_gained = bones_total
 	run.levels_offered = offered
@@ -427,24 +423,10 @@ func mark_perk_used(id: StringName) -> void:
 	used_perks[id] = true
 
 
-## Remembers substance won, for the end-of-run summary.
-func record_substance(amount: int) -> void:
-	substance_gained += maxi(amount, 0)
-
-
-## Remembers drops for the end-of-run summary.
+## Remembers what was gathered or won in [member gained].
 func record_drops(bundle: Dictionary[StringName, int]) -> void:
 	for id: StringName in bundle:
 		gained[id] = gained.get(id, 0) + bundle[id]
-
-
-## Everything gained this run per ingredient id: the drops plus the substance won,
-## counted under [param substance_id] (empty id: substance left out). For the inventory.
-func gains_by_ingredient(substance_id: StringName) -> Dictionary[StringName, int]:
-	var gains: Dictionary[StringName, int] = gained.duplicate()
-	if substance_id != &"" and substance_gained > 0:
-		gains[substance_id] = gains.get(substance_id, 0) + substance_gained
-	return gains
 #endregion
 
 

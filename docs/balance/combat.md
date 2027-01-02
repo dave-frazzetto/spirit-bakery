@@ -1,5 +1,8 @@
 # Combat and rarity balance (final balance pass, part 1)
 
+> 2027-01-02: measured before monsters dropped their own ingredients and Substance stopped being an item; not re-run.
+> Monster, encounter and recipe names and prices below are the old ones.
+
 Branch `slice-final-balance`, data of origin/main 44665d19 (after PR #214) as "before". The rules that changed since the
 last tuning (ADR `dungeon-balance-targets-a-first-boss-win-around-day-6`): the 10-card starter deck, staggered identical
 enemies, the Moonlight reserve meter (cap 10, locking, a break frees the locked room and keeps the free Moonlight), card

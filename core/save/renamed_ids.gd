@@ -18,6 +18,7 @@ const CURRENT: Dictionary[StringName, StringName] = {
 	&"spirit_essence": &"cursed_wisps",
 	# Recipes
 	&"frog_eye_tart": &"toad_eye_tart",
+	&"substance_souffle": &"cobweb_souffle",
 	# Drinks
 	&"espresso_single": &"espresso",
 	&"espresso_double": &"double_espresso",

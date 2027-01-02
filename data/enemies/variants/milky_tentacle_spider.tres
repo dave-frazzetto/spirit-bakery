@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyVariantData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/enemy_variant_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/enemies/tentacle_spider.tres" id="base"]
+[ext_resource type="Resource" path="res://data/ingredients/larva_milk.tres" id="drop"]
+
+[resource]
+script = ExtResource("1")
+base = ExtResource("base")
+display_name = "Milky Tentacle Spider"
+placeholder_color = Color(1, 0.93, 0.7, 1)
+size = 1.2
+health_percent = 125
+damage_percent = 125
+block_percent = 125
+drop_ingredient = ExtResource("drop")
+drop_amount = 2

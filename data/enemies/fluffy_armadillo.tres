@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://cnjx0wfagtoc4"]
+
+[ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="2"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="3"]
+[ext_resource type="Resource" uid="uid://cs00e343b04cw" path="res://data/enemy_actions/armadillo_claw.tres" id="4"]
+[ext_resource type="Resource" uid="uid://cdpaclc6x1qs0" path="res://data/enemy_actions/armadillo_curl_up.tres" id="5"]
+[ext_resource type="Resource" path="res://data/ingredients/cloud_marshmallow.tres" id="drop"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fluffy Armadillo"
+placeholder_color = Color(0.96, 0.88, 0.72, 1)
+max_health = 28
+actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("4"), ExtResource("5")])
+traits_text = "Shielded: each hit only breaks a shield charge."
+shield_charges = 1
+drop_ingredient = ExtResource("drop")
+biomes = Dictionary[StringName, float]({
+&"forest": 0.3,
+&"sunlit": 1.0
+})

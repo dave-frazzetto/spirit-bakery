@@ -67,10 +67,10 @@ func run() -> void:
 	]
 	var foe := EnemyData.new()
 	foe.max_health = 99
-	foe.display_name = "Stone Husk"
-	var husk: EnemyData = load("res://data/enemies/stone_husk.tres") as EnemyData
-	if husk != null:
-		foe = husk
+	foe.display_name = "Giant Toad"
+	var toad: EnemyData = load("res://data/enemies/giant_toad.tres") as EnemyData
+	if toad != null:
+		foe = toad
 	var enc := EncounterData.new()
 	enc.enemies = [foe] as Array[EnemyData]
 	var req := CombatRequest.new()

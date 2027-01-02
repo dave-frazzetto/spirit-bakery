@@ -33,6 +33,9 @@ A run is one `DungeonRun` scene hosting a 3D `RoomWorld` (flat ground, tilted ca
 
 ## Requirements
 
+> Amended 2027-01-02 (PRD `ingredients-from-monsters`): Substance is no longer an item. A won fight gives its monsters' own ingredients
+> (FR-5, FR-10), a lost run keeps nothing apart (FR-6), and FR-11 no longer holds.
+
 > Amended 2026-12-15 (PRD `combat-rooms-with-hidden-features`): perk nodes are no longer rooms of their own with a visible centrepiece. Every node except `n0_edge` is a large combat room (`MapNodeData.room`) and the campfire / cauldron / altar centrepiece is hidden at a `FeatureSpot` chosen from the node kind. The room catalog by kind stays for the old rooms. FR-8 below describes the old rooms.
 
 - FR-1 Real-time exploration with the keyboard only (WASD and arrows to move, `interact`, `toggle_map`). The witch moves, Obi follows, the camera is a fixed tilted perspective that follows smoothly.

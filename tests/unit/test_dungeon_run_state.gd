@@ -138,19 +138,12 @@ func test_perk_use_is_remembered_per_node() -> void:
 	assert_false(run.is_perk_used(perks[1].id))
 
 
-func test_gains_by_ingredient_merges_drops_and_substance() -> void:
+func test_what_the_run_gathered_and_won_adds_up() -> void:
 	var run: RunState = _start()
-	assert_true(run.gains_by_ingredient(&"goo").is_empty(), "nothing gained yet")
-	var first: Dictionary[StringName, int] = {&"ghostwheat": 2}
-	var second: Dictionary[StringName, int] = {&"ghostwheat": 1, &"cobweb_sugar": 3}
-	run.record_drops(first)
-	run.record_drops(second)
-	run.record_substance(4)
-	var gains: Dictionary[StringName, int] = run.gains_by_ingredient(&"goo")
-	assert_eq(gains, {&"ghostwheat": 3, &"cobweb_sugar": 3, &"goo": 4} as Dictionary[StringName, int])
-	assert_false(run.gains_by_ingredient(&"").has(&"goo"), "no substance id, no substance")
-	gains[&"ghostwheat"] = 99
-	assert_eq(run.gained[&"ghostwheat"], 3, "the result is a copy")
+	assert_true(run.gained.is_empty(), "nothing gained yet")
+	run.record_drops({&"ghostwheat": 2} as Dictionary[StringName, int])
+	run.record_drops({&"ghostwheat": 1, &"cobweb_sugar": 3} as Dictionary[StringName, int])
+	assert_eq(run.gained, {&"ghostwheat": 3, &"cobweb_sugar": 3} as Dictionary[StringName, int])
 
 
 func test_seeded_runs_are_reproducible() -> void:

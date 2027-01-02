@@ -284,6 +284,59 @@ func _spawns_of(foe: EnemyData) -> Array[EnemyData]:
 	return out
 
 
+## Every monster file, whether or not a fight holds it yet.
+func _monsters() -> Array[EnemyData]:
+	var out: Array[EnemyData] = []
+	for res: Resource in _load_all("res://data/enemies"):
+		assert_true(res is EnemyData, "%s is an EnemyData" % res.resource_path)
+		if res is EnemyData:
+			out.append(res as EnemyData)
+	return out
+
+
+func test_every_monster_is_met_in_a_fight() -> void:
+	var roster: Array[EnemyData] = _all_enemies()
+	for foe: EnemyData in _monsters():
+		assert_has(roster, foe, "%s is in an encounter or is spawned" % foe.resource_path)
+
+
+func test_drops_and_biomes_name_real_things() -> void:
+	var known: Array = (load("res://data/recipe_book.tres") as RecipeBook).ingredients
+	var biomes: Array[StringName] = []
+	for res: Resource in _load_all("res://data/dungeon/biomes"):
+		if res is DungeonBiome:
+			biomes.append((res as DungeonBiome).id)
+	for foe: EnemyData in _monsters():
+		if foe.drop_ingredient != null:
+			assert_has(known, foe.drop_ingredient, "%s drops an ingredient of the book" % foe.display_name)
+		for biome: StringName in foe.biomes:
+			assert_has(biomes, biome, "%s lives in a real biome" % foe.display_name)
+			assert_gt(foe.biomes[biome], 0.0, "%s: how often it is met in %s" % [foe.display_name, biome])
+
+
+## A variant states only what differs, so its base's actions must not write their numbers out by hand.
+func test_every_variant_resolves_over_its_base() -> void:
+	var known: Array = (load("res://data/recipe_book.tres") as RecipeBook).ingredients
+	var variants: Array[Resource] = _load_all("res://data/enemies/variants")
+	assert_false(variants.is_empty(), "there are variants")
+	for res: Resource in variants:
+		var variant := res as EnemyVariantData
+		assert_not_null(variant, "%s is an EnemyVariantData" % res.resource_path)
+		if variant == null:
+			continue
+		assert_not_null(variant.base, "%s has a base" % res.resource_path)
+		assert_ne(variant.display_name.strip_edges(), "", "%s has a name" % res.resource_path)
+		assert_has(known, variant.drop_ingredient, "%s drops an ingredient of the book" % variant.display_name)
+		if variant.base == null:
+			continue
+		assert_ne(variant.drop_ingredient, variant.base.drop_ingredient, "%s drops its own ingredient" % variant.display_name)
+		for action: EnemyActionData in variant.base.actions + variant.base.phase_two_actions:
+			assert_eq(action.description, "", "%s / %s: rules text is generated" % [variant.base.display_name, action.display_name])
+		var foe: EnemyData = variant.resolved()
+		assert_eq(foe.display_name, variant.display_name)
+		_check_loop(foe, foe.actions, "loop")
+
+
 func test_kept_ids_exist() -> void:
 	var edge: EncounterData = load("res://data/encounters/abyss_edge.tres") as EncounterData
 	var found: bool = false

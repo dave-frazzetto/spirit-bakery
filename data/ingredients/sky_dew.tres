@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sky_dew"
+display_name = "Sky Dew"
+rarity = 2
+gather_weight = 0.3
+placeholder_color = Color(0.5607843, 0.827451, 0.9686275, 1)

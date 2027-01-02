@@ -97,7 +97,7 @@ owner_paths = Array[String](["res://features/dungeon/perks/shop.gd", "res://feat
 [sub_resource type="Resource" id="m_defeat_home"]
 script = ExtResource("2")
 id = &"defeat_home"
-summary = "A lost fight ends the run: Obi takes the witch home, and she picks up to three kinds of what the run gathered to carry home, each in full; Substance and the pantry from before the run are safe, the lost fight gives nothing."
+summary = "A lost fight ends the run: Obi takes the witch home, and she picks up to three kinds of what the run gathered to carry home, each in full; the pantry from before the run is safe, the lost fight gives nothing."
 owner_paths = Array[String](["res://features/dungeon/run/dungeon_run.gd", "res://features/dungeon/logic/bring_home.gd", "res://features/dungeon/bring_home/bring_home_screen.gd", "res://data/new_game.tres", "res://features/bakery/bakery.gd"])
 
 [sub_resource type="Resource" id="m_abandon_home"]

@@ -1,5 +1,5 @@
 extends GutTest
-## Gathering by depth and Substance per won enemy (IngredientDrops), on in-memory settings.
+## Gathering by depth and what won fights drop (IngredientDrops), on in-memory settings and monsters.
 
 
 func _ingredient(id: StringName, rarity: IngredientData.Rarity, weight: float = 1.0) -> IngredientData:
@@ -89,33 +89,29 @@ func test_spot_seeds_differ_by_path() -> void:
 	assert_eq(IngredientDrops.spot_seed(7, "A/Bush1"), IngredientDrops.spot_seed(7, "A/Bush1"))
 
 
-func test_substance_is_per_enemy_by_role() -> void:
-	var settings := IngredientDropSettings.new()
-	settings.substance_optional = 1
-	settings.substance_guard = 2
-	settings.substance_miniboss = 3
-	settings.substance_boss = 7
-	assert_eq(IngredientDrops.substance_for(settings, RoomRules.Role.OPTIONAL, 3), 3)
-	assert_eq(IngredientDrops.substance_for(settings, RoomRules.Role.GUARD, 2), 4)
-	assert_eq(IngredientDrops.substance_for(settings, RoomRules.Role.MINIBOSS, 1), 3)
-	assert_eq(IngredientDrops.substance_for(settings, RoomRules.Role.BOSS, 1), 7)
-	assert_eq(IngredientDrops.substance_for(null, RoomRules.Role.BOSS, 1), 0)
+func _monster(ingredient: IngredientData, amount: int = 1) -> EnemyData:
+	var monster := EnemyData.new()
+	monster.drop_ingredient = ingredient
+	monster.drop_amount = amount
+	return monster
 
 
-func test_the_game_s_drop_settings_never_let_a_spot_give_substance() -> void:
-	var dungeon := load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings
-	var drops: IngredientDropSettings = dungeon.drops()
-	assert_false(drops.ingredients.is_empty(), "spots have something to give")
+func test_a_won_fight_gives_every_monster_s_own_drop() -> void:
+	var wheat: IngredientData = _ingredient(&"wheat", IngredientData.Rarity.COMMON)
+	var eyes: IngredientData = _ingredient(&"eyes", IngredientData.Rarity.RARE)
+	var fight := EncounterData.new()
+	fight.enemies = [_monster(wheat, 2), _monster(eyes), _monster(wheat, 3), _monster(null, 9), null] as Array[EnemyData]
+	assert_eq(IngredientDrops.fight_drops(fight), {&"wheat": 5, &"eyes": 1} as Dictionary[StringName, int],
+			"equal ingredients add up, a monster without one drops nothing")
+
+
+func test_a_fight_without_drops_gives_nothing() -> void:
+	assert_true(IngredientDrops.fight_drops(null).is_empty())
+	assert_true(IngredientDrops.fight_drops(EncounterData.new()).is_empty())
+
+
+func test_the_game_s_gathering_pool_has_something_to_give() -> void:
+	var drops: IngredientDropSettings = (load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings).drops()
+	assert_false(drops.ingredients.is_empty())
 	for ingredient: IngredientData in drops.ingredients:
-		assert_not_null(ingredient)
-		assert_ne(ingredient.id, dungeon.substance.id, "Substance comes from fights only")
-
-
-func test_shipped_gathering_pool_never_rolls_substance() -> void:
-	# Data invariant: Substance (the non-spoiling drop) comes from won fights only, never from a gathering spot.
-	var settings := IngredientDropSettings.load_default()
-	assert_false(settings.ingredients.is_empty(), "the shipped settings list gatherable ingredients")
-	for data: IngredientData in settings.ingredients:
-		assert_not_null(data, "no empty entry in the gathering pool")
-		if data != null:
-			assert_true(data.spoils, "%s does not spoil, so it must not be gatherable" % data.id)
+		assert_not_null(ingredient, "no empty entry in the gathering pool")

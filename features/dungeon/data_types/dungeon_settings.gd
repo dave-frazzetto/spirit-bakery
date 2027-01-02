@@ -5,9 +5,7 @@ extends Resource
 
 ## Seconds after entering a room, and after each fight, during which enemies cannot start a fight.
 @export_range(0.0, 10.0, 0.1) var grace_seconds: float = 1.0
-## The non-spoiling ingredient awarded by won fights and shown in the HUD and summary.
-@export var substance: IngredientData
-## What gathering spots give by depth and the Substance won fights drop (empty: the shared
+## What gathering spots give by depth (empty: the shared
 ## `data/dungeon/ingredient_drop_settings.tres`).
 @export var ingredient_drops: IngredientDropSettings
 ## Bones (run currency, spent in the shop) awarded for every enemy of a won encounter.

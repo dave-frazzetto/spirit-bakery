@@ -7,7 +7,7 @@ extends Node
 ##   tools/web_shots/build.sh . <out>
 ##   node tools/web_shots/run.mjs <out> <this probe> <png prefix> 1920x1080 [?touch=1]
 
-const PARAMS := {"enemies": ["ember_mite", "shell_beetle"], "flat": false, "name": "two"}
+const PARAMS := {"enemies": ["ember_mite", "fluffy_armadillo"], "flat": false, "name": "two"}
 
 var host: Node
 

@@ -8,8 +8,8 @@ func _counts(source: Dictionary) -> Dictionary[StringName, int]:
 	return out
 
 
-func _choice(gathered: Dictionary, limit: int = 3, kept: Dictionary = {}) -> BringHome:
-	return BringHome.new(_counts(gathered), _counts(kept), limit)
+func _choice(gathered: Dictionary, limit: int = 3) -> BringHome:
+	return BringHome.new(_counts(gathered), limit)
 
 
 func test_few_kinds_are_all_picked_already() -> void:
@@ -34,11 +34,9 @@ func test_only_the_limit_of_kinds_is_carried_each_in_full() -> void:
 	assert_true(choice.toggle(&"b"), "another one instead")
 
 
-func test_what_is_not_at_risk_cannot_be_pressed() -> void:
-	var choice: BringHome = _choice({&"a": 5}, 3, {&"s": 4})
-	assert_false(choice.toggle(&"s"))
+func test_what_was_not_gathered_cannot_be_pressed() -> void:
+	var choice: BringHome = _choice({&"a": 5})
 	assert_false(choice.toggle(&"unknown"))
-	assert_false(choice.lost().has(&"s"))
 
 
 func test_the_pantry_loses_only_what_the_run_gathered() -> void:
@@ -48,21 +46,20 @@ func test_the_pantry_loses_only_what_the_run_gathered() -> void:
 	assert_eq(choice.to_remove(_counts({&"b": 2})), _counts({&"b": 2}), "never more than there is")
 
 
-func test_run_data_keeps_substance_apart_and_survives_a_save() -> void:
+func test_everything_the_run_gained_is_at_risk_and_survives_a_save() -> void:
 	var ids: Array = GameStateCodec.known_ingredient_ids().keys()
 	var run := RunState.new()
 	run.record_drops(_counts({ids[0]: 3}))
-	run.record_substance(2)
-	var data: Dictionary = JSON.parse_string(JSON.stringify(BringHome.data_of(run, ids[1])))
+	run.record_drops(_counts({ids[0]: 1, ids[1]: 2}))
+	var data: Dictionary = JSON.parse_string(JSON.stringify(BringHome.data_of(run)))
 	assert_true(BringHome.has_choice(data))
 	assert_eq(BringHome.validate_resume(data), "")
 	var choice: BringHome = BringHome.from_data(data, 3)
-	assert_eq(choice.gathered, _counts({ids[0]: 3}))
-	assert_eq(choice.kept, _counts({ids[1]: 2}))
+	assert_eq(choice.gathered, _counts({ids[0]: 4, ids[1]: 2}))
 	run.gained.clear()
-	assert_false(BringHome.has_choice(BringHome.data_of(run, ids[1])), "only Substance: nothing to choose")
+	assert_false(BringHome.has_choice(BringHome.data_of(run)), "nothing gathered: nothing to choose")
 	assert_ne(BringHome.validate_resume({}), "")
-	assert_ne(BringHome.validate_resume({"gathered": {"no_such_thing": 1}, "kept": {}}), "")
+	assert_ne(BringHome.validate_resume({"gathered": {"no_such_thing": 1}}), "")
 
 
 func test_undo_gives_every_saved_field_back_but_what_was_heard() -> void:

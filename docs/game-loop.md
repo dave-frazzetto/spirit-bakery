@@ -24,9 +24,9 @@ fights in [features/combat/README.md](../features/combat/README.md).
   Pressing it outside a fight asks first, then takes her home with everything she gathered and won, without the boss's rewards and
   without any line about a defeat. Today's expedition is used up (ADR `a-small-pentagram-at-the-entrance-of-rooms-2-to-6-takes-the-witch-home`).
 - The summary follows, then the bakery.
-- Ingredients and Substance go to `GameState` as they are gathered or won.
+- Ingredients go to `GameState` as they are gathered or won. Every beaten monster drops its own ingredient
+  (ADR `every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item`).
 - The deck is unchanged after a run.
-- Substance never spoils (PRD `explorable-abyss`).
 
 ## Baking
 
@@ -124,7 +124,7 @@ fights in [features/combat/README.md](../features/combat/README.md).
   `popularity-only-scales-cafe-guests-it-never-gates-what-they-order`).
 - Every number is in `data/bakery/bakery_settings.tres` (ADR `bakerysettings-replaces-shopconfig`).
 
-## Upgrades, Obols and Substance
+## Upgrades and Obols
 
 - The cafe is open from day one and needs no upgrade.
 - Only three upgrades are on sale: the Espresso Machine, the Fridge and the Second Oven.
@@ -135,7 +135,6 @@ fights in [features/combat/README.md](../features/combat/README.md).
 - A hidden upgrade is out of the shop and the debug end game, and is dropped from saves.
 - The debug menu still grants hidden upgrades (ADR `bakery-upgrades-have-an-active-switch`).
 - Obols are the permanent currency: they buy bakery upgrades and the stars of Obi's star chart.
-- Substance, the non-spoiling abyss drop, is only for recipes.
 
 ## Familiar stars
 
@@ -191,8 +190,8 @@ fights in [features/combat/README.md](../features/combat/README.md).
 - `beat_bakery_after_defeat` then plays at home, and the cauldron glows until it is used.
 - After the line she picks what to carry home on the bring-home screen (scene `bring_home`): up to
   `GameState.carry_home_kinds` kinds (3) of what this run gathered, each in full.
-- Substance is always kept, and so is what was in the pantry before the run, also of the same kind.
-- The screen is skipped when the run gathered nothing but Substance.
+- What was in the pantry before the run is always kept, also of the same kind.
+- The screen is skipped when the run gathered nothing.
 - Quitting there and pressing Continue comes back to it.
 - The lost fight gives nothing.
 - Abandoning a run is not a defeat: the run never happened. The pause menu asks first.

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"strawberry_mushroom"
+display_name = "Strawberry Mushroom"
+rarity = 1
+placeholder_color = Color(0.9607843, 0.4431373, 0.6745098, 1)

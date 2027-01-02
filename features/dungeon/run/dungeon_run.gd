@@ -10,7 +10,7 @@ extends Node
 ## Flow: start node -> room. Door i -> the map travel ([MapTravel]: the witch's token walks the map) -> next node i
 ## -> its room. Touching an enemy ->
 ## camera frames the fight, banner, combat overlay. Lost: the defeat line, run lost,
-## bakery. Won: health back to the run, enemy gone, substance to [GameState], bones, camera back, grace, exploring.
+## bakery. Won: health back to the run, enemy gone, the monsters' drops to [GameState], bones, camera back, grace, exploring.
 ## Won fights give bones (per enemy, [member DungeonSettings.bones_per_enemy]) that fly to the HUD's ankh
 ## ([BoneBurst]) and fill Obi's EXP bar: the bones earned are Obi's EXP ([ObiLevel], ADR
 ## obi-levels-trigger-card-offers). Once they have landed, every level gained gives one 3-card offer (rarity by the
@@ -20,7 +20,7 @@ extends Node
 ## as blood drops ([BloodDrops]) into the health bar. Centrepiece -> perk overlay (one use per visit; the shop
 ## never runs out of uses). Pentagram, pressed: the first time it is the trap that summons the boss ([method _summon_boss]),
 ## once he is beaten -> run won, summary, bakery. The small one where she arrives ([WayHome], between the first and the
-## final room) asks, then ends the run with everything kept: summary, bakery ([method _go_home]). Ingredients and substance go to GameState the moment they
+## final room) asks, then ends the run with everything kept: summary, bakery ([method _go_home]). Ingredients go to GameState the moment they
 ## are gathered or won; the deck lives only in the run. Lost: she brings home a few kinds of what the run gathered, picked
 ## in the scene [member bring_home_scene_id] ([BringHome]). Abandoned: the state from before the run comes back ([RunUndo]).
 ##
@@ -57,7 +57,7 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 ## Ready-made map data (tests); used instead of generating one when set. A run on it cannot be saved.
 @export var map_data: DungeonMapData
 ## Which room scene each node plays in.
-## Rule tunables (grace, the substance ingredient).
+## Rule tunables (grace, bones).
 @export var settings: DungeonSettings
 ## Sacrificial well tunables (price, heal).
 @export var well_settings: WellSettings
@@ -73,7 +73,7 @@ const _COMBAT_KEY_STORY_CONTEXT := &"combat_story_context"
 @export var bring_home_scene_id: StringName = &"bring_home"
 ## Label of the pause menu's abandon action, and what it says before it happens.
 @export var abandon_text: String = "Abandon run"
-@export_multiline var abandon_note: String = "Everything from this run is lost: ingredients, Substance, bones, new cards and levels. It will be as if you never left, and the door stays open today."
+@export_multiline var abandon_note: String = "Everything from this run is lost: ingredients, bones, new cards and levels. It will be as if you never left, and the door stays open today."
 ## What the small pentagram at the entrance asks before it takes her home.
 @export_multiline var way_home_note: String = "You go home now, with everything you gathered and won. Today's expedition is then over: the door opens again tomorrow."
 ## First line of the summary after beating the boss, and after going home by the small pentagram.
@@ -518,7 +518,7 @@ func _lose_run(encounter: EncounterData = null) -> void:
 
 ## What the run gathered, as the bring-home screen takes and saves it.
 func _haul() -> Dictionary:
-	return BringHome.data_of(run, settings.substance.id if settings != null and settings.substance != null else &"")
+	return BringHome.data_of(run)
 #endregion
 
 
@@ -878,8 +878,7 @@ func toggle_inventory() -> bool:
 		return true
 	if _state != State.EXPLORING or _deck_overlay.visible or is_prologue():
 		return false
-	var substance_id: StringName = settings.substance.id if settings != null and settings.substance != null else &""
-	_inventory.set_run_gains(run.gains_by_ingredient(substance_id))
+	_inventory.set_run_gains(run.gained)
 	_inventory.set_run_bones(run.bones)
 	_set_state(State.INVENTORY)
 	_inventory.open()
@@ -1017,7 +1016,7 @@ func _on_combat_finished(result: CombatResult) -> void:
 	var fell_at: Vector3 = enemy.global_position
 	_world.finish_fight(enemy, won)
 	if is_prologue():
-		# The prologue's only fight: no rewards, bones or substance. The host is done (HUD hidden) while its
+		# The prologue's only fight: no rewards, bones or drops. The host is done (HUD hidden) while its
 		# closing beats play (lost: fade to black, the witch's line), then the flashback.
 		_fight_enemy = null
 		_fade_prologue_music()
@@ -1037,11 +1036,10 @@ func _on_combat_finished(result: CombatResult) -> void:
 	if result.second_wind_used:
 		run.spend_second_wind()
 	var healed: bool = run.heal_after_won_fight() > 0
-	var substance: int = substance_for(enemy)
-	if substance > 0:
-		if settings != null and settings.substance != null:
-			GameState.add_ingredient(settings.substance.id, substance)
-		run.record_substance(substance)
+	var drops: Dictionary[StringName, int] = IngredientDrops.fight_drops(enemy.encounter)
+	if not drops.is_empty():
+		GameState.add_ingredients(drops)
+		run.record_drops(drops)
 	var bones: int = RunState.bones_for_encounter(enemy.encounter, settings.bones_per_enemy if settings != null else 0,
 			run.bones_per_enemy_bonus())
 	if bones > 0:
@@ -1050,7 +1048,7 @@ func _on_combat_finished(result: CombatResult) -> void:
 	# A miniboss also owes one pick of rare cards (saved with the run, so a save during the closing lines keeps it).
 	if enemy.role == RoomRules.Role.MINIBOSS:
 		run.add_rare_offer()
-	if healed or bones > 0:
+	if healed or bones > 0 or not drops.is_empty():
 		_hud.show_run(run)
 	SaveGame.save_now(&"fight_end")
 	var friend: FreedFriend = _stage_beat_prop(StoryTriggers.FIGHT_WON, enemy.encounter, fell_at)
@@ -1071,20 +1069,6 @@ func _on_combat_finished(result: CombatResult) -> void:
 		if not is_inside_tree() or _abandoned:
 			return
 	_start_level_offers(true)
-
-
-## Substance a win over [param enemy] drops: per enemy of its encounter (spawned ones are not in it) by its role
-## ([IngredientDrops]); a guard of a room with a recipe supply (the first room) pays at least the Substance that recipe
-## needs, so a first Plain Bun is always possible.
-func substance_for(enemy: WorldEnemy) -> int:
-	if enemy == null:
-		return 0
-	var drops: IngredientDropSettings = settings.drops() if settings != null else IngredientDropSettings.load_default()
-	var substance: int = IngredientDrops.substance_for(drops, enemy.role,
-			enemy.encounter.enemies.size() if enemy.encounter != null else 0)
-	if enemy.role == RoomRules.Role.GUARD and _world != null:
-		substance = maxi(substance, _world.get_supply_substance())
-	return substance
 
 
 ## Card offers owed: one per Obi level gained, then one rare pick per miniboss beaten.
@@ -1399,7 +1383,7 @@ func _show_summary(title: String) -> void:
 
 func _summary_text(title: String) -> String:
 	var lines: PackedStringArray = [title, "", "Brought home:"]
-	if run.gained.is_empty() and run.substance_gained <= 0:
+	if run.gained.is_empty():
 		lines.append("  nothing this time")
 	if run.bones_gained > 0:
 		lines.append("")
@@ -1412,14 +1396,11 @@ func _fill_summary_icons() -> void:
 	for child: Node in _summary_icons.get_children():
 		_summary_icons.remove_child(child)
 		child.queue_free()
-	var totals: Dictionary[StringName, int] = run.gained.duplicate()
-	if run.substance_gained > 0 and settings != null and settings.substance != null:
-		totals[settings.substance.id] = totals.get(settings.substance.id, 0) + run.substance_gained
 	for ingredient: IngredientData in SUMMARY_BOOK.ingredients:
-		if totals.get(ingredient.id, 0) > 0:
+		if run.gained.get(ingredient.id, 0) > 0:
 			var icon: ItemIcon = SUMMARY_ICON.instantiate()
 			icon.icon_size = ItemIcon.IconSize.MEDIUM
-			icon.set_item(ingredient, totals[ingredient.id])
+			icon.set_item(ingredient, run.gained[ingredient.id])
 			_summary_icons.add_child(icon)
 
 

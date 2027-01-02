@@ -60,6 +60,19 @@ func test_closing_the_book_mid_unfurl_leaves_no_appearance_running() -> void:
 	assert_signal_emit_count(_panel, "recipe_revealed", 2, "b and c, once each")
 
 
+func test_after_the_first_few_the_rest_appears_together() -> void:
+	_make_panel({&"a": 1, &"b": 2, &"c": 3, &"d": 4})
+	_panel.recipe_reveals_one_by_one = 1
+	(_panel.get_node("%TabReveal") as TabReveal).reveal_time = 0.05
+	watch_signals(_panel)
+	_panel.open()
+	assert_true(await _until(func() -> bool: return get_signal_emit_count(_panel, "appeared") > 0), "the book finishes opening")
+	assert_signal_emit_count(_panel, "recipe_revealed", 4, "every new recipe once")
+	assert_eq(RecipeDiscovery.due(_panel.book.recipes_by_price()).size(), 0, "nothing is left for the next opening")
+	for row: RecipeRow in _panel.rows:
+		assert_eq(row.presence, 1.0, "%s stands plainly in its place" % row.recipe.id)
+
+
 ## Marks every recipe of [param ids] as shown and looked at.
 func _know(ids: Array[StringName]) -> void:
 	for id: StringName in ids:

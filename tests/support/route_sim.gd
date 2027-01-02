@@ -101,7 +101,7 @@ static func room_enemies(scene: PackedScene) -> Array[Dictionary]:
 
 
 ## The gathering of a hand-made room, read from its [SceneState]: {spots: the uses of each gathering spot rolled by depth, supply: the
-## room holds a [RecipeSupplySpots] (the first room: the cheapest recipe's ingredients but Substance, [RecipeSupply])}.
+## room holds a [RecipeSupplySpots] (the first room: the cheapest recipe's ingredients, [RecipeSupply])}.
 static func room_gathering(scene: PackedScene) -> Dictionary:
 	var out: Dictionary = {"spots": [] as Array[int], "supply": false}
 	if scene == null:
@@ -254,10 +254,20 @@ static func plan_route(map: DungeonMapData, run_seed: int, route_rng: RandomNumb
 	return plan
 
 
+## [method IngredientDrops.fight_drops] with String keys: the log goes through JSON.
+static func _drops_of(enc: EncounterData) -> Dictionary:
+	var out: Dictionary = {}
+	var drops: Dictionary[StringName, int] = IngredientDrops.fight_drops(enc)
+	for id: StringName in drops:
+		out[String(id)] = drops[id]
+	return out
+
+
 ## Plays one run (see the class doc). [param pick]: "rarest" or "random". Returns {route (node ids of the whole
 ## planned route), combat_nodes_total, cleared, share, won (boss beaten), died_node, died_encounter, died_role
 ## ("guard" | "optional" | "boss" | ""), final_health, deck_summary, stuck_fights, fights: Array of {encounter, node,
-## level, role, won, hp_start, hp_lost, turns, enemies (authored count)}, nodes: Array of {id, level, spots, supply,
+## level, role, won, hp_start, hp_lost, turns, enemies (authored count), drops (ingredient id ->
+## units a win gives)}, nodes: Array of {id, level, spots, supply,
 ## cleared} (every node entered, in order; see [method node_fights])}.
 static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_chance: float, settings: CombatSettings = null) -> Dictionary:
 	var route_rng := RandomNumberGenerator.new()
@@ -337,7 +347,7 @@ static func play_run(map: DungeonMapData, run_seed: int, pick: String, optional_
 			fight_log.append({
 				"encounter": encounter_id(enc), "node": String(node.id), "level": node.level, "role": fight["role"],
 				"won": f["won"], "hp_start": f["hp_start"], "hp_lost": f["hp_lost"], "turns": f["turns"],
-				"enemies": enc.enemies.size(),
+				"enemies": enc.enemies.size(), "drops": _drops_of(enc),
 			})
 			if not f["won"]:
 				alive = false

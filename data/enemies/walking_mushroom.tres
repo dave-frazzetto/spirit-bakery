@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3 uid="uid://crb83pbli2vs5"]
+
+[ext_resource type="Script" uid="uid://daatnemk7krpk" path="res://core/data_types/enemy_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://bkjyiw1jexy2x" path="res://core/data_types/enemy_action_data.gd" id="2"]
+[ext_resource type="Script" uid="uid://bw6oohpl6s4ck" path="res://core/data_types/card_effect.gd" id="3"]
+[ext_resource type="Resource" uid="uid://csuccvx5igd5y" path="res://data/enemy_actions/mushroom_spit.tres" id="4"]
+[ext_resource type="Resource" uid="uid://ddxvlk24jt5f5" path="res://data/enemy_actions/mushroom_inflate.tres" id="5"]
+[ext_resource type="Resource" path="res://data/ingredients/chocolate_mushroom.tres" id="drop"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Walking Mushroom"
+placeholder_color = Color(0.55, 0.31, 0.17, 1)
+max_health = 14
+actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
+drop_ingredient = ExtResource("drop")
+drop_amount = 2
+biomes = Dictionary[StringName, float]({
+&"forest": 1.0,
+&"caves": 1.0
+})

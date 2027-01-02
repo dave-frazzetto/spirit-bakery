@@ -32,6 +32,10 @@ SDD `6_dreams_card_pool` FR-31 and FR-33: the old roster (one habit per enemy) i
 > Amended 2026-12-30 by ADR `internal-names-match-player-facing-names-and-renamed-saved-ids-are-mapped-on-load`: the boss's files are
 > `abyss_devourer`, its actions `devourer_*`; the prologue's monster is `abyss_devourer_prologue`.
 
+> Amended 2027-01-02 by ADR `every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item`: thirteen monsters. Puffcap,
+> Hex Moth, Lantern Wisp, Shell Beetle, Stone Husk and Brood Sac became Walking Mushroom, Giant Bat, Floating Eye, Fluffy Armadillo,
+> Giant Toad and Tentacle Spider with the same fights; encounters were renamed with them, the ramp is unchanged.
+
 ## Consequences
 
 - All numbers are placeholders for the slice 4 bot tuning.

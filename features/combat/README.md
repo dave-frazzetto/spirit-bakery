@@ -98,18 +98,23 @@ A sacrifice produces `CARD_SACRIFICED` (`amount` = `sacrifice_mana`) and `MANA_C
 
 ## Enemies
 
-### Roster (SDD `6_dreams_card_pool` FR-31)
+### Roster (SDD `6_dreams_card_pool` FR-31, PRD `ingredients-from-monsters`)
 
-Eight enemy spirits have one archetype each:
+Thirteen monsters, one file each in `data/enemies/`, each with its own drop:
 
 - Glass cannon: Strange Creature, at the abyss edge.
-- Crowd: Ember Mites.
-- Dies with a bang: Brood Sac, which splits into mites.
-- Dies with a bang: Puffcap, which bursts for damage.
-- Shielded: Shell Beetle.
-- Debuffer / DoT: Hex Moth (Frail, Poison).
-- Support / Shielded: Lantern Wisp.
-- Tank / Scaler: Stone Husk.
+- Crowd: Ember Mite.
+- Dies with a bang: Tentacle Spider, which splits into mites.
+- Dies with a bang: Walking Mushroom.
+- Shielded: Fluffy Armadillo.
+- Debuffer / DoT: Giant Bat (Frail, Poison).
+- Support / Shielded: Floating Eye.
+- Tank / Scaler: Giant Toad.
+- Simple fights, not in the encounter ramp (the Combat Test only, until rooms pick monsters by biome): Tree Monster,
+  Werewolf, Stick Insect, Black Vortex, and the Floating Manta Ray (a miniboss).
+
+Rarer variants are small files in `data/enemies/variants/` (`EnemyVariantData`: base, name, colour, size, strength in
+percent, drop); the Combat Test lists them.
 
 ### Boss
 
@@ -192,6 +197,8 @@ enemy each. All of the above was measured while the boss still had two Ember Mit
 spawned more; both are removed and nothing was re-measured, so the boss figures no longer describe its fight (its present numbers: `docs/balance/boss.md`). The section below is the history of the first tuning (4-node routes, older numbers).
 
 ### Slice 4 tuning (FR-34, historical)
+
+This section and the one before it were measured with the old monster and encounter names.
 
 Route sim (`tests/support/route_sim.gd`, CLI `tests/support/run_route_sim.gd`): full runs on a generated dungeon map per run seed (`MapBuilder`, `data/dungeon/map_generation_settings.tres`) with the GREEDY bot, the starter deck, the witch's max health from `data/new_game.tres` carried between fights, Obi's Heart lit and nothing else (sacrifice unlocked through `FamiliarModifiers`), campfire heals as the real campfire, one `RewardGenerator` offer after each won fight at that node's depth, a seeded random route per run (optional fights off by default, `optional=1` takes them all). `godot --headless --path . -s tests/support/run_route_sim.gd -- 200 [seed_offset]` runs the rarest-pick pass then the random-pick pass on the same seeds (about 2.5 min in one process; parallel recipe and `merge` mode in the script header). Metric: per run, the share of combat nodes cleared along its route (cleared / combat nodes on the route, boss included; every route has 4, so shares are 0 / 25 / 50 / 75 / 100%); the report gives median, mean, boss win rate, deaths per node and encounter, and a per-encounter table (`hp_in` = average witch health at the start of the fight). Target: median 50% for the rarest pick (mean within 45-55%). Only enemy HP and enemy action numbers changed (no cards, decks, settings, map or encounter composition).
 

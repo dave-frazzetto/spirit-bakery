@@ -45,7 +45,7 @@ def entry_bush(section):
     return ["ghostwheat", section.rng.choices(*SPECIALS)[0]]
 
 
-DEFAULT_ENCOUNTER = "puffcap_lone"
+DEFAULT_ENCOUNTER = "walking_mushroom"
 
 
 def fmt(v):

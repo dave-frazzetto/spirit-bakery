@@ -135,14 +135,14 @@ The bakery's day, as node-free rules.
 
 ### `RecipeDiscovery` (PRD `ingredient-discovery`)
 
-- A recipe is known once the pantry covers one pastry of it, Substance included.
+- A recipe is known once the pantry covers one pastry of it.
 - It stays known once it has appeared.
 - `GameState.discovered_ingredients` only drives the first-time reveal and the pantry strip.
 - `add_ingredient(s)` marks it and `EventBus.ingredient_discovered` announces it.
 - `GameState.recipes_seen` drives the book's one-at-a-time appearance: due, `announce`, `is_new` and `mark_looked_at`.
 - An old save without these keys has everything discovered.
 - ADRs `recipes-unlock-from-discovered-ingredients-tracked-per-save` and
-  `a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance`.
+  `a-recipe-takes-one-unit-of-one-ingredient-and-only-the-dream-cake-mixes`.
 
 ## `core/familiars/`
 
@@ -385,6 +385,14 @@ Shared 2.5D room pieces.
 - `EnemyData` has `shield_charges` and `on_death_effects` / `on_death_text()`.
 - `EnemyData.sprite` is the still image.
 - `EnemyData.sprite_frames` holds the dungeon animations from `data/enemies/sprites/`.
+- `EnemyData.drop_ingredient` and `drop_amount` are what the monster gives when its fight is won (empty = nothing).
+- `EnemyData.biomes` says where it lives and how often it is met there; nothing reads it yet.
+- `EnemyVariantData` (`data/enemies/variants/`) is a rarer version of a monster: a small file over its `base` with only a
+  name, a colour, a size, its strength in percent (health, damage, block) and its own drop. `resolved()` gives the
+  `EnemyData` that is fought, always the same object; the base is never changed (ADR
+  `a-rarer-monster-is-a-small-file-over-its-base-resolved-into-one-runtime-copy`).
+- A new effect that hits or gives block overrides `CardEffect.strengthened`, or variants keep the base's number. An action of
+  a monster with variants has no hand-written `description`.
 - `EnemyActionData` and `EncounterData` describe enemy actions and encounters.
 - `CombatStage` has the camera moments `play_shot` / `clear_shots`, including the VICTORY ease.
 - `CombatStage.resolve_badge_anchors` returns raw anchors by default, and slid ones in depth fights.
@@ -401,8 +409,8 @@ Shared 2.5D room pieces.
 
 - `IngredientData` has a rarity and a `gather_weight`.
 - The ingredient ids stay, and the names are Ghostwheat, Cobweb Sugar, Larva Milk, Deep Cave Bat Wings, Toad Eyes,
-  Glowing Mushroom, Cursed Wisps and Substance.
-- Every recipe needs Substance and one other ingredient; only the Dream Cake takes two other ingredients.
+  Glowing Mushroom and Cursed Wisps.
+- Every recipe takes one ingredient; only the Dream Cake takes two.
 - Larva Milk makes the Larva Milk Custard.
 - The other classes here are `IngredientAmount`, `RecipeData`, `RecipeBook`, `NewGameConfig`, `CombatRequest` and
   `CombatResult`.

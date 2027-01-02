@@ -12,11 +12,14 @@ func _scan(dir: String) -> Array[Resource]:
 	return found
 
 
-func test_every_ingredient_and_recipe_has_an_icon() -> void:
+## An item without a picture is drawn as a block of its own colour ([ItemIcon]), so it needs one.
+func test_every_ingredient_and_recipe_has_an_icon_or_its_own_colour() -> void:
 	var items: Array[Resource] = _scan("res://data/ingredients/") + _scan("res://data/recipes/")
 	assert_false(items.is_empty(), "something was scanned")
 	for item: Resource in items:
-		assert_not_null(item.get(&"icon"), "%s has an icon" % item.get(&"id"))
+		var blank: Resource = (item.get_script() as Script).new()
+		assert_true(item.get(&"icon") != null or item.get(&"placeholder_color") != blank.get(&"placeholder_color"),
+				"%s has an icon or a placeholder colour" % item.get(&"id"))
 
 
 func test_blink_sequence_and_timing() -> void:

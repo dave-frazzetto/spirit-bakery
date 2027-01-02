@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3 uid="uid://bc2q1v07dvowy"]
+
+[ext_resource type="Script" uid="uid://dt785oseepy3c" path="res://core/data_types/recipe_data.gd" id="1"]
+[ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Script" uid="uid://bfab4hftimovu" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
+[ext_resource type="Texture2D" uid="uid://cw1tgloppbuvb" path="res://assets/art/pastries/cobweb_souffle.png" id="icon_png"]
+[ext_resource type="Resource" path="res://data/ingredients/cobweb_sugar.tres" id="ing_1"]
+
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_start = 50.0
+heat_zone_end = 84.0
+heat_jinx_start = 84.0
+heat_per_press = 10.0
+stir_zone_start = 30.0
+stir_zone_end = 70.0
+stir_jinx_start = 70.0
+stir_per_turn = 12.0
+stir_fall_per_sec = 9.0
+
+[sub_resource type="Resource" id="amt_1"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_1")
+
+[resource]
+script = ExtResource("1")
+id = &"cobweb_souffle"
+display_name = "Cobweb Souffle"
+description = "Light as dust in moonlight, and a little sticky."
+icon = ExtResource("icon_png")
+placeholder_color = Color(0.8784314, 0.2509804, 0.22745098, 1)
+ingredients = Array[ExtResource("2")]([SubResource("amt_1")])
+walk_in_price = 4
+demand_weight = 0.8
+bake = SubResource("bake")

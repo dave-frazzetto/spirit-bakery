@@ -15,6 +15,8 @@ const ITEM_ICON_SCENE: PackedScene = preload("res://core/ui/item_icon.tscn")
 @export var count_colour: String = "Witch white light"
 ## Palette colour of the count of an ingredient that is short for the hovered recipe.
 @export var short_colour: String = "Parasite red light"
+## With this many kinds or more the icons are small, so that one row still holds them all.
+@export_range(1, 99) var small_from: int = 13
 ## Shown when nothing is discovered yet.
 @export var empty_text: String = "The pantry is empty"
 
@@ -35,13 +37,14 @@ func setup(ingredients: Array[IngredientData]) -> void:
 		child.queue_free()
 	icons.clear()
 	_cells.clear()
+	var edge: ItemIcon.IconSize = ItemIcon.IconSize.SMALL if ingredients.size() >= small_from else ItemIcon.IconSize.MEDIUM
 	for ingredient: IngredientData in ingredients:
 		if ingredient == null or icons.has(ingredient.id):
 			continue
 		var cell := PanelContainer.new()
 		cell.mouse_filter = Control.MOUSE_FILTER_PASS
 		var icon: ItemIcon = ITEM_ICON_SCENE.instantiate() as ItemIcon
-		icon.icon_size = ItemIcon.IconSize.MEDIUM
+		icon.icon_size = edge
 		cell.add_child(icon)
 		_row.add_child(cell)
 		icon.set_item(ingredient, 0)

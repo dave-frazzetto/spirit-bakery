@@ -1,5 +1,8 @@
 # Bot playthroughs and screenshot sweep (final balance, part 3)
 
+> 2027-01-02: measured before monsters dropped their own ingredients and Substance stopped being an item; not re-run.
+> Monster, encounter and recipe names and prices below are the old ones.
+
 > Run with the timing bar, since replaced by the two gauge bake (PRD `pastry-time-heat-and-stir`): the Pastry Time
 > rows below describe the old screen.
 

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/recipe_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
+[ext_resource type="Resource" path="res://data/ingredients/chocolate_mushroom.tres" id="ing_0"]
+
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_start = 38.0
+heat_fall_per_sec = 11.0
+
+[sub_resource type="Resource" id="amt_0"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_0")
+
+[resource]
+script = ExtResource("1")
+id = &"chocolate_mushroom_tart"
+display_name = "Chocolate Mushroom Tart"
+description = "Earthy, dark and warm from the pot."
+placeholder_color = Color(0.6392157, 0.4478431, 0.334902, 1)
+ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
+walk_in_price = 3
+demand_weight = 0.8
+bake = SubResource("bake")

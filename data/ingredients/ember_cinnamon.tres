@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/ingredient_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ember_cinnamon"
+display_name = "Ember Cinnamon"
+placeholder_color = Color(0.8509804, 0.5098039, 0.1686275, 1)

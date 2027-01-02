@@ -5,7 +5,6 @@
 [ext_resource type="Script" uid="uid://bfab4hftimovu" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
 [ext_resource type="Texture2D" uid="uid://cyym0gdsxyj8g" path="res://assets/art/pastries/larva_milk_custard.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/larva_milk.tres" id="ing_0"]
-[ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_2"]
 
 [sub_resource type="Resource" id="bake"]
 script = ExtResource("bake_script")
@@ -22,10 +21,6 @@ stir_jinx_start = 82.0
 script = ExtResource("2")
 ingredient = ExtResource("ing_0")
 
-[sub_resource type="Resource" id="amt_2"]
-script = ExtResource("2")
-ingredient = ExtResource("ing_2")
-
 [resource]
 script = ExtResource("1")
 id = &"larva_milk_custard"
@@ -33,7 +28,7 @@ display_name = "Larva Milk Custard"
 description = "Silky, golden, and it wobbles on its own."
 icon = ExtResource("icon_png")
 placeholder_color = Color(0.98, 0.86, 0.5, 1)
-ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_2")])
+ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
 walk_in_price = 5
 demand_weight = 0.6
 bake = SubResource("bake")

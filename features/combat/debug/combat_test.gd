@@ -1,11 +1,13 @@
 extends Control
-## Combat test scene (SDD 7.10): pick any encounter in `data/encounters/` and a deck (starter deck, every
+## Combat test scene (SDD 7.10): pick any encounter in `data/encounters/` (or a rarer monster of
+## `data/enemies/variants/`, alone) and a deck (starter deck, every
 ## card, or a preset in `data/decks/`), then start that fight through the router. The last result is shown
 ## when the fight returns here.
 
 const ENCOUNTER_DIR := "res://data/encounters"
 ## The picker starts on the first fight after the scripted onboarding (the first fight of the ramp).
 const DEFAULT_ENCOUNTER_PATH := "res://data/encounters/mite_pair.tres"
+const VARIANT_DIR := "res://data/enemies/variants"
 const CARD_DIR := "res://data/cards"
 const DECK_DIR := "res://data/decks"
 const DECK_STARTER := 0
@@ -65,12 +67,29 @@ func _fill_encounters() -> void:
 		if encounter != null:
 			_encounters.append(encounter)
 			_encounter_picker.add_item("%s (%d enemies) [%s]" % [encounter.display_name, encounter.enemies.size(), encounter.resource_path.get_file().get_basename()])
+	_add_variants()
 	if not _encounters.is_empty():
 		var default_index: int = 0
 		for i: int in _encounters.size():
 			if _encounters[i].resource_path == DEFAULT_ENCOUNTER_PATH:
 				default_index = i
 		_encounter_picker.select(default_index)
+
+
+## One entry per rarer monster: a fight built here with it alone (encounter files hold base monsters only).
+func _add_variants() -> void:
+	if not DirAccess.dir_exists_absolute(VARIANT_DIR):
+		return
+	for res: Resource in list_resources(VARIANT_DIR):
+		var variant: EnemyVariantData = res as EnemyVariantData
+		var monster: EnemyData = variant.resolved() if variant != null else null
+		if monster == null:
+			continue
+		var encounter := EncounterData.new()
+		encounter.display_name = variant.display_name
+		encounter.enemies = [monster] as Array[EnemyData]
+		_encounters.append(encounter)
+		_encounter_picker.add_item("%s (variant)" % variant.display_name)
 
 
 func _fill_decks() -> void:

@@ -41,6 +41,9 @@ save with an unknown id is discarded.
 
 Rejected: a `SAVE_VERSION` bump (deletes every bakery), and changing the display names back to the old ids.
 
+> Amended 2027-01-02 by ADR `every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item`: fights of one monster carry its full
+> name (`giant_bat`), so the `_lone` cases are decided and left `UNDECIDED`.
+
 ## Consequences
 
 - A display name changed in the Inspector makes the test fail until the file and the id follow.

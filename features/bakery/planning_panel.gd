@@ -65,6 +65,9 @@ const SECTION_COUNT := 4
 @export var empty_book_text: String = "No spells yet. Bring home enough ingredients for a pastry and its recipe will appear here."
 ## Seconds between two recipes appearing in a row.
 @export_range(0.0, 2.0, 0.05) var recipe_reveal_gap: float = 0.25
+## How many new recipes of one opening appear one at a time; the others then appear together, so a rich run never makes
+## her wait long.
+@export_range(1, 20) var recipe_reveals_one_by_one: int = 3
 ## The plan's total under the slots; %d pastries, %d Obols (the coin icon follows).
 @export var totals_format: String = "%d pastries, worth %d"
 ## The same for exactly one pastry.
@@ -708,14 +711,15 @@ func _on_open_finished(run: int) -> void:
 
 
 # Onboarding: recipe_appearance (data/onboarding/catalogue.tres)
-## Plays the appearance of every known recipe the book has not shown yet, in price order: its page opens, the rows
+## Plays the appearance of every known recipe the book has not shown yet, in price order (after
+## [member recipe_reveals_one_by_one] of them the rest appears together): its page opens, the rows
 ## around its place make room ([method _make_room]), the row unfurls with sparkles ([TabReveal]), then glows with its
 ## "new" mark until looked at. False when the book was closed on the way ([method _cancel_appearances]): the rest stays
 ## due and appears on the next opening; the one cut short is shown.
 func _reveal_due_recipes(run: int) -> bool:
 	var due: Array[RecipeData] = RecipeDiscovery.due(book.recipes_by_price())
 	_revealing_recipes = not due.is_empty()
-	for recipe: RecipeData in due:
+	for recipe: RecipeData in due.slice(0, recipe_reveals_one_by_one):
 		var row: RecipeRow = get_row(recipe.id)
 		RecipeDiscovery.announce(recipe.id)
 		if row == null:
@@ -740,8 +744,28 @@ func _reveal_due_recipes(run: int) -> bool:
 			await get_tree().create_timer(recipe_reveal_gap).timeout
 			if run != _appearance_run:
 				return false
+	_show_together(due.slice(recipe_reveals_one_by_one))
 	_revealing_recipes = false
 	return true
+
+
+## The rest of a long list of new recipes: all of [param recipes] are in the book at once, each with its "new" glow.
+func _show_together(recipes: Array[RecipeData]) -> void:
+	if recipes.is_empty():
+		return
+	for recipe: RecipeData in recipes:
+		RecipeDiscovery.announce(recipe.id)
+		var row: RecipeRow = get_row(recipe.id)
+		if row != null:
+			row.set_new(true)
+			row.presence = 1.0
+	_show_section()
+	_refresh()
+	for recipe: RecipeData in recipes:
+		var row: RecipeRow = get_row(recipe.id)
+		if row != null:
+			_tab_reveal.start_pulse(row)
+			recipe_revealed.emit(recipe)
 
 
 ## Lays the page out with [param row] in its place, still not drawn. A row that belongs between others first shows the

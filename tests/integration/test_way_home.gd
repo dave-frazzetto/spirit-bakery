@@ -39,7 +39,7 @@ func test_the_key_asks_first_and_yes_goes_home_with_everything() -> void:
 	await fight(dungeon, guard_for(world, 0), true)
 	var run: RunState = dungeon.get_run()
 	var kept: Dictionary[StringName, int] = GameState.ingredients.duplicate()
-	assert_gt(run.substance_gained, 0, "she won something")
+	assert_false(run.gained.is_empty(), "she brings something")
 	await wait_process_frames(2) # the combat overlay is gone
 	world.teleport_witch(world.get_way_home().global_position)
 	skip_grace(dungeon)

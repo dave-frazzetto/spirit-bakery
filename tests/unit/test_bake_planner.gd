@@ -10,9 +10,9 @@ var _tart: RecipeData
 
 func before_each() -> void:
 	GameState.start_new_game()
-	_bun = K.recipe(&"bun", {&"ghostwheat": 2, &"substance": 1}, 2)
-	_cake = K.recipe(&"cake", {&"ghostwheat": 1, &"spirit": 1, &"substance": 2}, 10)
-	_tart = K.recipe(&"tart", {&"eyes": 1, &"substance": 1}, 5)
+	_bun = K.recipe(&"bun", {&"ghostwheat": 2, &"goo": 1}, 2)
+	_cake = K.recipe(&"cake", {&"ghostwheat": 1, &"spirit": 1, &"goo": 2}, 10)
+	_tart = K.recipe(&"tart", {&"eyes": 1, &"goo": 1}, 5)
 
 
 func _planner(inventory: Dictionary, slots: int = 3) -> BakePlanner:
@@ -20,7 +20,7 @@ func _planner(inventory: Dictionary, slots: int = 3) -> BakePlanner:
 
 
 func test_add_fills_a_slot_and_plus_takes_one_pastry_of_ingredients() -> void:
-	var p: BakePlanner = _planner({&"ghostwheat": 10, &"substance": 5})
+	var p: BakePlanner = _planner({&"ghostwheat": 10, &"goo": 5})
 	watch_signals(p)
 	assert_true(p.is_empty())
 	assert_eq(p.slot_count(), 3)
@@ -31,13 +31,13 @@ func test_add_fills_a_slot_and_plus_takes_one_pastry_of_ingredients() -> void:
 	assert_eq(p.remaining_ingredient(&"ghostwheat"), 8)
 	assert_true(p.plus(0))
 	assert_eq(p.slot(0).count, 2)
-	assert_eq(p.reserved_ingredients(), {&"ghostwheat": 4, &"substance": 2})
+	assert_eq(p.reserved_ingredients(), {&"ghostwheat": 4, &"goo": 2})
 	assert_eq(p.total_pastries(), 2)
 	assert_eq(p.total_worth(), 4)
 
 
 func test_a_recipe_sits_in_one_slot_only() -> void:
-	var p: BakePlanner = _planner({&"ghostwheat": 10, &"substance": 5})
+	var p: BakePlanner = _planner({&"ghostwheat": 10, &"goo": 5})
 	p.add(_bun)
 	p.add(_bun)
 	assert_eq(p.filled_slots(), 1, "adding it again raises its count")
@@ -46,7 +46,7 @@ func test_a_recipe_sits_in_one_slot_only() -> void:
 
 
 func test_plus_is_refused_when_the_pantry_cannot_cover_one_more() -> void:
-	var p: BakePlanner = _planner({&"ghostwheat": 4, &"substance": 5})
+	var p: BakePlanner = _planner({&"ghostwheat": 4, &"goo": 5})
 	p.add(_bun)
 	assert_true(p.can_plus(0))
 	p.plus(0)
@@ -58,7 +58,7 @@ func test_plus_is_refused_when_the_pantry_cannot_cover_one_more() -> void:
 
 
 func test_minus_at_one_empties_the_slot_and_keeps_the_others_in_place() -> void:
-	var p: BakePlanner = _planner({&"ghostwheat": 10, &"substance": 9, &"eyes": 3})
+	var p: BakePlanner = _planner({&"ghostwheat": 10, &"goo": 9, &"eyes": 3})
 	p.add(_bun)
 	p.add(_tart)
 	p.plus(0)
@@ -72,7 +72,7 @@ func test_minus_at_one_empties_the_slot_and_keeps_the_others_in_place() -> void:
 
 
 func test_slots_run_out() -> void:
-	var p: BakePlanner = _planner({&"ghostwheat": 99, &"substance": 99, &"spirit": 9, &"eyes": 9}, 2)
+	var p: BakePlanner = _planner({&"ghostwheat": 99, &"goo": 99, &"spirit": 9, &"eyes": 9}, 2)
 	assert_true(p.add(_bun))
 	assert_true(p.add(_tart))
 	assert_eq(p.block_reason(_cake), BakePlanner.BLOCK_SLOTS)
@@ -84,7 +84,7 @@ func test_slots_run_out() -> void:
 
 
 func test_add_at_a_given_empty_slot() -> void:
-	var p: BakePlanner = _planner({&"ghostwheat": 9, &"substance": 9, &"eyes": 9})
+	var p: BakePlanner = _planner({&"ghostwheat": 9, &"goo": 9, &"eyes": 9})
 	assert_true(p.add(_tart, 2))
 	assert_eq(p.slot(2).recipe, _tart)
 	assert_true(p.add(_bun, 2), "slot 2 is taken: the first free one")
@@ -92,7 +92,7 @@ func test_add_at_a_given_empty_slot() -> void:
 
 
 func test_makeable_counts_what_the_pantry_left_covers() -> void:
-	var p: BakePlanner = _planner({&"ghostwheat": 7, &"substance": 3})
+	var p: BakePlanner = _planner({&"ghostwheat": 7, &"goo": 3})
 	assert_eq(p.makeable(_bun), 3)
 	p.add(_bun)
 	assert_eq(p.makeable(_bun), 2)
@@ -100,7 +100,7 @@ func test_makeable_counts_what_the_pantry_left_covers() -> void:
 
 
 func test_plan_snapshot_holds_only_filled_slots() -> void:
-	var p: BakePlanner = _planner({&"ghostwheat": 9, &"substance": 9, &"eyes": 9})
+	var p: BakePlanner = _planner({&"ghostwheat": 9, &"goo": 9, &"eyes": 9})
 	p.add(_tart, 1)
 	p.plus(1)
 	var plan: ShiftPlan = p.plan()

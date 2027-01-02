@@ -57,10 +57,6 @@ func _node_of(kind: MapNodeData.Kind) -> MapNodeData:
 	return null
 
 
-func _substance() -> StringName:
-	return (load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings).substance.id
-
-
 func _bones_per_enemy() -> int:
 	return (load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings).bones_per_enemy
 
@@ -135,33 +131,32 @@ func _answer_offers(dungeon: DungeonRun, take: bool) -> int:
 	return offers
 
 
-func test_every_win_awards_substance_and_bones_and_each_obi_level_offers_cards() -> void:
+func test_every_win_pays_the_monsters_drops_and_bones_and_each_obi_level_offers_cards() -> void:
 	var dungeon: DungeonRun = await open_dungeon(_combat_run())
 	var world: RoomWorld = dungeon.get_world()
 	var run: RunState = dungeon.get_run()
 	var settings: DungeonSettings = _settings()
-	var substance: StringName = _substance()
-	var expected: int = 0
+	var expected: Dictionary[StringName, int] = {}
 	var optional: WorldEnemy = first_enemy(world, RoomRules.Role.OPTIONAL)
-	expected += dungeon.substance_for(optional)
+	add_bundle(expected, IngredientDrops.fight_drops(optional.encounter))
 	var scene: CombatScene = await start_fight(dungeon, optional)
 	scene.finish(true)
 	var levels: int = ObiLevel.level_for(run.bones_gained, settings)
 	assert_eq(await _answer_offers(dungeon, false), levels, "one offer per Obi level gained")
 	await _wait_exploring(dungeon)
-	assert_eq(GameState.get_ingredient_count(substance), expected, "a skipped reward still keeps the substance")
+	assert_eq(GameState.ingredients, expected, "a skipped reward still keeps the drops")
 
 	var deck_before: int = run.deck.size()
 	var guard: WorldEnemy = guard_for(world, 0)
-	expected += dungeon.substance_for(guard)
+	add_bundle(expected, IngredientDrops.fight_drops(guard.encounter))
 	scene = await start_fight(dungeon, guard)
 	scene.finish(true)
 	var gained: int = ObiLevel.level_for(run.bones_gained, settings) - levels
 	assert_eq(await _answer_offers(dungeon, true), gained, "levels gained in this fight, and only those, offer")
 	await _wait_exploring(dungeon)
 	assert_eq(run.deck.size(), deck_before + gained, "every taken reward joins the run deck")
-	assert_eq(GameState.get_ingredient_count(substance), expected, "every win awards its substance")
-	assert_eq(run.substance_gained, expected, "the run records it for the summary")
+	assert_eq(GameState.ingredients, expected, "every win pays its drops")
+	assert_eq(run.gained, expected, "the run records them for the summary")
 	var bones: int = (optional.encounter.enemies.size() + guard.encounter.enemies.size()) * _bones_per_enemy()
 	assert_eq(run.bones, bones, "every defeated enemy gives its bones")
 	assert_eq(dungeon.get_hud().get_shown_bones(), bones, "every bone landed")
@@ -223,7 +218,7 @@ func test_empty_reward_pool_goes_straight_back_to_exploring() -> void:
 	assert_false(dungeon.get_reward_picker().visible, "nothing to offer")
 
 
-func test_defeat_brings_home_what_she_can_carry_and_the_substance_and_plays_obis_line() -> void:
+func test_defeat_brings_home_what_she_can_carry_and_plays_obis_line() -> void:
 	watch_signals(EventBus)
 	MoonlightOnboarding.mark_done()  # Otherwise the meter's reveal line plays before Obi's defeat line.
 	GameState.set_flag(&"first_defeat_seen")  # Not the first defeat, which has its own lines.
@@ -233,7 +228,7 @@ func test_defeat_brings_home_what_she_can_carry_and_the_substance_and_plays_obis
 	var gathered: Dictionary[StringName, int] = harvest_all(dungeon)
 	assert_false(gathered.is_empty(), "a combat room has something to gather")
 	var won: WorldEnemy = first_enemy(dungeon.get_world(), RoomRules.Role.OPTIONAL)
-	var substance: int = dungeon.substance_for(won)
+	add_bundle(gathered, IngredientDrops.fight_drops(won.encounter))
 	await fight(dungeon, won, true, false)
 	var bakery: Node = await fight(dungeon, guard_for(dungeon.get_world(), 0), false)
 	assert_not_null(bakery, "a lost fight goes home")
@@ -245,9 +240,7 @@ func test_defeat_brings_home_what_she_can_carry_and_the_substance_and_plays_obis
 	var kept: Dictionary[StringName, int] = {}
 	if gathered.size() <= GameState.carry_home_kinds:
 		kept = gathered.duplicate()
-	if substance > 0:
-		kept[_substance()] = kept.get(_substance(), 0) + substance
-	assert_eq(GameState.ingredients, kept, "what she carried and the won substance are kept")
+	assert_eq(GameState.ingredients, kept, "what she carried is kept, drops and gathered alike")
 	assert_eq(GameState.deck, starting_deck, "persistent deck untouched")
 	assert_true(run.ended)
 	assert_false(run.won)
@@ -348,12 +341,11 @@ func test_the_final_pentagram_ends_the_run_won_with_the_deck_reset() -> void:
 	var dungeon: DungeonRun = await open_dungeon(_run_at(final_id))
 	var run: RunState = dungeon.get_run()
 	run.add_card(DungeonTestSupport.make_card("Run only"))
-	var substance: int = await clear_final_room(dungeon, true)
+	await clear_final_room(dungeon, true)
 	assert_true(run.ended and run.won)
 	assert_signal_emit_count(EventBus, "run_ended", 1)
 	assert_signal_emitted_with_parameters(EventBus, "run_ended", [true])
-	if substance > 0:
-		assert_true(dungeon.get_summary_counts().values().has(run.substance_gained), "the summary lists the substance as an icon")
+	assert_eq(dungeon.get_summary_counts(), run.gained, "the summary lists what the run gained as icons")
 	press(dungeon, "ReturnButton")
 	assert_not_null(await wait_for_scene(&"bakery"))
 	assert_eq(GameState.deck, starting_deck, "persistent deck is exactly as before the run")

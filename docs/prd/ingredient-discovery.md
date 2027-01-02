@@ -31,6 +31,9 @@ that fills from what the player finds and a moment of discovery the first time a
 
 ## Requirements
 
+> Amended 2027-01-02 (PRD `ingredients-from-monsters`): no recipe takes Substance, and one unit of an ingredient makes its recipe appear
+> (FR-3). A new game's first finds no longer include Substance.
+
 - FR-1 The save stores a discovered flag per ingredient. The first unit of an ingredient added to the pantry
   discovers it; spending it never undiscovers it. A new game discovers nothing.
 - FR-2 The first time an ingredient is found in the dungeon the game pauses briefly with an overlay: "New ingredient
@@ -44,7 +47,7 @@ that fills from what the player finds and a moment of discovery the first time a
   ingredients for a pastry come home; Obi's "no ingredients" line still
   plays when the pantry is empty, and also when no recipe is known yet. The cauldron glow after the first defeat,
   or after a first abandoned run, waits for a known recipe.
-- FR-4 Newly known recipes appear one at a time on the next opening of the book, each on its page, with the spell
+- FR-4 Newly known recipes appear one at a time (after the first three the rest together) on the next opening of the book, each on its page, with the spell
   book tab reveal's unfurl and sparkles, then glow with a "New" mark until looked at (pointer over it, a touch, a drag
   or adding it to the plan). A recipe that belongs between others in the price order first gets room: the rows below its
   place slide apart, then it unfurls in the gap. On a full page (4 rows) the bottom row fades out and is at the top of

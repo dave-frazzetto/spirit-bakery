@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/recipe_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
+[ext_resource type="Resource" path="res://data/ingredients/ember_cinnamon.tres" id="ing_0"]
+
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_start = 46.0
+heat_zone_end = 86.0
+heat_jinx_start = 86.0
+heat_per_press = 13.0
+heat_fall_per_sec = 14.0
+
+[sub_resource type="Resource" id="amt_0"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_0")
+
+[resource]
+script = ExtResource("1")
+id = &"ember_cinnamon_roll"
+display_name = "Ember Cinnamon Roll"
+description = "Still glowing in the middle."
+placeholder_color = Color(0.8807843, 0.6078431, 0.334902, 1)
+ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
+walk_in_price = 4
+demand_weight = 0.8
+bake = SubResource("bake")

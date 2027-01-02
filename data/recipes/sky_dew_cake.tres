@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/recipe_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
+[ext_resource type="Resource" path="res://data/ingredients/sky_dew.tres" id="ing_0"]
+
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_start = 44.0
+heat_zone_end = 68.0
+heat_jinx_start = 68.0
+heat_jinx_end = 94.0
+heat_per_press = 8.0
+heat_fall_per_sec = 17.0
+stir_zone_start = 44.0
+stir_zone_end = 74.0
+stir_jinx_start = 74.0
+stir_per_turn = 11.0
+stir_fall_per_sec = 13.0
+charge_seconds = 3.5
+
+[sub_resource type="Resource" id="amt_0"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_0")
+
+[resource]
+script = ExtResource("1")
+id = &"sky_dew_cake"
+display_name = "Sky Dew Cake"
+description = "Light, cool and tastes of high places."
+placeholder_color = Color(0.6486274, 0.8619608, 0.974902, 1)
+ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
+walk_in_price = 14
+demand_weight = 0.4
+bake = SubResource("bake")

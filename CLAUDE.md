@@ -61,8 +61,8 @@ Detail: [docs/game-loop.md](docs/game-loop.md).
 3. Summary > bakery: the cauldron opens the spell book's bake plan > Pastry Time > results.
 4. Shop front: one live cafe session a day pays Obols and changes popularity.
 5. Go to sleep > next morning. Each day has one expedition and one bake; only sleeping unlocks both.
-6. A small pentagram at the entrance of rooms 2 to 6 takes her home early with everything. A lost run goes home with up to 3 kinds of what it gathered, and all its Substance; an abandoned run never happened.
-7. Obols buy bakery upgrades and familiar stars; Substance is only for recipes.
+6. A small pentagram at the entrance of rooms 2 to 6 takes her home early with everything. A lost run goes home with up to 3 kinds of what it gathered and won; an abandoned run never happened.
+7. Obols buy bakery upgrades and familiar stars.
 
 ## Readability (every platform)
 

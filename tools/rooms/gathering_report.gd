@@ -7,7 +7,7 @@ extends SceneTree
 ## off way = share of the spots besides the entrance's and the feature's that stand off the way to the doors,
 ## end = share of those in dead-end chambers, near = metres from a spot to its nearest neighbour (average), short = rooms
 ## whose places cannot hold their total and the units they miss, tries = seeds a room took. The first room's
-## recipe supply is a line of its own. Substance comes from fights and is not counted. Ends with "done".
+## recipe supply is a line of its own. What monsters drop is not counted. Ends with "done".
 
 
 func _init() -> void:

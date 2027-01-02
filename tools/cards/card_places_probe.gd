@@ -17,7 +17,7 @@ func run() -> void:
 	GameState.set_flag(&"intro_seen")
 	var request := CombatRequest.new()
 	request.encounter = EncounterData.new()
-	request.encounter.enemies = [load("res://data/enemies/stone_husk.tres") as EnemyData] as Array[EnemyData]
+	request.encounter.enemies = [load("res://data/enemies/giant_toad.tres") as EnemyData] as Array[EnemyData]
 	for id: String in PLAYS + REST:
 		request.deck.append(load("res://data/cards/%s.tres" % id) as CardData)
 	var settings: CombatSettings = (load("res://data/combat/combat_settings.tres") as CombatSettings).duplicate()

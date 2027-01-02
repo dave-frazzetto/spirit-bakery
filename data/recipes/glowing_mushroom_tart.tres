@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://core/data_types/recipe_data.gd" id="1"]
+[ext_resource type="Script" path="res://core/data_types/ingredient_amount.gd" id="2"]
+[ext_resource type="Script" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
+[ext_resource type="Resource" path="res://data/ingredients/glowing_mushroom.tres" id="ing_0"]
+
+[sub_resource type="Resource" id="bake"]
+script = ExtResource("bake_script")
+heat_zone_start = 42.0
+heat_zone_end = 70.0
+heat_jinx_start = 70.0
+heat_jinx_end = 95.0
+heat_per_press = 9.0
+heat_fall_per_sec = 15.0
+stir_zone_end = 72.0
+stir_jinx_start = 72.0
+stir_per_turn = 12.0
+stir_fall_per_sec = 12.0
+charge_seconds = 3.3
+
+[sub_resource type="Resource" id="amt_0"]
+script = ExtResource("2")
+ingredient = ExtResource("ing_0")
+
+[resource]
+script = ExtResource("1")
+id = &"glowing_mushroom_tart"
+display_name = "Glowing Mushroom Tart"
+description = "Bright enough to read by."
+placeholder_color = Color(0.52, 0.96, 0.92, 1)
+ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
+walk_in_price = 11
+demand_weight = 0.4
+bake = SubResource("bake")

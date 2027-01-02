@@ -39,6 +39,9 @@ hidden feature chamber; the same shape gives the player a deliberate risk: a roo
   `SAVE_VERSION` 9). `DungeonRun` opens the picks after the level offers, all three cards forced to the rare tier (a rarity the
   pool lacks falls back down the usual chain), with the headline "MINIBOSS SLAIN!". Bones and substance are those of any fight.
 
+> Amended 2027-01-02 by ADR `every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item`: a miniboss pays the drops of its
+> monsters instead of Substance.
+
 ## Consequences
 
 - Every route passes five rooms with a perk or a miniboss, so heals, shops and cauldrons are more frequent than before; the

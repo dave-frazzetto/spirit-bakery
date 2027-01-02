@@ -1,12 +1,12 @@
 class_name CarryCell
 extends PanelContainer
 ## One ingredient on the bring-home screen: its icon and amount as in the inventory, in a slot with a tick box. Picked: the
-## chosen slot and a tick. Always kept (Substance): a tick and the words, not pressable. None gathered: faded, no slot
+## chosen slot and a tick. None gathered: faded, no slot
 ## and no box, as in the inventory. A click, a tap, or Space / Enter with the focus presses it; the tooltip is the name.
 
 signal pressed()
 
-enum Look { NONE, FREE, PICKED, BLOCKED, KEPT }
+enum Look { NONE, FREE, PICKED, BLOCKED }
 
 ## Alpha of a kind none of which was gathered, and of one that cannot be picked because her hands are full.
 @export_range(0.1, 1.0) var empty_alpha: float = 0.35
@@ -14,7 +14,6 @@ enum Look { NONE, FREE, PICKED, BLOCKED, KEPT }
 
 @onready var _icon: ItemIcon = %Icon
 @onready var _tick: TextureRect = %Tick
-@onready var _kept_label: Label = %KeptLabel
 
 var look: Look = Look.NONE
 
@@ -35,12 +34,10 @@ func amount() -> int:
 
 func set_look(value: Look) -> void:
 	look = value
-	var ticked: bool = look == Look.PICKED or look == Look.KEPT
 	theme_type_variation = &"PanelSlotSelected" if look == Look.PICKED else &"PanelSlot"
 	self_modulate.a = 0.0 if look == Look.NONE else 1.0
-	_tick.texture = get_theme_icon(&"checked" if ticked else &"unchecked", &"CheckBox")
+	_tick.texture = get_theme_icon(&"checked" if look == Look.PICKED else &"unchecked", &"CheckBox")
 	_tick.visible = look != Look.NONE
-	_kept_label.visible = look == Look.KEPT
 	modulate.a = empty_alpha if look == Look.NONE else (blocked_alpha if look == Look.BLOCKED else 1.0)
 	focus_mode = Control.FOCUS_ALL if is_pressable() else Control.FOCUS_NONE
 
