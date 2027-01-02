@@ -48,7 +48,8 @@ const SLOT: Array[String] = [
 	"kbbbbbk",
 	".kkkkk.",
 ]
-const PAGE_SLOT: Array[String] = ["mmmmm", "m...m", "m...m", "m...m", "mmmmm"]
+## Filled with the paper itself: a drawing on the page, like the pot behind tonight's bake, never lies behind its text.
+const PAGE_SLOT: Array[String] = ["mmmmm", "mcccm", "mcccm", "mcccm", "mmmmm"]
 ## An entry of a list on a page: only a line under it.
 const PAGE_ROW: Array[String] = ["...", "...", "...", "mmm"]
 ## The night sky behind a star map.

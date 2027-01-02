@@ -42,6 +42,25 @@ func test_areas_add_up() -> void:
 	assert_eq(_area(line), 160.0, "ten pixels, both ends drawn")
 
 
+func test_stamping_fills_the_pixels_a_draw_would() -> void:
+	var batch := PixelBatch.new()
+	batch.add_disc(Vector2(40, 40), 30.0, Color.WHITE)
+	batch.add_line(Vector2(4, 70), Vector2(77, 9), Color.WHITE, 3)
+	var expected: Dictionary[Vector2i, bool] = {}
+	var points: PackedVector2Array = batch.points()
+	for i: int in range(0, points.size(), 6):
+		for x: int in range(roundi(points[i].x / PixelBatch.PIXEL), roundi(points[i + 2].x / PixelBatch.PIXEL)):
+			for y: int in range(roundi(points[i].y / PixelBatch.PIXEL), roundi(points[i + 2].y / PixelBatch.PIXEL)):
+				expected[Vector2i(x, y)] = true
+	var image := Image.create_empty(24, 24, false, Image.FORMAT_RGBA8)
+	batch.stamp_on(image)
+	assert_true(batch.is_empty(), "ready for the next piece")
+	for x: int in 24:
+		for y: int in 24:
+			if (image.get_pixel(x, y).a > 0.0) != expected.has(Vector2i(x, y)):
+				fail_test("pixel %d, %d differs" % [x, y])
+
+
 func _area(batch: PixelBatch) -> float:
 	var sum: float = 0.0
 	var points: PackedVector2Array = batch.points()

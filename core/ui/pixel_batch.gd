@@ -174,6 +174,17 @@ func draw_on(item: CanvasItem) -> void:
 	_colors.clear()
 
 
+## Draws what was added into [param image], one image pixel per drawn pixel, and empties the batch. For a drawing that only
+## grows: each new piece costs the same however much is there already. Colours are laid down as they are, not blended.
+func stamp_on(image: Image) -> void:
+	for i: int in range(0, _points.size(), 6):
+		var from := Vector2i((_points[i] / PIXEL).round())
+		var to := Vector2i((_points[i + 2] / PIXEL).round())
+		image.fill_rect(Rect2i(from, to - from), _colors[i])
+	_points.clear()
+	_colors.clear()
+
+
 ## Half the width of an ellipse [param dy] away from its middle; -1 outside it.
 static func _half(dy: float, radii: Vector2) -> float:
 	var t: float = dy / radii.y

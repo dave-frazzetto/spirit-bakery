@@ -20,7 +20,7 @@ project theme, so a plain `Button` or `PanelContainer` already wears it. ADR `th
 | `PanelLarge` | the same with wide edges, for a menu in the middle of the screen |
 | `PanelSmall` | the same with narrow edges: HUD parts, tooltips |
 | `PanelPage` | light paper, for what is read (dark text) |
-| `PanelPageSlot`, `PanelPageSlotSelected` | a field on a page, and the one something may be dropped on |
+| `PanelPageSlot`, `PanelPageSlotSelected` | a field on a page (solid paper, hides a drawing behind it), and the one something may be dropped on |
 | `PanelPageRow`, `PanelPageRowSelected` | a line of a list on a page, with a rule under it |
 | `PanelNight` | dark blue instead of paper: star map, hexes |
 | `PanelSlot`, `PanelSlotSelected` | a place for one item, and the chosen one |
@@ -53,7 +53,8 @@ Plain is gold. `BarHealth` red, `BarExp` purple, `BarPopularity`, `BarGood` gree
 
 `PixelBatch` (`core/ui/pixel_batch.gd`) draws rects, frames, discs, rings, pies, polygons and lines in hard pixels of the same 4, all
 of a control in one draw call: add the shapes in `_draw`, back to front, then `draw_on(self)`. Colours come by their palette name,
-`PixelBatch.colour("Bakery warm dark")`; export the name (`*_colour`), not a `Color`. Redraw only when a whole pixel changes. ADR
+`PixelBatch.colour("Bakery warm dark")`; export the name (`*_colour`), not a `Color`. Redraw only when a whole pixel changes. A drawing
+that only grows (latte art) adds each new piece to an `Image` with `stamp_on(image)` instead of drawing all of it again. ADR
 `shapes-drawn-in-code-are-hard-pixels-in-one-batch-with-colours-by-palette-name`.
 
 ## The familiar's colours (fights)
