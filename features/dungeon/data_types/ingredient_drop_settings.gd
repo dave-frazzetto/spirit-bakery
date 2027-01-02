@@ -1,7 +1,8 @@
 class_name IngredientDropSettings
 extends Resource
 ## What the dungeon gives for the bakery (ADR ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth):
-## what a gathering spot gives, rolled by the room's depth, and the Substance every won enemy drops by its role.
+## what a gathering spot gives, rolled by the room's depth. Won fights give the monsters' own drops instead, which are set
+## on each monster ([member EnemyData.drop_ingredient]).
 ## Edit `data/dungeon/ingredient_drop_settings.tres`: this one file tunes how often common, uncommon, rare and legendary
 ## ingredients are found. Which rarity an ingredient has is set on the ingredient itself (`data/ingredients/`). Rules in
 ## [IngredientDrops].
@@ -12,7 +13,7 @@ static var _cached: IngredientDropSettings
 
 @export_group("Gathering")
 ## The ingredients gathering spots may give; each one's [member IngredientData.rarity] and
-## [member IngredientData.gather_weight] decide how often. Substance is never here: it comes from fights only.
+## [member IngredientData.gather_weight] decide how often.
 @export var ingredients: Array[IngredientData] = []
 ## Rarity weights by map level, one row per level band (the row with the highest [member IngredientDepthRow.from_level]
 ## at or below the room's level applies; below every row, the first one).
@@ -30,18 +31,6 @@ static var _cached: IngredientDropSettings
 @export_range(0.0, 10.0, 0.1) var grass_off_way: float = 2.5
 ## Metres from it at which the witch picks it up.
 @export_range(0.1, 2.0, 0.05) var grass_reach: float = 0.5
-
-@export_group("Substance")
-## Substance each enemy of a won fight drops, by the role of the fight in its room (enemies spawned mid-fight drop
-## nothing). The first room's guard always drops at least what its supplied recipe needs ([RecipeSupplySpots]).
-## Per enemy of an optional fight.
-@export_range(0, 99) var substance_optional: int = 1
-## Per enemy of a door guard's fight.
-@export_range(0, 99) var substance_guard: int = 2
-## Per enemy of the miniboss den's fight.
-@export_range(0, 99) var substance_miniboss: int = 3
-## Per enemy of the final boss fight.
-@export_range(0, 99) var substance_boss: int = 5
 
 
 ## The shared settings file (a blank one when it is missing).

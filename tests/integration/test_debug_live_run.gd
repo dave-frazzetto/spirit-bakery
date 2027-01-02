@@ -41,8 +41,6 @@ func test_perk_rooms_have_gathering_spots_that_feed_the_pantry() -> void:
 		var got: Dictionary[StringName, int] = harvest_all(dungeon)
 		assert_false(got.is_empty())
 		assert_eq(GameState.ingredients, got, "gathered ingredients reach GameState")
-		for id: StringName in got:
-			assert_ne(id, &"substance")
 		dungeon.queue_free()
 		await get_tree().process_frame
 

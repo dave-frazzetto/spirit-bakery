@@ -1,6 +1,6 @@
 class_name IconAnimation
 extends Resource
-## A tiny idle animation for an item icon (the substance's eye): it rests on the open frame, now and then blinks
+## A tiny idle animation for an item icon (a blinking eye): it rests on the open frame, now and then blinks
 ## or glances. Played by [BlinkFrames]; one `.tres` per animated icon, assigned to an item's `icon_animation`.
 
 ## Frame 0 is the resting (open) frame; the rest is the blink going down (for example half, closed). The blink plays

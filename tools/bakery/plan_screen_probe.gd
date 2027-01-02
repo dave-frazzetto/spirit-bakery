@@ -24,7 +24,6 @@ func run() -> void:
 	var pantry: Dictionary[StringName, int] = {}
 	for ingredient: IngredientData in book.ingredients:
 		pantry[ingredient.id] = 6
-	pantry[&"substance"] = 9
 	pantry[&"cursed_wisps"] = 1
 	GameState.add_ingredients(pantry)
 	SceneRouter.goto(&"bakery")

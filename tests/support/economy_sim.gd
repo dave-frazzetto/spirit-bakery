@@ -10,15 +10,14 @@ extends RefCounted
 ##    share of optional fights.
 ## 3. What comes home ([method haul_of]): every gathering spot of a room she cleared rolled by its depth through
 ##    [IngredientDrops] (one kind, one unit per use), half the spots of the room she died in, the first room's recipe
-##    supply ([RecipeSupply]), Substance per won enemy by fight role (the first room's guard at least the supplied
-##    recipe's Substance). A recipe is known once the pantry covers one pastry of it, then
+##    supply ([RecipeSupply]), the drops of the monsters of every won fight. A recipe is known once the pantry covers one pastry of it, then
 ##    for good ([RecipeDiscovery]).
 ## 4. The bake plan: the best plan with the slots owned ([method best_plan]: one pastry for each
 ##    guest popularity can bring, the most valuable ones, never more than the pantry covers, one recipe per slot), checked pastry by pastry through the real
 ##    [BakePlanner].
 ## 5. Pastry Time: [BakeBot] plays the real [CauldronBake] of every filled slot's recipe with the profile's hands;
 ##    the slot comes out baked or jinxed, through [YieldCalculator] ([method bake_table] measures each recipe alone).
-##    Leftover ingredients spoil (not Substance; not with the Fridge).
+##    Leftover ingredients spoil (not with the Fridge).
 ## 6. The cafe shift: the real [CafeSession] (two hands, the shift clock, popularity, jinx 70/30, drinks once the
 ##    Espresso Machine is owned) driven by [method play_cafe], a bot that walks between the counter, the espresso machine
 ##    and the chairs of the shop front. The session itself serves the counter's guests.
@@ -35,7 +34,6 @@ const PASTRY_SETTINGS_PATH := "res://data/night_shift/pastry_time_settings.tres"
 const CATALOG_PATH := "res://data/bakery/upgrade_catalog.tres"
 const DRINK_MENU_PATH := "res://data/drinks/drink_menu.tres"
 const HEX_SETTINGS_PATH := "res://data/bakery/hex_settings.tres"
-const SUBSTANCE_PATH := "res://data/ingredients/substance.tres"
 const SUPPLY_PLACES: int = 6
 
 ## Shop front layout (`features/shop_front/shop_front.tscn` and `world/cafe_table.tscn`), x / z in metres: where the
@@ -87,7 +85,6 @@ class Data:
 	var hex: HexSettings
 	var chart: StarChartData
 	var progress: DayProgress
-	var substance: IngredientData
 	var seats: int = NEW_SEATS_FALLBACK
 
 	static func load_default() -> Data:
@@ -99,7 +96,6 @@ class Data:
 		d.catalog = load(CATALOG_PATH) as UpgradeCatalog
 		d.drinks = load(DRINK_MENU_PATH) as DrinkMenu
 		d.hex = load(HEX_SETTINGS_PATH) as HexSettings
-		d.substance = load(SUBSTANCE_PATH) as IngredientData
 		d.progress = DayJump.progress()
 		var roster: FamiliarRoster = load(FamiliarModifiers.ROSTER_PATH) as FamiliarRoster
 		for familiar: FamiliarData in roster.familiars:
@@ -116,7 +112,7 @@ class Campaign:
 	var stars_bought: int = 0
 	var hexes: int = 0
 	var upgrades: Array[StringName] = []
-	## Ingredient id -> units (Substance included).
+	## Ingredient id -> units.
 	var pantry: Dictionary[StringName, int] = {}
 	var discovered: Dictionary[StringName, bool] = {}
 	## Recipes that have appeared in the book (GameState.recipes_seen): known for good.
@@ -179,7 +175,7 @@ static func run_campaign(profile: Profile, seed_value: int, days: int, data: Dat
 
 
 ## One day of [param c]. Returns {day, bought: Array[String], spent, stars, upgrades, hexes, run: {cleared, total,
-## won, max_level, fights_won}, home: {substance, units, new: Array}, known: Array[String], plan: {slots, pastries,
+## won, max_level, fights_won}, home: {units, new: Array}, known: Array[String], plan: {slots, pastries,
 ## worth, by_recipe}, bake_seconds, capped_bakes, outcomes: [slots baked, slots jinxed], baked, jinxed, cafe: {guests, served, drinks, failed,
 ## obols, counter_sold, counter_unsold, counter_obols, end}, income, popularity, obols, composted, spoiled}.
 static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, data: Data) -> Dictionary:
@@ -200,12 +196,11 @@ static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, d
 		if haul[id] <= 0:
 			continue
 		c.pantry[id] = c.pantry.get(id, 0) + haul[id]
-		if id != data.substance.id:
-			units += haul[id]
+		units += haul[id]
 		if not c.discovered.has(id):
 			c.discovered[id] = true
 			new_found.append(String(id))
-	rec["home"] = {"substance": haul.get(data.substance.id, 0), "units": units, "new": new_found}
+	rec["home"] = {"units": units, "new": new_found}
 	var known: Array[RecipeData] = known_recipes(c, data)
 	for recipe: RecipeData in known:
 		c.recipes_seen[recipe.id] = true
@@ -291,19 +286,16 @@ static func play_day(c: Campaign, day: int, profile: Profile, seed_value: int, d
 	rec["composted"] = composted
 	rec["spoiled"] = spoiled
 	rec["violations"] = c.plan_violations
-	rec["substance_left"] = c.pantry.get(data.substance.id, 0) if data.substance != null else 0
 	c.lowest_obols = mini(c.lowest_obols, c.obols)
 	return rec
 
 
-## Every ingredient that spoils goes to the compost (Substance does not). Returns the units lost.
+## Every ingredient that spoils goes to the compost. Returns the units lost.
 static func spoil(c: Campaign, data: Data) -> int:
 	var keep: Dictionary[StringName, bool] = {}
 	for ingredient: IngredientData in data.book.ingredients:
 		if ingredient != null and not ingredient.spoils:
 			keep[ingredient.id] = true
-	if data.substance != null:
-		keep[data.substance.id] = true
 	var lost: int = 0
 	for id: StringName in c.pantry.keys():
 		if not keep.has(id):
@@ -401,16 +393,15 @@ static func run_summary(run: Dictionary) -> Dictionary:
 			"fights_won": won_fights}
 
 
-## What [param run] brings home: ingredient id -> units (Substance included). Spots of a cleared room are all gathered,
+## What [param run] brings home: ingredient id -> units. Spots of a cleared room are all gathered,
 ## half (rounded down) of the room she died in; the first room's recipe supply is always gathered (it stands before
 ## its guard). A lost run brings everything home here too: the game's limit of three kinds ([BringHome]) is not modelled.
 static func haul_of(run: Dictionary, run_seed: int, data: Data) -> Dictionary[StringName, int]:
 	var haul: Dictionary[StringName, int] = {}
 	var cheapest: RecipeData = RecipeSupply.cheapest(data.book)
-	var supply_substance: int = RecipeSupply.units_of(cheapest, data.substance)
 	for n: Dictionary in run["nodes"]:
 		if bool(n.get("supply", false)):
-			for bundle: Array in RecipeSupply.split(cheapest, SUPPLY_PLACES, data.substance):
+			for bundle: Array in RecipeSupply.split(cheapest, SUPPLY_PLACES):
 				for part: IngredientAmount in bundle:
 					haul[part.ingredient.id] = haul.get(part.ingredient.id, 0) + part.amount
 		var spots: Array = n["spots"]
@@ -421,32 +412,13 @@ static func haul_of(run: Dictionary, run_seed: int, data: Data) -> Dictionary[St
 			for part: IngredientAmount in IngredientDrops.roll_spot(data.drops, int(n["level"]),
 					hash([run_seed, String(n["id"]), i]), int(spots[i])):
 				haul[part.ingredient.id] = haul.get(part.ingredient.id, 0) + part.amount
-	var substance: int = 0
-	var first_guard: bool = true
 	for f: Dictionary in run["fights"]:
-		if not bool(f["won"]):
-			continue
-		var amount: int = IngredientDrops.substance_for(data.drops, role_of(String(f["role"])), int(f["enemies"]))
-		if String(f["role"]) == "guard" and first_guard:
-			# The first room's guard pays at least the supplied recipe's Substance (DungeonRun.substance_for).
-			first_guard = false
-			if int(f.get("level", 1)) <= 1:
-				amount = maxi(amount, supply_substance)
-		substance += amount
-	if substance > 0 and data.substance != null:
-		haul[data.substance.id] = haul.get(data.substance.id, 0) + substance
+		if bool(f["won"]):
+			# Runs saved before monsters dropped ingredients have no drops.
+			var drops: Dictionary = f.get("drops", {})
+			for id: String in drops:
+				haul[StringName(id)] = haul.get(StringName(id), 0) + int(drops[id])
 	return haul
-
-
-static func role_of(role: String) -> int:
-	match role:
-		"guard":
-			return RoomRules.Role.GUARD
-		"miniboss":
-			return RoomRules.Role.MINIBOSS
-		"boss":
-			return RoomRules.Role.BOSS
-	return RoomRules.Role.OPTIONAL
 #endregion
 
 
@@ -708,7 +680,7 @@ static func format(batch: Dictionary) -> String:
 		if all.is_empty():
 			continue
 		lines.append("PROFILE %s (%d campaigns)" % [profile_name, all.size()])
-		lines.append("  day | income mean (p25 / med / p75) | cleared | substance | units | known | baked | sold (drinks) | failed | pop | spent | stars | owned at end of day")
+		lines.append("  day | income mean (p25 / med / p75) | cleared | units | known | baked | sold (drinks) | failed | pop | spent | stars | owned at end of day")
 		var days: int = (all[0] as Array).size()
 		for d: int in days:
 			var incomes: Array[float] = []
@@ -721,7 +693,6 @@ static func format(batch: Dictionary) -> String:
 				_sum(sums, "cleared", float(r["run"]["cleared"]))
 				_sum(sums, "total", float(r["run"]["total"]))
 				_sum(sums, "won", 1.0 if bool(r["run"]["won"]) else 0.0)
-				_sum(sums, "substance", float(r["home"]["substance"]))
 				_sum(sums, "units", float(r["home"]["units"]))
 				_sum(sums, "known", float((r["known"] as Array).size()))
 				_sum(sums, "baked", float(r["baked"]))
@@ -746,16 +717,15 @@ static func format(batch: Dictionary) -> String:
 				_sum(sums, "plan_worth", float(r["plan"]["worth"]))
 				_sum(sums, "bought", float((r["bought"] as Array).size()))
 				_sum(sums, "slots", float(r["plan"]["slots"]))
-				_sum(sums, "substance_left", float(r.get("substance_left", 0)))
 				for id: String in r["known"]:
 					known_hist[id] = int(known_hist.get(id, 0)) + 1
 				for id: String in r["upgrades"]:
 					upgrades_hist[id] = int(upgrades_hist.get(id, 0)) + 1
 			var n: float = float(all.size())
 			incomes.sort()
-			lines.append("  %3d | %5.1f (%3.0f / %3.0f / %3.0f) | %.1f/%.0f | %5.1f | %5.1f | %.1f | %5.1f | %5.1f (%.1f) | %4.1f | %3.0f | %5.1f | %4.1f | hexes %.1f, obols %.0f, boss %.0f%%, deepest level %.1f" % [
+			lines.append("  %3d | %5.1f (%3.0f / %3.0f / %3.0f) | %.1f/%.0f | %5.1f | %.1f | %5.1f | %5.1f (%.1f) | %4.1f | %3.0f | %5.1f | %4.1f | hexes %.1f, obols %.0f, boss %.0f%%, deepest level %.1f" % [
 					d + 1, _mean(incomes), _quantile(incomes, 0.25), _quantile(incomes, 0.5), _quantile(incomes, 0.75),
-					sums["cleared"] / n, sums["total"] / n, sums["substance"] / n, sums["units"] / n, sums["known"] / n,
+					sums["cleared"] / n, sums["total"] / n, sums["units"] / n, sums["known"] / n,
 					sums["baked"] / n, sums["served"] / n, sums["drinks"] / n, sums["failed"] / n, sums["pop"] / n,
 					sums["spent"] / n, sums["stars"] / n, sums["hexes"] / n, sums["obols"] / n, 100.0 * sums["won"] / n,
 					sums["max_level"] / n])
@@ -766,9 +736,8 @@ static func format(batch: Dictionary) -> String:
 			for id: String in upgrades_hist:
 				up_parts.append("%s %.0f%%" % [id, 100.0 * int(upgrades_hist[id]) / n])
 			lines.append("        recipes known: %s | upgrades owned: %s" % [", ".join(known_parts), ", ".join(up_parts) if not up_parts.is_empty() else "-"])
-			lines.append("        things bought this morning %.2f | plan worth %.1f | jinxed %.1f | composted pastries %.1f | ingredients spoiled %.1f | Substance kept %.1f" % [
-					sums["bought"] / n, sums["plan_worth"] / n, sums["jinxed"] / n, sums["composted"] / n, sums["spoiled"] / n,
-					sums["substance_left"] / n])
+			lines.append("        things bought this morning %.2f | plan worth %.1f | jinxed %.1f | composted pastries %.1f | ingredients spoiled %.1f" % [
+					sums["bought"] / n, sums["plan_worth"] / n, sums["jinxed"] / n, sums["composted"] / n, sums["spoiled"] / n])
 			lines.append("        counter: %.1f pastries sold for %.1f Obols (inside the income; 'sold' above is the tables)" % [
 					sums["counter_sold"] / n, sums["counter_obols"] / n])
 			lines.append("        bakes: %.1f%% of slots jinxed, %.1f s per shift, %d cut off at %.0f s" % [
@@ -777,9 +746,9 @@ static func format(batch: Dictionary) -> String:
 		var first: Array = all[0]
 		lines.append("  sample campaign (seed 1):")
 		for r: Dictionary in first:
-			lines.append("    day %d: bought %s | run %d/%d nodes, deepest L%d | home %d substance + %d units %s | plan %s (worth %d, demand %d) | slots baked / jinxed %s | cafe %d guests, %d served (%d drinks), %d failed, %d sold at the counter, %d Obols, %s | pop %d, obols %d" % [
+			lines.append("    day %d: bought %s | run %d/%d nodes, deepest L%d | home %d units %s | plan %s (worth %d, demand %d) | slots baked / jinxed %s | cafe %d guests, %d served (%d drinks), %d failed, %d sold at the counter, %d Obols, %s | pop %d, obols %d" % [
 					int(r["day"]), str(r["bought"]), int(r["run"]["cleared"]), int(r["run"]["total"]), int(r["run"]["max_level"]),
-					int(r["home"]["substance"]), int(r["home"]["units"]), str(r["home"]["new"]), str(r["plan"]["by_recipe"]),
+					int(r["home"]["units"]), str(r["home"]["new"]), str(r["plan"]["by_recipe"]),
 					int(r["plan"]["worth"]), int(r["plan"]["demand"]), str(r["outcomes"]), int(r["cafe"]["guests"]),
 					int(r["cafe"]["served"]), int(r["cafe"]["drinks"]), int(r["cafe"]["failed"]),
 					int(r["cafe"]["counter_sold"]), int(r["cafe"]["obols"]),

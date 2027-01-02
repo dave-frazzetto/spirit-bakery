@@ -1,10 +1,10 @@
 class_name IngredientDrops
 extends RefCounted
-## What the dungeon gives for the bakery, from [IngredientDropSettings] (ADR
+## What the dungeon gives for the bakery: gathering from [IngredientDropSettings], fights from their monsters (ADR
 ## ingredients-have-a-rarity-and-gathering-spots-roll-them-by-room-depth). Node-free.
 ## - A gathering spot's yield (one ingredient, a unit for each of its uses) is rolled once, when its room is built, from the
 ##   room's depth (map level) and a seed made of the room's own seed and the spot's path: the same room always gives the same, also after Continue.
-## - Every enemy of a won fight drops Substance by its fight's role (spawned enemies are not in the encounter: nothing).
+## - A won fight gives every monster's own drop ([member EnemyData.drop_ingredient]): [method fight_drops].
 
 
 ## The seed of the spot at [param spot_path] (its path inside the room layout) in a room seeded [param gather_seed].
@@ -57,20 +57,18 @@ static func pick(settings: IngredientDropSettings, level: int, rng: RandomNumber
 	return pool[_weighted(ingredient_weights, rng)]
 
 
-## Substance a won fight of [param role] ([enum RoomRules.Role]) with [param enemy_count] enemies (as authored, not the
-## spawned ones) drops.
-static func substance_for(settings: IngredientDropSettings, role: int, enemy_count: int) -> int:
-	if settings == null:
-		return 0
-	var per_enemy: int = settings.substance_optional
-	match role:
-		RoomRules.Role.GUARD:
-			per_enemy = settings.substance_guard
-		RoomRules.Role.MINIBOSS:
-			per_enemy = settings.substance_miniboss
-		RoomRules.Role.BOSS:
-			per_enemy = settings.substance_boss
-	return maxi(per_enemy, 0) * maxi(enemy_count, 0)
+## What a won fight gives (ingredient id -> units): every monster written in [param encounter] drops its own ingredient
+## ([member EnemyData.drop_ingredient]; ADR every-monster-drops-its-own-ingredient-and-substance-is-no-longer-an-item).
+## Monsters that appeared during the fight are not in the encounter, so they give nothing. Empty for null.
+static func fight_drops(encounter: EncounterData) -> Dictionary[StringName, int]:
+	var drops: Dictionary[StringName, int] = {}
+	if encounter == null:
+		return drops
+	for enemy: EnemyData in encounter.enemies:
+		if enemy != null and enemy.drop_ingredient != null and enemy.drop_amount > 0:
+			var id: StringName = enemy.drop_ingredient.id
+			drops[id] = drops.get(id, 0) + enemy.drop_amount
+	return drops
 
 
 ## The pool's ingredients of [param rarity] with a weight above 0 (-1: of any rarity).

@@ -4,7 +4,7 @@ extends RoutedTest
 ##
 ## The dungeon is one host scene ([DungeonRun], id [code]dungeon[/code]) whose rooms are walked through the
 ## [RoomWorld] test API: harvest spots, trigger an enemy (grace skipped), take a door slot, use the centrepiece,
-## use the pentagram. The full-loop tests check the FLOW (gathering, substance, rewards, perks, bakery,
+## use the pentagram. The full-loop tests check the FLOW (gathering, drops, rewards, perks, bakery,
 ## night shift, locks), not combat balance, so [method fight] forces each fight's result with the combat
 ## overlay's finish(). That way tuning cards, decks, enemies or rooms never breaks them; balance is measured by
 ## the sims (tests/support/run_combat_sim.gd). Real fights are played by [method play_fight] (bots or random
@@ -324,15 +324,15 @@ func slot_to(dungeon: DungeonRun, id: StringName) -> int:
 
 
 ## Goes through door [param slot]: fights its guard first (forced win) when one stands there, checking the door
-## stays shut while it lives. Returns the substance the guard fight awarded (0 when unguarded).
-func take_door(dungeon: DungeonRun, slot: int, take_reward: bool = true) -> int:
+## stays shut while it lives. Returns what the guard fight dropped (nothing when unguarded).
+func take_door(dungeon: DungeonRun, slot: int, take_reward: bool = true) -> Dictionary[StringName, int]:
 	var world: RoomWorld = dungeon.get_world()
 	var target: MapNodeData = dungeon.get_next_nodes()[slot]
-	var substance: int = 0
+	var drops: Dictionary[StringName, int] = {}
 	var guard: WorldEnemy = guard_for(world, slot)
 	if guard != null:
 		assert_false(world.enter_door(slot), "door %d is shut while its guard lives" % slot)
-		substance = dungeon.substance_for(guard)
+		drops = IngredientDrops.fight_drops(guard.encounter)
 		await fight(dungeon, guard, true, take_reward)
 	assert_true(world.enter_door(slot), "door %d opens" % slot)
 	assert_eq(dungeon.get_run().current_node_id, target.id, "door %d leads to %s" % [slot, target.id])
@@ -340,7 +340,7 @@ func take_door(dungeon: DungeonRun, slot: int, take_reward: bool = true) -> int:
 		# A new game hears about the small pentagram first.
 		await wait_for_state(dungeon, [DungeonRun.State.EXPLORING] as Array[DungeonRun.State])
 	assert_eq(dungeon.get_state(), DungeonRun.State.EXPLORING, "exploring the new room")
-	return substance
+	return drops
 
 
 ## Uses the room's centrepiece, runs [param act] on the perk overlay, leaves it.
@@ -363,29 +363,26 @@ func use_perk(dungeon: DungeonRun, act: Callable) -> PerkScene:
 
 
 ## In the final room: using the pentagram summons the boss; beats him (forced), uses the
-## pentagram again to go home and checks the summary. Returns the boss fight's substance. Leaves the host on the summary.
-func clear_final_room(dungeon: DungeonRun, take_reward: bool = true) -> int:
+## pentagram again to go home and checks the summary. Returns what the boss fight dropped. Leaves the host on the summary.
+func clear_final_room(dungeon: DungeonRun, take_reward: bool = true) -> Dictionary[StringName, int]:
 	var world: RoomWorld = dungeon.get_world()
 	var boss: WorldEnemy = first_enemy(world, RoomRules.Role.BOSS)
 	assert_not_null(boss, "the final room has a boss")
 	if boss == null:
-		return 0
+		return {}
 	assert_true(world.is_boss_waiting(), "he is not there before the pentagram is used")
-	var substance: int = dungeon.substance_for(boss)
+	var drops: Dictionary[StringName, int] = IngredientDrops.fight_drops(boss.encounter)
 	await fight(dungeon, boss, true, take_reward)
 	assert_true(world.use_pentagram(), "the pentagram leads home once the boss is beaten")
 	assert_eq(dungeon.get_state(), DungeonRun.State.SUMMARY, "run summary shown")
-	return substance
+	return drops
 
 
 ## Walks [param path] (a list of MapNodeData from the start node to the final node) from the start room: harvests
 ## every spot, uses every perk with [method act_for] (unless [param use_features] is false), fights the guard at the chosen door of every room, takes the door to the next node, clears the final room,
-## then returns to the bakery. Returns what the run brought home: harvested ingredients plus the substance won
-## (under the dungeon settings' substance id).
+## then returns to the bakery. Returns what the run brought home: harvested ingredients plus the drops of its fights.
 func walk_path(dungeon: DungeonRun, path: Array, use_features: bool = true) -> Dictionary[StringName, int]:
 	var brought: Dictionary[StringName, int] = {}
-	var substance: int = 0
-	var substance_id: StringName = dungeon.settings.substance.id
 	assert_eq(dungeon.get_run().current_node_id, (path[0] as MapNodeData).id, "the run starts at the path's start")
 	for i: int in path.size():
 		var node: MapNodeData = path[i] as MapNodeData
@@ -393,15 +390,13 @@ func walk_path(dungeon: DungeonRun, path: Array, use_features: bool = true) -> D
 		if node.is_perk() and use_features:
 			await use_perk(dungeon, act_for(node.kind))
 		if node.is_final:
-			substance += await clear_final_room(dungeon)
+			add_bundle(brought, await clear_final_room(dungeon))
 			break
 		var slot: int = slot_to(dungeon, (path[i + 1] as MapNodeData).id)
 		assert_gte(slot, 0, "%s has a door to %s" % [node.id, (path[i + 1] as MapNodeData).id])
 		if slot < 0:
 			return brought
-		substance += await take_door(dungeon, slot)
-	if substance > 0:
-		brought[substance_id] = brought.get(substance_id, 0) + substance
+		add_bundle(brought, await take_door(dungeon, slot))
 	press(dungeon, "ReturnButton")
 	assert_not_null(await wait_for_scene(&"bakery"), "the summary goes home")
 	return brought

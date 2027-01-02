@@ -64,3 +64,11 @@ func uses_target() -> bool:
 
 func protects(inherited: Targeting.Rule) -> bool:
 	return _aims_at_own_side(inherited)
+
+
+func strengthened(_damage_percent: int, block_percent: int) -> CardEffect:
+	var copy: BlockEffect = duplicate() as BlockEffect
+	copy.amount = CardEffect.scaled(amount, block_percent)
+	copy.instead = CardEffect.scaled(instead, block_percent)
+	copy.bonus_amount = CardEffect.scaled(bonus_amount, block_percent)
+	return copy

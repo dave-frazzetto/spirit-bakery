@@ -21,7 +21,7 @@ func _init() -> void:
 		"bat_wing_biscuits": _biscuits(),
 		"toad_eye_tart": _tart(),
 		"dream_cake": _cake(),
-		"substance_souffle": _souffle(),
+		"cobweb_souffle": _souffle(),
 		"larva_milk_custard": _custard(),
 	}
 	for id: String in icons:

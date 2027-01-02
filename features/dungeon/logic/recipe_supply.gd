@@ -1,8 +1,7 @@
 class_name RecipeSupply
 extends RefCounted
 ## What the first room must hold so one visit always bakes something: the cheapest recipe of the spell book, split over
-## several gathering spots, except its fight-only ingredient (Substance), which the room's guard drops
-## ([method units_of]). Computed from the live [RecipeBook], so it follows every change to the recipes. Node-free.
+## several gathering spots. Computed from the live [RecipeBook], so it follows every change to the recipes. Node-free.
 
 ## The first room gives each kind in multiples of this: a little more than one pastry takes.
 const ROUND_TO := 3
@@ -31,31 +30,18 @@ static func ingredient_count(recipe: RecipeData) -> int:
 	return _units(recipe).size()
 
 
-## How many units of [param ingredient] one pastry of [param recipe] takes (matched by id).
-static func units_of(recipe: RecipeData, ingredient: IngredientData) -> int:
-	var count: int = 0
-	if ingredient == null:
-		return count
-	for unit: IngredientData in _units(recipe):
-		if unit.id == ingredient.id:
-			count += 1
-	return count
-
-
-## Splits everything one pastry of [param recipe] takes, but [param skip] (the fight-only Substance, matched by id), into
+## Splits everything one pastry of [param recipe] takes into
 ## one yield list per spot (a press gives one unit; ADR
 ## one-press-gives-one-ingredient-and-a-room-s-spots-share-its-total): one ingredient kind per spot, in the recipe's order,
 ## each kind's amount rounded up to a multiple of [constant ROUND_TO] and spread over as many spots as it takes to hold at
 ## most [param units_per_spot] each. Never more than [param max_spots] spots, and nothing is ever left out: with too few
 ## places the spots hold more, and with fewer places than kinds the last spot also holds the kinds left over.
-static func split(recipe: RecipeData, max_spots: int, skip: IngredientData = null, units_per_spot: int = ROUND_TO) -> Array[Array]:
+static func split(recipe: RecipeData, max_spots: int, units_per_spot: int = ROUND_TO) -> Array[Array]:
 	var spots: Array[Array] = []
 	if max_spots <= 0:
 		return spots
 	var kinds: Array[IngredientAmount] = []
 	for part: IngredientAmount in _bundle(_units(recipe)):
-		if skip != null and part.ingredient.id == skip.id:
-			continue
 		var merged: bool = false
 		for kind: IngredientAmount in kinds:
 			if kind.ingredient.id == part.ingredient.id:

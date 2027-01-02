@@ -7,6 +7,7 @@
 [ext_resource type="Resource" uid="uid://btnr6y685jtus" path="res://data/enemy_actions/creature_coil_up.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://g7icsm7ahbkm" path="res://assets/art/enemies/strange_creature/strange_creature.png" id="6"]
 [ext_resource type="SpriteFrames" uid="uid://bwhtadpnd6n3c" path="res://data/enemies/sprites/strange_creature_frames.tres" id="7"]
+[ext_resource type="Resource" path="res://data/ingredients/ghostwheat.tres" id="8"]
 
 [resource]
 script = ExtResource("1")
@@ -17,3 +18,8 @@ sprite_scale = 1.5625
 placeholder_color = Color(0.6392157, 0.12156863, 0.2, 1)
 max_health = 18
 actions = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5")])
+drop_ingredient = ExtResource("8")
+drop_amount = 2
+biomes = Dictionary[StringName, float]({
+&"forest": 1.0
+})

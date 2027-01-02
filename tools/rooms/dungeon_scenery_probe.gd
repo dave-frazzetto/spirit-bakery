@@ -532,7 +532,7 @@ func _part_summon() -> void:
 		if dungeon.get_state() == DungeonRun.State.EXPLORING:
 			break
 	world.teleport_witch(world.get_pentagram().global_position + Vector3(-0.6, 0, 1.4))
-	# The first Substance of the save is shown first.
+	# What is new to the save is shown first.
 	await _seconds(8.0)
 	await _still("summon_6_beaten")
 

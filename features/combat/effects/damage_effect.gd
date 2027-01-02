@@ -295,3 +295,12 @@ func uses_target() -> bool:
 
 func deals_damage() -> bool:
 	return true
+
+
+func strengthened(damage_percent: int, _block_percent: int) -> CardEffect:
+	var copy: DamageEffect = duplicate() as DamageEffect
+	copy.amount = CardEffect.scaled(amount, damage_percent)
+	copy.instead = CardEffect.scaled(instead, damage_percent)
+	copy.bonus_amount = CardEffect.scaled(bonus_amount, damage_percent)
+	copy.max_total = CardEffect.scaled(max_total, damage_percent)
+	return copy

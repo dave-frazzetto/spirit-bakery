@@ -1,10 +1,10 @@
 class_name RecipeDiscovery
 extends RefCounted
 ## Recipes unlock from what the player can bake (PRD ingredient-discovery, ADR
-## a-recipe-appears-once-the-pantry-covers-one-pastry-and-recipes-take-one-ingredient-besides-substance). Node-free
+## a-recipe-takes-one-unit-of-one-ingredient-and-only-the-dream-cake-mixes). Node-free
 ## static rules over [member GameState.ingredients] and [member GameState.recipes_seen].
 ##
-## - A recipe is KNOWN once the pantry covers one pastry of it (Substance counts like any ingredient), and stays known
+## - A recipe is KNOWN once the pantry covers one pastry of it, and stays known
 ##   for good once it has appeared in the book, whatever the pantry holds later.
 ## - A known recipe the spell book has not shown yet is DUE: the book plays its appearance, one recipe at a time, then
 ##   calls [method announce]. From then on it shows, with a "new" mark until [method mark_looked_at].

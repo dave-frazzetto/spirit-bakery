@@ -5,7 +5,6 @@
 [ext_resource type="Script" uid="uid://bfab4hftimovu" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
 [ext_resource type="Texture2D" uid="uid://b55d8a1bmf1ww" path="res://assets/art/pastries/toad_eye_tart.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/toad_eyes.tres" id="ing_0"]
-[ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_2"]
 
 [sub_resource type="Resource" id="bake"]
 script = ExtResource("bake_script")
@@ -21,11 +20,6 @@ script = ExtResource("2")
 ingredient = ExtResource("ing_0")
 amount = 2
 
-[sub_resource type="Resource" id="amt_2"]
-script = ExtResource("2")
-ingredient = ExtResource("ing_2")
-amount = 2
-
 [resource]
 script = ExtResource("1")
 id = &"toad_eye_tart"
@@ -33,6 +27,6 @@ display_name = "Toad-eye Tart"
 description = "It winks at you."
 icon = ExtResource("icon_png")
 placeholder_color = Color(0.55, 0.8, 0.4, 1)
-ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_2")])
+ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
 walk_in_price = 8
 bake = SubResource("bake")

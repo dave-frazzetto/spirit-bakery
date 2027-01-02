@@ -75,6 +75,18 @@ enum Condition {
 @abstract func apply(ctx: Object) -> void
 
 
+## This effect for a stronger version of its owner ([EnemyVariantData]): damage and block in percent of this one's.
+## Effects that neither hit nor give block return themselves; the others return a changed copy and never touch this
+## shared file.
+func strengthened(_damage_percent: int, _block_percent: int) -> CardEffect:
+	return self
+
+
+## [param number] at [param percent], rounded; what was above 0 stays at least 1.
+static func scaled(number: int, percent: int) -> int:
+	return maxi(1, roundi(number * percent / 100.0)) if number > 0 else number
+
+
 ## Short human readable text used to build card / intent descriptions.
 func describe() -> String:
 	return ""

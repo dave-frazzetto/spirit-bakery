@@ -325,14 +325,11 @@ func load_layout(instance: Node, node: MapNodeData, next_nodes: Array[MapNodeDat
 	_place_well(node)
 	var used_settings: DungeonSettings = settings if settings != null else default_settings
 	var drops: IngredientDropSettings = used_settings.drops() if used_settings != null else IngredientDropSettings.load_default()
-	_supply_substance = 0
 	var finds: Array[Node] = _layout.find_all(WalkInFind)
 	_find = finds[0] as WalkInFind if not finds.is_empty() else null
 	_find_told = false
 	for supply: Node in _layout.find_all(RecipeSupplySpots):
-		var supply_spots := supply as RecipeSupplySpots
-		supply_spots.build(DayCycle.book(), used_settings.substance if used_settings != null else null)
-		_supply_substance = maxi(_supply_substance, supply_spots.substance_needed)
+		(supply as RecipeSupplySpots).build(DayCycle.book())
 	_doors.assign(_layout.find_all(ExitDoor))
 	_spots.assign(_layout.find_all(GatheringSpot))
 	_roll_spots(drops, node.level if node != null else 1)
@@ -706,13 +703,6 @@ var room_seed: int = -1
 ## The seed the gathering spots of the next loaded room roll their yields from ([IngredientDrops]); the host sets it
 ## BEFORE loading (from the run, the node and the room seed), so a resumed room gives exactly the same.
 var gather_seed: int = 0
-## Substance the room's recipe supply needs ([RecipeSupplySpots]); 0 in a room without one.
-var _supply_substance: int = 0
-
-
-## Substance the loaded room's guards drop at least: what its recipe supply needs (the first room's Plain Bun), else 0.
-func get_supply_substance() -> int:
-	return _supply_substance
 
 
 ## Gives every spot that rolls by depth its yield for map level [param level], a unit per use (seeded by [member gather_seed] and the

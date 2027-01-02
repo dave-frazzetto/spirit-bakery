@@ -120,7 +120,7 @@ func test_won_fight_goes_straight_to_the_intro_without_rewards() -> void:
 		assert_false(played.has(line), "no witch line %s after a win" % line)
 	assert_signal_not_emitted(EventBus, "run_ended")
 	assert_eq(GameState.deck, deck_before)
-	assert_true(GameState.ingredients.is_empty(), "no substance")
+	assert_true(GameState.ingredients.is_empty(), "no drops")
 
 
 func test_skip_during_the_fight_drops_it_and_routes_once_to_the_intro() -> void:

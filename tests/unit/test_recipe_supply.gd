@@ -1,6 +1,5 @@
 extends GutTest
-## The first room's promise: its gathering spots always add up to the cheapest recipe of the spell book, but its
-## Substance, which the room's guard drops.
+## The first room's promise: its gathering spots always add up to the cheapest recipe of the spell book.
 
 const ROOM_WORLD: PackedScene = preload("res://features/dungeon/world/room_world.tscn")
 const EDGE_ID := &"n0_edge"
@@ -76,17 +75,6 @@ func test_split_holds_at_most_three_per_spot_while_there_are_places() -> void:
 	assert_eq(sizes.call(3), [4, 5, 3], "too few places: the fullest kind holds more")
 
 
-func test_split_leaves_the_fight_only_ingredient_to_the_guard() -> void:
-	var recipe: RecipeData = _recipe(&"r", {&"a": 2, &"substance": 3})
-	var substance: IngredientData = _ingredient(&"substance")
-	assert_eq(RecipeSupply.units_of(recipe, substance), 3)
-	var total: Dictionary[StringName, int] = {}
-	for yields: Array in RecipeSupply.split(recipe, 6, substance):
-		for part: IngredientAmount in yields:
-			total[part.ingredient.id] = total.get(part.ingredient.id, 0) + part.amount
-	assert_eq(total, {&"a": 3} as Dictionary[StringName, int], "no spot gives substance")
-
-
 ## Loads the real edge room with [param book] (null: the game's own) and the game's dungeon settings.
 func _edge(book: RecipeBook) -> RoomWorld:
 	DayCycle.book_override = book
@@ -124,10 +112,6 @@ func test_the_edge_room_bakes_the_cheapest_recipe_of_any_book() -> void:
 		for spot: GatheringSpot in world.get_gathering_spots():
 			assert_eq(spot.yields.size(), 1, "one kind per spot")
 		var pantry: Dictionary[StringName, int] = _harvest(world)
-		var substance: StringName = _settings().substance.id
-		assert_false(pantry.has(substance), "no spot gives substance")
-		# The guard's win pays at least the recipe's substance.
-		pantry[substance] = pantry.get(substance, 0) + world.get_supply_substance()
 		var planner := BakePlanner.new([recipe] as Array[RecipeData], pantry)
 		assert_eq(planner.block_reason(recipe), &"", "the planner accepts %s" % recipe.id)
 

@@ -134,8 +134,8 @@ func open_table() -> void:
 			GameState.set_flag(flag, false)
 		_cauldron.set_hint(false)
 	_planning_panel.open()
-	# Obi's "nothing to bake" line: an empty pantry, or no recipe known yet (PRD ingredient-discovery: a first defeat
-	# at the abyss edge brings home Ghostwheat but no Substance, too little for any recipe, and the book opens empty).
+	# Obi's "nothing to bake" line: an empty pantry, or no recipe known yet (PRD ingredient-discovery: a
+	# first run that found nothing leaves the book empty).
 	if not _planning_panel.is_locked() and (_planning_panel.is_pantry_empty() or not _knows_a_recipe()):
 		_tell(StoryTriggers.PLANNING_WITHOUT_INGREDIENTS)
 

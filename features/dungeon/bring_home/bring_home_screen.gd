@@ -43,12 +43,12 @@ func _ready() -> void:
 	_choice = BringHome.from_data(_data, GameState.carry_home_kinds)
 	if _choice == null:
 		# Opened without a lost run (F6): nothing to pick.
-		_choice = BringHome.new({} as Dictionary[StringName, int], {} as Dictionary[StringName, int], GameState.carry_home_kinds)
+		_choice = BringHome.new({} as Dictionary[StringName, int], GameState.carry_home_kinds)
 	SaveScenes.register(self, &"bring_home", _save_provider)
 	for ingredient: IngredientData in book.ingredients:
 		var cell: CarryCell = CELL.instantiate()
 		_grid.add_child(cell)
-		cell.set_item(ingredient, _choice.gathered.get(ingredient.id, _choice.kept.get(ingredient.id, 0)))
+		cell.set_item(ingredient, _choice.gathered.get(ingredient.id, 0))
 		cell.pressed.connect(toggle.bind(ingredient.id))
 		_cells[ingredient.id] = cell
 	_go_button.pressed.connect(ask_to_go)
@@ -134,8 +134,6 @@ func _refresh() -> void:
 
 
 func _look_of(id: StringName) -> CarryCell.Look:
-	if _choice.kept.has(id):
-		return CarryCell.Look.KEPT
 	if not _choice.gathered.has(id):
 		return CarryCell.Look.NONE
 	if _choice.is_picked(id):

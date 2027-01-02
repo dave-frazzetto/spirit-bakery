@@ -26,13 +26,10 @@ func _on_timeline_started(timeline: StringName) -> void:
 ## returns the bakery and what was gathered.
 func _lose_first_fight(bakery: Node) -> Array:
 	var dungeon: DungeonRun = await enter_dungeon(bakery)
-	var won_substance: int = 0
+	var gathered: Dictionary[StringName, int] = {}
 	while dungeon.get_world().get_gathering_spots().is_empty() and not dungeon.get_next_nodes().is_empty():
-		won_substance += await take_door(dungeon, 0)
-	var gathered: Dictionary[StringName, int] = harvest_all(dungeon)
-	if won_substance > 0:
-		var substance_id: StringName = (load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings).substance.id
-		add_bundle(gathered, {substance_id: won_substance} as Dictionary[StringName, int])
+		add_bundle(gathered, await take_door(dungeon, 0))
+	add_bundle(gathered, harvest_all(dungeon))
 	var guard: WorldEnemy = guard_for(dungeon.get_world(), 0)
 	assert_not_null(guard, "the gathering room's first door is guarded")
 	var home: Node = await fight(dungeon, guard, false)
@@ -58,9 +55,8 @@ func test_first_lost_run_plays_the_first_defeat_and_returns_to_the_bakery_with_t
 	assert_eq(GameState.deck, deck_before, "deck unchanged by a lost run")
 	var gathered: Dictionary[StringName, int] = lost[1]
 	assert_false(gathered.is_empty(), "the run found something to gather")
-	var substance_id: StringName = (load("res://data/dungeon/dungeon_settings.tres") as DungeonSettings).substance.id
 	for id: StringName in gathered:
-		var carried: bool = id == substance_id or gathered.size() - int(gathered.has(substance_id)) <= GameState.carry_home_kinds
+		var carried: bool = gathered.size() <= GameState.carry_home_kinds
 		assert_eq(GameState.get_ingredient_count(id), gathered[id] if carried else 0, "%s" % id)
 
 
@@ -267,10 +263,14 @@ func test_an_abandoned_run_never_happened_also_after_continue() -> void:
 			var saved: Dictionary = JSON.parse_string(JSON.stringify(SaveScenes.snapshot()))
 			assert_eq(saved["id"], "dungeon")
 			assert_eq(SaveScenes.validate_resume(&"dungeon", saved["data"]), "")
+			var gained: Dictionary[StringName, int] = dungeon.get_run().gained.duplicate()
+			var pantry: Dictionary[StringName, int] = GameState.ingredients.duplicate()
 			SceneRouter.goto(&"dungeon", {DungeonRun.KEY_INSTANT: true, SaveScenes.KEY_RESUME: saved["data"]})
 			await wait_process_frames(3)
 			dungeon = await wait_for_scene(&"dungeon") as DungeonRun
 			assert_ne(_saved_state(), before)
+			assert_eq(dungeon.get_run().gained, gained, "gathered and dropped ingredients come back with the run")
+			assert_eq(GameState.ingredients, pantry, "and a beaten monster pays once")
 		assert_true(dungeon.abandon())
 		await wait_for_scene(&"bakery")
 		assert_eq(_saved_state(), before, "everything is as before the run (resumed: %s)" % resumed)

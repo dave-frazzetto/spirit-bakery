@@ -47,5 +47,3 @@ legendary = 1
 script = ExtResource("1")
 ingredients = Array[ExtResource("3")]([ExtResource("i_ghostwheat"), ExtResource("i_cobweb_sugar"), ExtResource("i_larva_milk"), ExtResource("i_deep_cave_bat_wings"), ExtResource("i_toad_eyes"), ExtResource("i_glowing_mushroom"), ExtResource("i_cursed_wisps")])
 depth_rows = Array[ExtResource("2")]([SubResource("row_0"), SubResource("row_1"), SubResource("row_2"), SubResource("row_3"), SubResource("row_4")])
-substance_miniboss = 4
-substance_boss = 6

@@ -5,7 +5,6 @@
 [ext_resource type="Script" uid="uid://bfab4hftimovu" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
 [ext_resource type="Texture2D" uid="uid://djrlr84tup4ou" path="res://assets/art/pastries/plain_bun.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/ghostwheat.tres" id="ing_0"]
-[ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_1"]
 
 [sub_resource type="Resource" id="bake"]
 script = ExtResource("bake_script")
@@ -14,17 +13,13 @@ script = ExtResource("bake_script")
 script = ExtResource("2")
 ingredient = ExtResource("ing_0")
 
-[sub_resource type="Resource" id="amt_1"]
-script = ExtResource("2")
-ingredient = ExtResource("ing_1")
-
 [resource]
 script = ExtResource("1")
 id = &"plain_bun"
 display_name = "Plain Bun"
 description = "A soft, honest bun. Every spirit's favourite."
 icon = ExtResource("icon_png")
-ingredients = Array[ExtResource("2")]([SubResource("amt_0"), SubResource("amt_1")])
+ingredients = Array[ExtResource("2")]([SubResource("amt_0")])
 walk_in_price = 2
 demand_weight = 0.9
 bake = SubResource("bake")

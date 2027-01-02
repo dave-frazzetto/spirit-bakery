@@ -1,7 +1,7 @@
 extends PlaythroughTest
 ## Stage 5: the whole game loop through the real scenes. New Game -> prologue (skipped) -> intro -> bakery -> door -> every path of the
 ## dungeon map walked room by room (spots harvested, guards beaten, every perk used) -> boss (forced win) ->
-## pentagram -> bakery with the gathered ingredients and substance -> plan a night shift
+## pentagram -> bakery with the gathered ingredients and drops -> plan a night shift
 ## -> Pastry Time (instant, through PastryTimeScene.auto_finish_status) -> results -> bakery with pastries,
 ## the leftovers in the compost, the shop ready to open and the table and door locked for the day -> Go to sleep
 ## (the shop session skipped: test_cafe_session_playthrough plays it) fills the orders and unlocks both on the next
@@ -26,7 +26,7 @@ func after_each() -> void:
 	await super.after_each()
 
 
-## Ids of the ingredients that never spoil (substance), from the recipe book.
+## Ids of the ingredients that never spoil, from the recipe book.
 func _non_spoiling() -> Array[StringName]:
 	var keep: Array[StringName] = []
 	for ingredient: IngredientData in (load("res://data/recipe_book.tres") as RecipeBook).ingredients:
@@ -88,7 +88,7 @@ func test_new_game_through_intro_first_run_and_a_night_shift() -> void:
 	assert_false(result.any_jinxed(), "every slot was baked")
 	assert_null(GameState.pending_shift, "the plan is used up")
 
-	# Consumed once on open, pastries on the shelves, every spoiling leftover in the compost; substance stays.
+	# Consumed once on open, pastries on the shelves, every spoiling leftover in the compost.
 	var keep: Array[StringName] = _non_spoiling()
 	var leftovers: Dictionary[StringName, int] = {}
 	var kept: Dictionary[StringName, int] = {}

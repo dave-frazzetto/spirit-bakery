@@ -37,6 +37,21 @@ extends Resource
 @export var on_death_effects: Array[CardEffect] = []
 @export_group("")
 
+@export_group("Drop")
+## The ingredient this monster drops when its fight is won. Empty = it drops nothing. Monsters that appear in the middle
+## of a fight never drop anything. The monster is as rare as its ingredient.
+@export var drop_ingredient: IngredientData
+## How many of it.
+@export_range(1, 99) var drop_amount: int = 1
+@export_group("")
+
+@export_group("Where it lives")
+## Biome id (forest, caves, sunlit: the ids in data/dungeon/biomes) -> how often it is met there, next to the other
+## monsters of that biome (1 = normal, 0.3 = seldom). Empty = it is never picked for a room by itself. Not read yet: the
+## rooms still take their fights from the encounter ramp.
+@export var biomes: Dictionary[StringName, float] = {}
+@export_group("")
+
 @export_group("Phase two")
 ## Phase two starts the first time health drops to this share of max health or lower (0 = no phase two).
 @export_range(0.0, 1.0, 0.05) var phase_two_at: float = 0.0

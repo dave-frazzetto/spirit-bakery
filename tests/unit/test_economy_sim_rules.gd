@@ -165,3 +165,15 @@ func test_the_bake_bot_plays_the_same_bake_for_the_same_seed() -> void:
 				BakeBot.play(_twitchy_bake(), NightShiftKit.settings(), clumsy, i), "seed %d" % i)
 		lengths[float(BakeBot.play(_twitchy_bake(), NightShiftKit.settings(), clumsy, i)["seconds"])] = true
 	assert_gt(lengths.size(), 1, "other seeds, other bakes")
+
+
+func test_the_haul_holds_the_supply_and_the_drops_of_won_fights_only() -> void:
+	var data := EconomySim.Data.new()
+	data.drops = IngredientDropSettings.new()
+	data.book = RecipeBook.new()
+	data.book.recipes = [_recipe(&"bun", 2, [[_ingredient(&"wheat"), 1]])] as Array[RecipeData]
+	var run: Dictionary = {
+		"nodes": [{"id": "a", "level": 1, "spots": [], "supply": true, "cleared": true}],
+		"fights": [{"won": true, "drops": {"wheat": 2, "milk": 1}}, {"won": true}, {"won": false, "drops": {"eyes": 1}}],
+	}
+	assert_eq(EconomySim.haul_of(run, 1, data), {&"wheat": RecipeSupply.ROUND_TO + 2, &"milk": 1} as Dictionary[StringName, int])

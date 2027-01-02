@@ -3,9 +3,8 @@
 [ext_resource type="Script" uid="uid://dt785oseepy3c" path="res://core/data_types/recipe_data.gd" id="1"]
 [ext_resource type="Script" uid="uid://cmtoef37sged6" path="res://core/data_types/ingredient_amount.gd" id="2"]
 [ext_resource type="Script" uid="uid://bfab4hftimovu" path="res://core/data_types/cauldron_bake_data.gd" id="bake_script"]
-[ext_resource type="Texture2D" uid="uid://cw1tgloppbuvb" path="res://assets/art/pastries/substance_souffle.png" id="icon_png"]
+[ext_resource type="Texture2D" uid="uid://cw1tgloppbuvb" path="res://assets/art/pastries/cobweb_souffle.png" id="icon_png"]
 [ext_resource type="Resource" path="res://data/ingredients/cobweb_sugar.tres" id="ing_1"]
-[ext_resource type="Resource" path="res://data/ingredients/substance.tres" id="ing_2"]
 
 [sub_resource type="Resource" id="bake"]
 script = ExtResource("bake_script")
@@ -23,19 +22,14 @@ script = ExtResource("2")
 ingredient = ExtResource("ing_1")
 amount = 3
 
-[sub_resource type="Resource" id="amt_2"]
-script = ExtResource("2")
-ingredient = ExtResource("ing_2")
-amount = 3
-
 [resource]
 script = ExtResource("1")
-id = &"substance_souffle"
-display_name = "Substance Souffle"
-description = "Placeholder high-value pastry made of pure dungeon substance."
+id = &"cobweb_souffle"
+display_name = "Cobweb Souffle"
+description = "Light as dust in moonlight, and a little sticky."
 icon = ExtResource("icon_png")
 placeholder_color = Color(0.8784314, 0.2509804, 0.22745098, 1)
-ingredients = Array[ExtResource("2")]([SubResource("amt_1"), SubResource("amt_2")])
+ingredients = Array[ExtResource("2")]([SubResource("amt_1")])
 walk_in_price = 12
 demand_weight = 0.25
 bake = SubResource("bake")

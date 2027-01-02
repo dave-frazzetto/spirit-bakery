@@ -32,3 +32,19 @@ func get_rules_text() -> String:
 		if not text.is_empty():
 			parts.append(text)
 	return ". ".join(parts)
+
+
+## This action for a stronger version of its monster ([EnemyVariantData]): a copy whose effects hit and block in percent
+## of this one's. [member description] is copied as it is, so a monster with variants leaves it empty.
+func strengthened(damage_percent: int, block_percent: int) -> EnemyActionData:
+	var copy: EnemyActionData = duplicate() as EnemyActionData
+	copy.effects = strengthened_effects(effects, damage_percent, block_percent)
+	return copy
+
+
+## A new list of [param list]'s effects, each [method CardEffect.strengthened]; empty entries stay.
+static func strengthened_effects(list: Array[CardEffect], damage_percent: int, block_percent: int) -> Array[CardEffect]:
+	var out: Array[CardEffect] = []
+	for effect: CardEffect in list:
+		out.append(effect.strengthened(damage_percent, block_percent) if effect != null else null)
+	return out

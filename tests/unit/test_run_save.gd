@@ -77,7 +77,6 @@ func _run() -> RunState:
 	run.shop_removals = 2
 	run.rerolls_used = 2
 	run.second_wind_used = true
-	run.substance_gained = 3
 	var ingredient: StringName = GameStateCodec.known_ingredient_ids().keys()[0]
 	run.gained = {ingredient: 4} as Dictionary[StringName, int]
 	var perk: MapNodeData = _first_node(func(n: MapNodeData) -> bool: return n.is_perk())
@@ -121,7 +120,6 @@ func test_run_round_trips_through_json() -> void:
 	assert_eq(back.visited, run.visited)
 	assert_eq(back.used_perks, run.used_perks)
 	assert_eq(back.gained, run.gained)
-	assert_eq(back.substance_gained, run.substance_gained)
 	assert_eq(back.bones, run.bones)
 	assert_eq(back.bones_gained, run.bones_gained)
 	assert_eq(back.levels_offered, run.levels_offered)
@@ -294,7 +292,7 @@ func test_missing_or_mistyped_keys_are_refused() -> void:
 	assert_ne(_decode_error(func(d: Dictionary) -> void: d["announced"] = "yes"), "")
 	assert_ne(_decode_error(func(d: Dictionary) -> void: d["room"] = []), "")
 	for key: String in ["rng", "deck", "health", "base_max_health", "current_node", "visited", "used_perks", "gained",
-			"substance_gained", "bones", "bones_gained", "levels_offered", "wells_fed", "shop_stocks", "shop_removals"]:
+			"bones", "bones_gained", "levels_offered", "wells_fed", "shop_stocks", "shop_removals"]:
 		assert_ne(_decode_error(func(d: Dictionary) -> void: d["run"].erase(key)), "", "missing run.%s" % key)
 
 
