@@ -20,13 +20,13 @@ extends Control
 @export_range(0, 12) var hops: int = 4
 ## Height of each hop, in pixels.
 @export_range(0.0, 80.0, 1.0) var hop_height: float = 22.0
-## How far above a room's centre the token stands, in pixels (on the top edge of the room's icon).
-@export_range(0.0, 200.0, 1.0) var token_rise: float = 135.0
+## How far above a room's centre the middle of the token is, in pixels (the witch's feet stand just over the top edge of the room's plate).
+@export_range(0.0, 200.0, 1.0) var token_rise: float = 128.0
 ## Speed factor of the rest of the trip once the player hurries it.
 @export_range(1.0, 20.0, 0.5) var hurry_speed: float = 6.0
 
 @onready var _overview: DungeonOverview = %Overview
-@onready var _token: ArtView = %Token
+@onready var _token: Control = %Token
 
 ## The trip's ends as map positions ([member MapNodeData.map_position]), so a resized window moves them along.
 var _from: Vector2 = Vector2.ZERO
@@ -43,7 +43,6 @@ func _ready() -> void:
 	modulate.a = 0.0
 	_overview.set_view_only()
 	# The token lives on the map itself, so it can never drift from the rooms while the map scrolls.
-	_token.font_size = TextStyle.px(TextStyle.Role.SMALL)
 	_overview.hold(_token)
 
 

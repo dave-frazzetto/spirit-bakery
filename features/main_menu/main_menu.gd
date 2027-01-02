@@ -82,6 +82,7 @@ func _on_new_game_pressed() -> void:
 		return
 	if not _new_game_armed:
 		_new_game_armed = true
+		_new_game_button.theme_type_variation = &"ButtonHeadingWarning"
 		_new_game_button.text = "Start a new game? Your saved game will be lost."
 		_arm_serial += 1
 		var serial: int = _arm_serial
@@ -97,6 +98,7 @@ func _on_new_game_pressed() -> void:
 func _disarm_new_game() -> void:
 	_arm_serial += 1
 	_new_game_armed = false
+	_new_game_button.theme_type_variation = &"ButtonHeading"
 	_new_game_button.text = "New Game"
 
 

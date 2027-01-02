@@ -2,6 +2,14 @@
 
 [ext_resource type="Script" uid="uid://ba3g8n001axlc" path="res://core/ui/art_view.gd" id="art"]
 [ext_resource type="Script" uid="uid://bxlkyov8jwh6f" path="res://features/dungeon/perks/campfire.gd" id="script"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/features/campfire.png" id="campfire"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/features/tea.png" id="tea"]
+[ext_resource type="Texture2D" path="res://assets/art/dungeon/features/pastries.png" id="pastries"]
+[ext_resource type="Texture2D" path="res://assets/art/characters/witch/frames/idle_side.png" id="witch"]
+
+[sub_resource type="AtlasTexture" id="witch_frame"]
+atlas = ExtResource("witch")
+region = Rect2(0, 0, 24, 32)
 
 [node name="Campfire" type="Control" unique_id=1138232536]
 layout_mode = 3
@@ -20,19 +28,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.07, 0.1, 0.17, 0.6)
-
-[node name="Moon" type="ColorRect" parent="." unique_id=296904874]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = 540.0
-offset_top = 110.0
-offset_right = 680.0
-offset_bottom = 250.0
-mouse_filter = 2
-color = Color(0.9, 0.9, 0.75, 1)
+color = Color(0.078431375, 0.0627451, 0.12156863, 0.72)
 
 [node name="Ground" type="ColorRect" parent="." unique_id=1149441349]
 layout_mode = 1
@@ -42,100 +38,84 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 offset_top = -340.0
 mouse_filter = 2
-color = Color(0.13, 0.2, 0.13, 0.7)
+color = Color(0.18431373, 0.22745098, 0.16470589, 1)
 
-[node name="Path" type="ColorRect" parent="." unique_id=1322179754]
+[node name="GroundEdge" type="ColorRect" parent="."]
 layout_mode = 1
-anchors_preset = -1
+anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -180.0
-mouse_filter = 2
-color = Color(0.1, 0.15, 0.1, 0.7)
-
-[node name="LogLeft" type="Control" parent="." unique_id=1642603938]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -180.0
 offset_top = -340.0
-offset_bottom = -290.0
+offset_bottom = -332.0
+grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
-script = ExtResource("art")
-color = Color(0.4, 0.25, 0.12, 1)
-label_text = "log"
-font_size = 22
+color = Color(0.3372549, 0.39215687, 0.24705882, 1)
 
-[node name="LogRight" type="Control" parent="." unique_id=550915981]
+[node name="CampfireArt" type="TextureRect" parent="."]
+texture_filter = 1
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -60.0
-offset_top = -330.0
-offset_right = 130.0
+offset_left = -128.0
+offset_top = -448.0
+offset_right = 88.0
 offset_bottom = -280.0
 mouse_filter = 2
-script = ExtResource("art")
-color = Color(0.35, 0.22, 0.1, 1)
-label_text = "log"
-font_size = 22
+texture = ExtResource("campfire")
+expand_mode = 1
 
-[node name="Fire" type="Control" parent="." unique_id=971841204]
+[node name="WitchArt" type="TextureRect" parent="."]
+texture_filter = 1
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -110.0
-offset_top = -520.0
-offset_right = 70.0
-offset_bottom = -330.0
+offset_left = -400.0
+offset_top = -412.0
+offset_right = -304.0
+offset_bottom = -284.0
 mouse_filter = 2
-script = ExtResource("art")
-color = Color(0.95, 0.5, 0.12, 1)
-label_text = "FIRE"
-font_size = 32
+texture = SubResource("witch_frame")
+expand_mode = 1
 
-[node name="FireCore" type="Control" parent="." unique_id=1439399604]
+[node name="TeaArt" type="TextureRect" parent="."]
+texture_filter = 1
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -60.0
-offset_top = -440.0
-offset_right = 20.0
-offset_bottom = -330.0
+offset_left = -276.0
+offset_top = -352.0
+offset_right = -172.0
+offset_bottom = -264.0
 mouse_filter = 2
-script = ExtResource("art")
-color = Color(1, 0.85, 0.3, 1)
-font_size = 16
+texture = ExtResource("tea")
+expand_mode = 1
 
-[node name="Witch" type="Control" parent="." unique_id=701264098]
+[node name="PastriesArt" type="TextureRect" parent="."]
+texture_filter = 1
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -490.0
-offset_top = -610.0
-offset_right = -300.0
-offset_bottom = -280.0
+offset_left = 124.0
+offset_top = -340.0
+offset_right = 264.0
+offset_bottom = -264.0
 mouse_filter = 2
-script = ExtResource("art")
-color = Color(0.45, 0.28, 0.65, 1)
-label_text = "WITCH"
-font_size = 30
+texture = ExtResource("pastries")
+expand_mode = 1
 
 [node name="Obi" type="Control" parent="." unique_id=1750814227]
 layout_mode = 1
@@ -154,40 +134,6 @@ color = Color(0.35, 0.55, 0.8, 1)
 label_text = "OBI"
 font_size = 30
 
-[node name="Tea" type="Control" parent="." unique_id=717305170]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -260.0
-offset_top = -350.0
-offset_right = -160.0
-offset_bottom = -280.0
-mouse_filter = 2
-script = ExtResource("art")
-color = Color(0.6, 0.4, 0.25, 1)
-label_text = "tea"
-font_size = 22
-
-[node name="Pastries" type="Control" parent="." unique_id=1684946014]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = 170.0
-offset_top = -340.0
-offset_right = 280.0
-offset_bottom = -280.0
-mouse_filter = 2
-script = ExtResource("art")
-color = Color(0.9, 0.75, 0.45, 1)
-label_text = "pastry"
-font_size = 22
-
 [node name="Title" type="Label" parent="." unique_id=1745810459]
 layout_mode = 1
 anchors_preset = -1
@@ -195,7 +141,6 @@ anchor_right = 1.0
 offset_top = 30.0
 offset_bottom = 120.0
 theme_type_variation = &"TextBanner"
-theme_override_colors/font_color = Color(1, 0.85, 0.5, 1)
 text = "Campfire"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -211,7 +156,6 @@ offset_top = 150.0
 offset_right = 600.0
 offset_bottom = 230.0
 theme_type_variation = &"TextHeading"
-theme_override_colors/font_color = Color(0.85, 0.85, 0.95, 1)
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
@@ -227,7 +171,6 @@ offset_top = 260.0
 offset_right = 300.0
 offset_bottom = 320.0
 theme_type_variation = &"TextTitle"
-theme_override_colors/font_color = Color(1, 0.6, 0.6, 1)
 text = "Health"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -245,6 +188,7 @@ offset_top = -200.0
 offset_right = 40.0
 offset_bottom = -110.0
 text = "Rest"
+theme_type_variation = &"ButtonGo"
 
 [node name="LeaveButton" type="Button" parent="." unique_id=1015530994]
 unique_name_in_owner = true

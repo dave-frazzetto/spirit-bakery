@@ -1,0 +1,149 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/main_menu/street/menu_street.gd" id="script"]
+[ext_resource type="Texture2D" path="res://assets/art/street/stars.png" id="stars"]
+[ext_resource type="Texture2D" path="res://assets/art/street/dusk.png" id="dusk"]
+[ext_resource type="Texture2D" path="res://assets/art/street/moon.png" id="moon"]
+[ext_resource type="Texture2D" path="res://assets/art/street/houses_far.png" id="houses_far"]
+[ext_resource type="Texture2D" path="res://assets/art/street/houses_near.png" id="houses_near"]
+[ext_resource type="Texture2D" path="res://assets/art/street/ground.png" id="ground"]
+[ext_resource type="Texture2D" path="res://assets/art/street/ground_lit.png" id="ground_lit"]
+[ext_resource type="Texture2D" path="res://assets/art/street/bakery.png" id="bakery"]
+[ext_resource type="Texture2D" path="res://assets/art/street/window_flicker.png" id="window_flicker"]
+[ext_resource type="Texture2D" path="res://assets/art/street/chimney_smoke.png" id="chimney_smoke"]
+[ext_resource type="Texture2D" path="res://assets/art/street/lamp.png" id="lamp"]
+[ext_resource type="Texture2D" path="res://assets/art/street/lamp_halo.png" id="lamp_halo"]
+
+[node name="MenuStreet" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="Ground" type="Control" parent="."]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Stars" type="Sprite2D" parent="Ground"]
+texture_repeat = 2
+position = Vector2(-2880, -4544)
+scale = Vector2(4, 4)
+texture = ExtResource("stars")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 1440, 1080)
+
+[node name="Moon" type="Sprite2D" parent="Ground"]
+position = Vector2(624, -1048)
+scale = Vector2(4, 4)
+texture = ExtResource("moon")
+centered = false
+
+[node name="Dusk" type="Sprite2D" parent="Ground"]
+texture_repeat = 2
+position = Vector2(-2880, -840)
+scale = Vector2(4, 4)
+texture = ExtResource("dusk")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 1440, 154)
+
+[node name="HousesFar" type="Sprite2D" parent="Ground"]
+texture_repeat = 2
+position = Vector2(-2880, -664)
+scale = Vector2(4, 4)
+texture = ExtResource("houses_far")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 1440, 110)
+
+[node name="HousesNear" type="Sprite2D" parent="Ground"]
+texture_repeat = 2
+position = Vector2(-5760, -712)
+scale = Vector2(4, 4)
+texture = ExtResource("houses_near")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 2880, 122)
+
+[node name="Stones" type="Sprite2D" parent="Ground"]
+texture_repeat = 2
+position = Vector2(-2880, -224)
+scale = Vector2(4, 4)
+texture = ExtResource("ground")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 1440, 56)
+
+[node name="StonesLit" type="Sprite2D" parent="Ground"]
+position = Vector2(-240, -224)
+scale = Vector2(4, 4)
+texture = ExtResource("ground_lit")
+centered = false
+
+[node name="Smoke" type="Sprite2D" parent="Ground"]
+unique_name_in_owner = true
+position = Vector2(328, -1168)
+scale = Vector2(4, 4)
+texture = ExtResource("chimney_smoke")
+centered = false
+hframes = 8
+
+[node name="Bakery" type="Sprite2D" parent="Ground"]
+position = Vector2(-208, -960)
+scale = Vector2(4, 4)
+texture = ExtResource("bakery")
+centered = false
+
+[node name="WindowLeft" type="Sprite2D" parent="Ground"]
+unique_name_in_owner = true
+position = Vector2(-84, -512)
+scale = Vector2(4, 4)
+texture = ExtResource("window_flicker")
+centered = false
+hframes = 3
+
+[node name="WindowRight" type="Sprite2D" parent="Ground"]
+unique_name_in_owner = true
+position = Vector2(364, -512)
+scale = Vector2(4, 4)
+texture = ExtResource("window_flicker")
+centered = false
+hframes = 3
+
+[node name="ShopSign" type="Label" parent="Ground"]
+texture_filter = 2
+layout_mode = 0
+offset_left = 0.0
+offset_top = -656.0
+offset_right = 456.0
+offset_bottom = -600.0
+theme_type_variation = &"TextTitleBold"
+theme_override_colors/font_color = Color(0.2901961, 0.16470589, 0.11764706, 1)
+text = "Spirit Bakery"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Lamp" type="Sprite2D" parent="Ground"]
+position = Vector2(648, -592)
+scale = Vector2(4, 4)
+texture = ExtResource("lamp")
+centered = false
+
+[node name="LampHalo" type="Sprite2D" parent="Ground"]
+position = Vector2(536, -672)
+scale = Vector2(4, 4)
+texture = ExtResource("lamp_halo")
+centered = false

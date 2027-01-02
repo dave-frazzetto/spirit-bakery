@@ -13,7 +13,7 @@ const MAP_NODE_VIEW: PackedScene = preload("res://features/dungeon/ui/map_node_v
 ## The closing hint in touch mode (the desktop hint is the Hint label's text in the scene).
 @export var touch_hint: String = "Walk through a door to go on. Drag to look deeper, tap to close"
 ## Width and height of a room's icon, in pixels.
-@export_range(80.0, 280.0, 1.0) var node_side: float = 190.0
+@export_range(80.0, 280.0, 4.0) var node_side: float = 192.0
 ## Height at the top of the screen kept for the title, in pixels.
 @export_range(0.0, 400.0, 1.0) var top_band: float = 140.0
 ## Height at the bottom of the screen kept for the hint, in pixels.
@@ -40,6 +40,7 @@ var _coasting: bool = false
 @onready var _lines: MapLines = %Lines
 @onready var _nodes_root: Control = %NodesRoot
 @onready var _hint: Label = %Hint
+@onready var _hint_plate: Control = %HintPlate
 @onready var _touch_only: TouchOnly = %TouchOnly
 @onready var _close_button: Button = %CloseButton
 
@@ -121,7 +122,7 @@ func look_at_point(map_position: Vector2) -> void:
 ## Only for looking at: no hint, no close button, and the player cannot scroll it (the map travel moves the view).
 func set_view_only() -> void:
 	_view_only = true
-	_hint.visible = false
+	_hint_plate.visible = false
 	_touch_only.hidden_by_owner = true
 	_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

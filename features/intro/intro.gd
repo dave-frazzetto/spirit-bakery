@@ -1,6 +1,6 @@
 extends Control
-## Intro narrative scene (SDD 6.2): a night-street backdrop with the `intro`
-## Dialogic timeline on top and a Skip button. When the timeline ends (or is
+## Intro narrative scene (SDD 6.2): the `intro` Dialogic timeline over its own pictures
+## and a Skip button. When the timeline ends (or is
 ## skipped) the intro is marked seen and the scene hands off to the bakery.
 
 const TIMELINE := &"intro"

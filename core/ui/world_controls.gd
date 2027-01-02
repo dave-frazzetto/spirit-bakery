@@ -9,7 +9,9 @@ extends Control
 ## The hint in touch mode (the buttons name themselves).
 @export_multiline var touch_controls_hint: String = "Left thumb: move"
 
+@onready var _prompt_plate: Control = %PromptPlate
 @onready var _world_prompt: Label = %WorldPrompt
+@onready var _hint_plate: Control = %HintPlate
 @onready var _hint: Label = %HintLabel
 @onready var _stick: Control = %Stick
 @onready var _interact_button: Button = %InteractButton
@@ -19,7 +21,7 @@ extends Control
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_interact_button.visible = false
-	_world_prompt.visible = false
+	_prompt_plate.visible = false
 	InputMode.mode_changed.connect(func(_touch: bool) -> void: _refresh_hint())
 	_refresh_hint()
 
@@ -36,17 +38,17 @@ func set_interaction(verb: String) -> void:
 
 ## The interaction prompt over the world: [param text] centred above [param screen_point] ("" hides it).
 func show_prompt(text: String, screen_point: Vector2) -> void:
-	_world_prompt.visible = not text.is_empty()
+	_prompt_plate.visible = not text.is_empty()
 	if text.is_empty():
 		return
 	if _world_prompt.text != text:
 		_world_prompt.text = text
-		_world_prompt.reset_size()
-	_world_prompt.position = screen_point - Vector2(_world_prompt.size.x * 0.5, _world_prompt.size.y)
+		_prompt_plate.reset_size()
+	_prompt_plate.position = (screen_point - Vector2(_prompt_plate.size.x * 0.5, _prompt_plate.size.y)).round()
 
 
 func prompt_text() -> String:
-	return _world_prompt.text if _world_prompt.visible else ""
+	return _world_prompt.text if _prompt_plate.visible else ""
 
 
 ## The touch interact button's words ("" while it is hidden).
@@ -61,4 +63,4 @@ func set_touch_controls_hidden(hidden: bool) -> void:
 
 ## Hides the hint along the bottom (a panel covers the room).
 func set_hint_visible(shown: bool) -> void:
-	_hint.visible = shown
+	_hint_plate.visible = shown

@@ -28,7 +28,7 @@ const ICON_AT := Vector2(10, 6)
 ## Height of the icon's middle up the gate's drawing, in metres: the upper part of the opening, clear of a guard's head.
 @export_range(0.2, 4.0, 0.05) var icon_height: float = 1.2
 ## Metres across the icon's picture.
-@export_range(0.4, 2.0, 0.05) var icon_width: float = 0.6
+@export_range(0.4, 2.0, 0.05) var icon_width: float = 0.75
 ## Colours of the icon while the gate is closed.
 @export var closed_icon_tint: Color = Color(0.74, 0.74, 0.8)
 ## A prop door: it looks like a closed door but never opens and leads nowhere, even when the map node has no room
@@ -75,7 +75,7 @@ func _ready() -> void:
 	_trigger.add_child(_trigger_col)
 	add_child(_trigger, false, Node.INTERNAL_MODE_FRONT)
 	_viewport = SubViewport.new()
-	_viewport.size = Vector2i(150, 190)
+	_viewport.size = Vector2i(180, 190)
 	_viewport.transparent_bg = true
 	_viewport.disable_3d = true
 	# Drawn only when the icon changes (see _refresh).
@@ -83,7 +83,6 @@ func _ready() -> void:
 	add_child(_viewport, false, Node.INTERNAL_MODE_FRONT)
 	_view = MAP_NODE_VIEW.instantiate() as MapNodeView
 	_viewport.add_child(_view)
-	_view.set_as_door_icon(gates.icon_backing)
 	_icon = Sprite3D.new()
 	_icon.texture = _viewport.get_texture()
 	_icon.shaded = false
@@ -186,9 +185,7 @@ func _refresh() -> void:
 	if _view != null and _destination != null:
 		_view.set_state(MapNodeView.State.AVAILABLE if _open else MapNodeView.State.LOCKED)
 		# While closed: darker and without its plate, so the gate's drawing shows round it.
-		var plate := _view.get_node_or_null(^"Backing") as CanvasItem
-		if plate != null:
-			plate.visible = _open
+		_view.set_plate_visible(_open)
 		if not _open:
 			_view.modulate = closed_icon_tint
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if _icon.visible else SubViewport.UPDATE_DISABLED

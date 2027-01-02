@@ -5,7 +5,7 @@
 //   node tools/perf/web_bench.mjs <out> [options]
 //
 //   --scenes a,b       explore1 walk1 explore2 explore4 explore6 boss fight4 fight_juice bakery shop espresso pastry_time book
-//                      grimoire reveal offer main_menu (default: ALL below); the scenes are the _stage_* functions of web_bench_probe.gd
+//                      grimoire reveal offer map main_menu (default: ALL below); the scenes are the _stage_* functions of web_bench_probe.gd
 //   --size WxH         canvas size (1920x1080). A phone: --size 1688x780 --touch, what an iPhone 13 draws
 //   --touch            touch mode (?touch=1)
 //   --throttle N       slows the page's main thread N times (4 stands in for a phone's CPU; the GPU stays this Mac's)
@@ -40,7 +40,7 @@ import fs from 'fs';
 import { openChrome, saveShots, sleep } from '../web_shots/chrome_page.mjs';
 
 const here = (name) => new URL(name, import.meta.url);
-const ALL = ['explore1', 'explore4', 'explore6', 'boss', 'fight4', 'bakery', 'shop', 'pastry_time', 'book', 'grimoire', 'reveal', 'main_menu'];
+const ALL = ['explore1', 'explore4', 'explore6', 'boss', 'fight4', 'bakery', 'shop', 'pastry_time', 'book', 'grimoire', 'reveal', 'map', 'main_menu'];
 const COLUMNS = ['frame', 'main', 'scripts', 'draw', 'wait', 'gpu', 'cpu', 'gpuP'];
 
 const args = process.argv.slice(2);

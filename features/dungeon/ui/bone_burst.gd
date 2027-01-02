@@ -10,6 +10,9 @@ signal bone_landed(value: int, step: int)
 ## Every bone of the burst has landed.
 signal finished
 
+## The bone of the HUD's counter.
+const BONE: Texture2D = preload("res://data/ui/ui_set/icons/bone.tres")
+
 @export var dlin_sound: AudioStream
 ## At most this many icons fly; a bigger amount is shared out among them.
 @export_range(1, 80) var max_icons: int = 24
@@ -95,9 +98,11 @@ static func _share(amount: int, count: int, index: int) -> int:
 
 
 func _launch(from: Vector2, target: Vector2, delay: float, value: int) -> void:
-	var bone := BoneIcon.new()
-	bone.size = Vector2(60, 28)
+	var bone := TextureRect.new()
+	bone.texture = BONE
+	bone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bone)
+	bone.size = BONE.get_size()
 	bone.pivot_offset = bone.size * 0.5
 	bone.position = from - bone.size * 0.5
 	bone.scale = Vector2.ZERO
@@ -115,7 +120,7 @@ func _launch(from: Vector2, target: Vector2, delay: float, value: int) -> void:
 	tween.tween_callback(_land.bind(bone, value))
 
 
-func _fly_step(t: float, bone: BoneIcon, from: Vector2, to: Vector2, spin_from: float, spin_to: float) -> void:
+func _fly_step(t: float, bone: Control, from: Vector2, to: Vector2, spin_from: float, spin_to: float) -> void:
 	var control: Vector2 = (from + to) * 0.5 + Vector2(0, -arc_height)
 	var p: Vector2 = from.lerp(control, t).lerp(control.lerp(to, t), t)
 	bone.position = p - bone.size * 0.5
@@ -123,7 +128,7 @@ func _fly_step(t: float, bone: BoneIcon, from: Vector2, to: Vector2, spin_from: 
 	bone.scale = Vector2.ONE * lerpf(1.2, 0.7, t)
 
 
-func _land(bone: BoneIcon, value: int) -> void:
+func _land(bone: Control, value: int) -> void:
 	bone.queue_free()
 	var step: int = _landed
 	_landed += 1

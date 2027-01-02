@@ -211,21 +211,25 @@ grow_horizontal = 0
 focus_mode = 0
 text = "Deck (0)"
 
-[node name="HintLabel" type="Label" parent="."]
-theme_type_variation = &"TextButton"
+[node name="HintPlate" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 12
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -70.0
+offset_top = -68.0
 offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 0
-theme_override_colors/font_color = Color(0.92, 0.9, 1, 0.9)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
+theme_type_variation = &"PanelPlate"
+mouse_filter = 2
+
+[node name="HintLabel" type="Label" parent="HintPlate"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"TextBody"
 horizontal_alignment = 1
 
 [node name="TouchControls" type="Control" parent="."]
