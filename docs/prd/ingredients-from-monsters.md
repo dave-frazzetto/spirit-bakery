@@ -82,6 +82,10 @@ Seven steps, one PR each, merged once tested and reviewed. Balance numbers are p
 - FR-9 Biomes. Forest: strange creature, mushroom, spider, tree, stick insect, armadillo (seldom). Caves: ember mite, bat, eye,
   toad, spider, mushroom. Sunlit depths: werewolf, vortex, armadillo, toad, eye, tree.
 - FR-10 The chance of a rarer version is the same in every biome: uncommon 20%, rare 10%.
+- FR-29 Monsters get harder by the biome they live in and by their rarity. A monster's own numbers are made for the first biome it lives in, as a
+  lone fighter: two plain actions in the forest, one trick to learn in the caves, two things that work together in the depths. Met again in a deeper
+  biome it gets that biome's strength percent (forest 100, caves 125, depths 150). Rarer versions are stronger on top: uncommon +25%, rare +50%
+  (set on the variant files in step 1).
 - FR-11 The manta ray alone replaces the five miniboss groups. The Abyss Devourer drops 4 Substance Essence and nothing else.
 
 **Step 3: drop display**

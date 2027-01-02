@@ -65,7 +65,8 @@ Rules for every feature are in [CLAUDE.md](../../CLAUDE.md), the shared loop in 
 - The right page, `GrimoirePageRight`, shows the cauldron as a faint underlay with the recipe slots on top.
 - Each `PlanSlotView` has minus, count, plus and worth.
 - The page also shows the plan's total (pastries and worth) and Start baking, with no confirm.
-- Under the book the `PantryStrip` shows every discovered ingredient with what the plan leaves.
+- Under the book the `PantryStrip` shows every discovered ingredient with what the plan leaves (small icons
+  from `PantryStrip.small_from` kinds on, so one row holds them all).
 - Hovering a recipe lights its ingredients in the strip, the short ones red.
 
 ### Slots and rules

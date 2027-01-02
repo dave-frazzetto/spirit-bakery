@@ -14,11 +14,11 @@ extends Resource
 
 @export_group("Strength, in percent of the base")
 ## 100 = the same as the base.
-@export_range(10, 1000, 5) var health_percent: int = 130
+@export_range(10, 1000, 5) var health_percent: int = 125
 ## Every hit of its actions.
-@export_range(10, 1000, 5) var damage_percent: int = 120
+@export_range(10, 1000, 5) var damage_percent: int = 125
 ## Every gain of block of its actions.
-@export_range(10, 1000, 5) var block_percent: int = 120
+@export_range(10, 1000, 5) var block_percent: int = 125
 @export_group("")
 
 @export_group("Drop")

@@ -74,7 +74,7 @@ room sections in [dungeon/sections/README.md](dungeon/sections/README.md).
 - A new monster is an `EnemyData` file with its actions, and an encounter that holds it. In the Inspector, group "Drop"
   names the ingredient and amount a won fight gives (empty: nothing) and "Where it lives" the biomes and how often.
 - A rarer version is an `EnemyVariantData` file in `enemies/variants/`: its base, name, colour, size, strength (health,
-  damage and block in percent of the base) and drop. Everything else stays the base's; its base's actions leave
+  damage and block in percent of the base: 125 for an uncommon drop, 150 for a rare one) and drop. Everything else stays the base's; its base's actions leave
   `description` empty. The Combat Test lists every file of the folder.
 - A new ingredient goes into `recipe_book.tres` with its recipe (one unit bakes one pastry), and into the gathering pool
   (`dungeon/ingredient_drop_settings.tres`).

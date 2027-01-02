@@ -652,7 +652,7 @@ block (`SaveFile.SAVE_VERSION`). Fight effects (Obi's Paw, Moonlight, damage per
 `move_left/right/up/down` (A D W S, arrows), `interact` (E, Space), `toggle_map` (M, Tab), `inventory` (I; I or Esc closes it). No controller support yet.
 
 The inventory is the shared `core/ui/inventory_view.tscn` (`InventoryView`, also the bakery pantry). It shows everything
-in `GameState` and marks this run's gains (`RunState.gains_by_ingredient`) with "+N this run", and the run's bones ("Bones: N", `InventoryView.set_run_bones`). It opens with `I` or the HUD's bag
+in `GameState` and marks this run's gains (`RunState.gained`) with "+N this run", and the run's bones ("Bones: N", `InventoryView.set_run_bones`). It opens with `I` or the HUD's bag
 button (bottom right; in touch mode it is the only on-screen way). Like the map it opens only
 while exploring (not during a fight, reward, perk overlay, the map or the deck overlay) and exploring pauses while it is open.
 
