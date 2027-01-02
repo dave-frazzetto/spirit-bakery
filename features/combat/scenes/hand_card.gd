@@ -62,6 +62,7 @@ var _flying: bool = false
 
 
 func _ready() -> void:
+	_link_hint.add_theme_stylebox_override(&"normal", get_theme_stylebox(&"panel", &"PanelBadge"))
 	custom_minimum_size = CardView.SIZE
 	_view.clicked.connect(func(_v: CardView) -> void:
 		if not InputMode.is_touch():
@@ -295,7 +296,7 @@ func is_sacrifice_button_visible() -> bool:
 	return _sacrifice_button.visible
 
 
-## The hover link preview above the card ("EXTENDS", "BREAKS", ...) in [param color].
+## The hover link preview above the card ("EXTENDS", "BREAKS", ..., with the reason on a second line) in [param color].
 func show_link_hint(text: String, color: Color) -> void:
 	_link_hint.text = text
 	_link_hint.add_theme_color_override(&"font_color", color)

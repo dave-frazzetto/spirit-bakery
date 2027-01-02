@@ -6,3 +6,5 @@
 script = ExtResource("1")
 ramp = "Obi blue"
 button_text = "Witch white light"
+card_ramp = "Witch white"
+card_number = "Obi blue dark"

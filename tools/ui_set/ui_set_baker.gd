@@ -21,12 +21,21 @@ const BAKERY := "bakery"
 const BAKERY_RAMP := "Bakery warm"
 ## Width of the atlas in drawn pixels; it grows downwards.
 const ATLAS_WIDTH := 128
+## Pieces that are a card of the familiar: their white takes [member FamiliarColours.card_ramp].
+const CARD_PIECES: Array[String] = ["pile_discard"]
+const CARD_RAMP := "Witch white"
+## Loose drawings of the fight, as icons of a theme type: type -> icon name -> piece.
+const FIGHT_ICONS: Dictionary[String, Dictionary] = {
+	"FightBall": {"rim": "ball_rim", "gloss": "ball_gloss", "mark": "ball_mark", "lost": "ball_lost", "health": "ball_health",
+		"health_light": "ball_health_light", "mana": "ball_mana", "mana_light": "ball_mana_light"},
+	"FightPile": {"deck": "pile_deck", "discard": "pile_discard"},
+}
 
 ## Piece -> its nine-patch margins in drawn pixels (left, top, right, bottom). Pieces not named here are icons.
 const MARGINS: Dictionary[String, Vector4i] = {
 	"panel": Vector4i(3, 3, 3, 3), "page": Vector4i(2, 2, 2, 2), "slot": Vector4i(2, 2, 2, 2), "slot_selected": Vector4i(2, 2, 2, 2),
 	"page_slot": Vector4i(1, 1, 1, 1), "highlight": Vector4i(4, 4, 4, 4), "plate": Vector4i(1, 1, 1, 1),
-	"focus": Vector4i(1, 1, 1, 1), "button": Vector4i(2, 2, 2, 2), "bar": Vector4i(1, 1, 1, 1), "fill": Vector4i(1, 2, 1, 2),
+	"focus": Vector4i(1, 1, 1, 1), "ring": Vector4i(1, 1, 1, 1), "button": Vector4i(2, 2, 2, 2), "bar": Vector4i(1, 1, 1, 1), "fill": Vector4i(1, 2, 1, 2),
 	"tab": Vector4i(2, 2, 2, 1), "scroll_grabber": Vector4i(2, 2, 2, 2), "stick": Vector4i.ZERO, "separator": Vector4i.ZERO,
 }
 ## Style boxes other tools load by path (Dialogic takes files, not theme types): file -> [piece, space inside].
@@ -45,6 +54,8 @@ const BOX_FILES: Dictionary[String, Array] = {
 const PANEL_SPACE := Vector4(28, 24, 28, 24)
 const LARGE_SPACE := Vector4(56, 40, 56, 44)
 const SMALL_SPACE := Vector4(20, 16, 20, 16)
+const TIGHT_SPACE := Vector4(12, 16, 12, 16)
+const BADGE_SPACE := Vector4(8, 4, 8, 4)
 const BUTTON_SPACE := Vector4(16, 8, 16, 8)
 ## Tabs are as high as the other buttons.
 const TAB_SPACE := Vector4(28, 20, 28, 16)
@@ -68,7 +79,10 @@ func bake_atlas() -> bool:
 	for colours: String in sets():
 		var atlas: Image = Image.create_empty(ATLAS_WIDTH, _height(places), false, Image.FORMAT_RGBA8)
 		for piece: String in pieces:
-			atlas.blit_rect(recoloured(pieces[piece], ramp_of(colours)), Rect2i(Vector2i.ZERO, pieces[piece].get_size()), places[piece].position)
+			var image: Image = recoloured(pieces[piece], ramp_of(colours))
+			if colours != BAKERY and piece in CARD_PIECES:
+				image = recoloured(image, _familiar(colours).card_ramp, CARD_RAMP)
+			atlas.blit_rect(image, Rect2i(Vector2i.ZERO, pieces[piece].get_size()), places[piece].position)
 		atlas.resize(atlas.get_width() * PIXEL, atlas.get_height() * PIXEL, Image.INTERPOLATE_NEAREST)
 		var path: String = _atlas_path(colours)
 		var old: String = FileAccess.get_sha256(path) if FileAccess.file_exists(path) else ""
@@ -92,14 +106,14 @@ func ramp_of(colours: String) -> String:
 	return BAKERY_RAMP if colours == BAKERY else _familiar(colours).ramp
 
 
-## [param image] with the four bakery browns swapped for the same shades of [param ramp].
-func recoloured(image: Image, ramp: String) -> Image:
+## [param image] with the four bakery browns (or the shades of [param from]) swapped for the same shades of [param ramp].
+func recoloured(image: Image, ramp: String, from: String = BAKERY_RAMP) -> Image:
 	var out: Image = image.duplicate()
-	if ramp == BAKERY_RAMP:
+	if ramp == from:
 		return out
 	var swap: Dictionary[int, Color] = {}
 	for shade: String in Palette.SHADES:
-		swap[_palette.named("%s %s" % [BAKERY_RAMP, shade]).to_rgba32()] = _palette.named("%s %s" % [ramp, shade])
+		swap[_palette.named("%s %s" % [from, shade]).to_rgba32()] = _palette.named("%s %s" % [ramp, shade])
 	for y: int in out.get_height():
 		for x: int in out.get_width():
 			var pixel: int = out.get_pixel(x, y).to_rgba32()
@@ -209,9 +223,14 @@ func familiar_theme(id: String) -> Theme:
 func _apply_familiar(theme: Theme, id: String) -> void:
 	_kind(theme, "PanelFamiliar", &"PanelContainer", _box("panel", PANEL_SPACE, id))
 	_kind(theme, "PanelSmallFamiliar", &"PanelContainer", _box("panel", SMALL_SPACE, id))
+	_kind(theme, "PanelTightFamiliar", &"PanelContainer", _box("panel", TIGHT_SPACE, id))
 	_kind(theme, "PanelSlotFamiliar", &"PanelContainer", _box("slot", FULL_SPACE * 3.0, id))
 	_kind(theme, "PanelSlotSelectedFamiliar", &"PanelContainer", _box("slot_selected", FULL_SPACE * 3.0, id))
 	_bar(theme, "BarFamiliar", "fill_plain", id)
+	for type: String in FIGHT_ICONS:
+		for icon: String in FIGHT_ICONS[type]:
+			theme.set_icon(icon, type, _icon(FIGHT_ICONS[type][icon] as String, id))
+	theme.set_color(&"card_number", &"FightPile", _palette.named(_familiar(id).card_number))
 	var text: Color = _palette.named(_familiar(id).button_text)
 	for type: String in _button_types("Familiar"):
 		_button(theme, type, "button", text, id)
@@ -227,6 +246,9 @@ func _panels(theme: Theme) -> void:
 	_kind(theme, "PanelSlotSelected", &"PanelContainer", _box("slot_selected", FULL_SPACE * 3.0))
 	_kind(theme, "PanelLarge", &"PanelContainer", _box("panel", LARGE_SPACE))
 	_kind(theme, "PanelPlate", &"PanelContainer", _faded(_box("plate", FULL_SPACE * 2.0), PLATE_ALPHA))
+	_kind(theme, "PanelBadge", &"PanelContainer", _faded(_box("plate", BADGE_SPACE), PLATE_ALPHA))
+	_kind(theme, "PanelBadgeSolid", &"PanelContainer", _box("plate", BADGE_SPACE))
+	_kind(theme, "PanelRing", &"PanelContainer", _box("ring", FULL_SPACE))
 	_kind(theme, "PanelHighlight", &"PanelContainer", _box("highlight", FULL_SPACE * 4.0))
 	theme.set_stylebox(&"panel", &"TooltipPanel", _box("panel", SMALL_SPACE))
 	theme.set_color(&"font_color", &"TooltipLabel", _brown("light"))
@@ -432,9 +454,11 @@ func _box(piece: String, space: Vector4, colours: String = BAKERY) -> StyleBoxTe
 	return _named(box, "%s_%s_%d_%d_%d_%d" % [colours, piece, space.x, space.y, space.z, space.w])
 
 
+## A see-through copy of [param box], which stays as it is: other kinds may use it.
 func _faded(box: StyleBoxTexture, alpha: float) -> StyleBoxTexture:
-	box.modulate_color = Color(1, 1, 1, alpha)
-	return _named(box, "%s_%d" % [box.resource_scene_unique_id, roundi(alpha * 100)])
+	var copy := box.duplicate() as StyleBoxTexture
+	copy.modulate_color = Color(1, 1, 1, alpha)
+	return _named(copy, "%s_%d" % [box.resource_scene_unique_id, roundi(alpha * 100)])
 
 
 ## Two boxes with the same values are one, under a fixed name: baking twice writes the same file.
@@ -446,9 +470,9 @@ func _named(resource: Resource, title: String) -> Resource:
 	return resource
 
 
-func _icon(piece: String) -> Texture2D:
+func _icon(piece: String, colours: String = BAKERY) -> Texture2D:
 	var icon := AtlasTexture.new()
-	icon.atlas = _atlas[BAKERY]
+	icon.atlas = _atlas[colours]
 	icon.region = _region(piece)
-	return _named(icon, piece.replace("/", "_"))
+	return _named(icon, ("" if colours == BAKERY else colours + "_") + piece.replace("/", "_"))
 #endregion

@@ -17,7 +17,7 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(156, 404, 20, 20)
+region_rect = Rect2(304, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="bakery_fill_exp_4_4_4_4"]
 content_margin_left = 4.0
@@ -29,7 +29,7 @@ texture_margin_left = 4.0
 texture_margin_top = 8.0
 texture_margin_right = 4.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(180, 404, 20, 20)
+region_rect = Rect2(328, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="obi_bar_4_4_4_4"]
 content_margin_left = 4.0
@@ -41,7 +41,7 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(156, 404, 20, 20)
+region_rect = Rect2(304, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="obi_fill_plain_4_4_4_4"]
 content_margin_left = 4.0
@@ -53,7 +53,7 @@ texture_margin_left = 4.0
 texture_margin_top = 8.0
 texture_margin_right = 4.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(300, 404, 20, 20)
+region_rect = Rect2(448, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="bakery_fill_good_4_4_4_4"]
 content_margin_left = 4.0
@@ -65,7 +65,7 @@ texture_margin_left = 4.0
 texture_margin_top = 8.0
 texture_margin_right = 4.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(228, 404, 20, 20)
+region_rect = Rect2(376, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="bakery_fill_health_4_4_4_4"]
 content_margin_left = 4.0
@@ -77,7 +77,7 @@ texture_margin_left = 4.0
 texture_margin_top = 8.0
 texture_margin_right = 4.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(252, 404, 20, 20)
+region_rect = Rect2(400, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="bakery_fill_mana_4_4_4_4"]
 content_margin_left = 4.0
@@ -89,7 +89,7 @@ texture_margin_left = 4.0
 texture_margin_top = 8.0
 texture_margin_right = 4.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(276, 404, 20, 20)
+region_rect = Rect2(424, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="bakery_fill_popularity_4_4_4_4"]
 content_margin_left = 4.0
@@ -101,7 +101,7 @@ texture_margin_left = 4.0
 texture_margin_top = 8.0
 texture_margin_right = 4.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(324, 404, 20, 20)
+region_rect = Rect2(472, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="bakery_button_disabled_16_8_16_8"]
 content_margin_left = 16.0
@@ -113,7 +113,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(0, 372, 28, 28)
+region_rect = Rect2(132, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_focus_16_8_16_8"]
 content_margin_left = 16.0
@@ -125,7 +125,7 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(288, 372, 28, 28)
+region_rect = Rect2(420, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_button_hover_16_8_16_8"]
 content_margin_left = 16.0
@@ -137,7 +137,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(128, 372, 28, 28)
+region_rect = Rect2(260, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_button_pressed_16_12_16_4"]
 content_margin_left = 16.0
@@ -149,7 +149,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(160, 372, 28, 28)
+region_rect = Rect2(292, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_button_16_8_16_8"]
 content_margin_left = 16.0
@@ -161,7 +161,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(464, 324, 28, 28)
+region_rect = Rect2(100, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_disabled_16_8_16_8"]
 content_margin_left = 16.0
@@ -173,7 +173,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(0, 372, 28, 28)
+region_rect = Rect2(132, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_focus_16_8_16_8"]
 content_margin_left = 16.0
@@ -185,7 +185,7 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(288, 372, 28, 28)
+region_rect = Rect2(420, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_hover_16_8_16_8"]
 content_margin_left = 16.0
@@ -197,7 +197,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(128, 372, 28, 28)
+region_rect = Rect2(260, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_pressed_16_12_16_4"]
 content_margin_left = 16.0
@@ -209,7 +209,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(160, 372, 28, 28)
+region_rect = Rect2(292, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_button_16_8_16_8"]
 content_margin_left = 16.0
@@ -221,7 +221,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(464, 324, 28, 28)
+region_rect = Rect2(100, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_button_go_hover_16_8_16_8"]
 content_margin_left = 16.0
@@ -233,7 +233,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(64, 372, 28, 28)
+region_rect = Rect2(196, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_button_go_pressed_16_12_16_4"]
 content_margin_left = 16.0
@@ -245,7 +245,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(96, 372, 28, 28)
+region_rect = Rect2(228, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_button_go_16_8_16_8"]
 content_margin_left = 16.0
@@ -257,7 +257,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(32, 372, 28, 28)
+region_rect = Rect2(164, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_button_warning_hover_16_8_16_8"]
 content_margin_left = 16.0
@@ -269,7 +269,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(224, 372, 28, 28)
+region_rect = Rect2(356, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_button_warning_pressed_16_12_16_4"]
 content_margin_left = 16.0
@@ -281,7 +281,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(256, 372, 28, 28)
+region_rect = Rect2(388, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_button_warning_16_8_16_8"]
 content_margin_left = 16.0
@@ -293,23 +293,23 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(192, 372, 28, 28)
+region_rect = Rect2(324, 1232, 28, 28)
 
 [sub_resource type="AtlasTexture" id="check_on"]
 atlas = ExtResource("1_waso1")
-region = Rect2(160, 264, 44, 44)
+region = Rect2(304, 1112, 44, 44)
 
 [sub_resource type="AtlasTexture" id="radio_on"]
 atlas = ExtResource("1_waso1")
-region = Rect2(356, 264, 44, 44)
+region = Rect2(0, 1184, 44, 44)
 
 [sub_resource type="AtlasTexture" id="radio_off"]
 atlas = ExtResource("1_waso1")
-region = Rect2(308, 264, 44, 44)
+region = Rect2(452, 1112, 44, 44)
 
 [sub_resource type="AtlasTexture" id="check_off"]
 atlas = ExtResource("1_waso1")
-region = Rect2(112, 264, 44, 44)
+region = Rect2(256, 1112, 44, 44)
 
 [sub_resource type="StyleBoxEmpty" id="empty"]
 content_margin_left = 12.0
@@ -327,15 +327,55 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(288, 372, 28, 28)
+region_rect = Rect2(420, 1232, 28, 28)
 
 [sub_resource type="AtlasTexture" id="switch_on"]
 atlas = ExtResource("1_waso1")
-region = Rect2(0, 324, 72, 44)
+region = Rect2(124, 1184, 72, 44)
 
 [sub_resource type="AtlasTexture" id="switch_off"]
 atlas = ExtResource("1_waso1")
-region = Rect2(404, 264, 72, 44)
+region = Rect2(48, 1184, 72, 44)
+
+[sub_resource type="AtlasTexture" id="obi_ball_gloss"]
+atlas = ExtResource("2_k46et")
+region = Rect2(264, 0, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_health"]
+atlas = ExtResource("2_k46et")
+region = Rect2(0, 264, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_health_light"]
+atlas = ExtResource("2_k46et")
+region = Rect2(212, 264, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_lost"]
+atlas = ExtResource("2_k46et")
+region = Rect2(0, 476, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_mana"]
+atlas = ExtResource("2_k46et")
+region = Rect2(212, 476, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_mana_light"]
+atlas = ExtResource("2_k46et")
+region = Rect2(0, 688, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_mark"]
+atlas = ExtResource("2_k46et")
+region = Rect2(212, 688, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_ball_rim"]
+atlas = ExtResource("2_k46et")
+region = Rect2(0, 900, 208, 208)
+
+[sub_resource type="AtlasTexture" id="obi_pile_deck"]
+atlas = ExtResource("2_k46et")
+region = Rect2(212, 900, 96, 124)
+
+[sub_resource type="AtlasTexture" id="obi_pile_discard"]
+atlas = ExtResource("2_k46et")
+region = Rect2(312, 900, 80, 108)
 
 [sub_resource type="StyleBoxTexture" id="bakery_scroll_grabber_8_12_8_12"]
 content_margin_left = 8.0
@@ -347,7 +387,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(0, 404, 20, 24)
+region_rect = Rect2(148, 1272, 20, 24)
 
 [sub_resource type="StyleBoxTexture" id="bakery_scroll_grabber_hover_8_12_8_12"]
 content_margin_left = 8.0
@@ -359,7 +399,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(24, 404, 20, 24)
+region_rect = Rect2(172, 1272, 20, 24)
 
 [sub_resource type="StyleBoxTexture" id="bakery_bar_10_10_10_10"]
 content_margin_left = 10.0
@@ -371,7 +411,7 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(156, 404, 20, 20)
+region_rect = Rect2(304, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="bakery_separator_0_0_0_0"]
 content_margin_left = 0.0
@@ -379,15 +419,15 @@ content_margin_top = 0.0
 content_margin_right = 0.0
 content_margin_bottom = 0.0
 texture = ExtResource("1_waso1")
-region_rect = Rect2(388, 404, 12, 4)
+region_rect = Rect2(40, 1304, 12, 4)
 
 [sub_resource type="AtlasTexture" id="slider_grabber"]
 atlas = ExtResource("1_waso1")
-region = Rect2(364, 324, 28, 36)
+region = Rect2(0, 1232, 28, 36)
 
 [sub_resource type="AtlasTexture" id="slider_grabber_hover"]
 atlas = ExtResource("1_waso1")
-region = Rect2(396, 324, 28, 36)
+region = Rect2(32, 1232, 28, 36)
 
 [sub_resource type="StyleBoxTexture" id="bakery_fill_gold_10_10_10_10"]
 content_margin_left = 10.0
@@ -399,7 +439,7 @@ texture_margin_left = 4.0
 texture_margin_top = 8.0
 texture_margin_right = 4.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(204, 404, 20, 20)
+region_rect = Rect2(352, 1272, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="bakery_button_4_4_4_4"]
 content_margin_left = 4.0
@@ -411,7 +451,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(464, 324, 28, 28)
+region_rect = Rect2(100, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_slot_12_12_12_12"]
 content_margin_left = 12.0
@@ -423,7 +463,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(320, 372, 28, 28)
+region_rect = Rect2(484, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_slot_16_8_16_8"]
 content_margin_left = 16.0
@@ -435,11 +475,11 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(320, 372, 28, 28)
+region_rect = Rect2(484, 1232, 28, 28)
 
 [sub_resource type="AtlasTexture" id="arrow_down"]
 atlas = ExtResource("1_waso1")
-region = Rect2(384, 372, 36, 24)
+region = Rect2(32, 1272, 36, 24)
 
 [sub_resource type="StyleBoxTexture" id="bakery_panel_28_24_28_24"]
 content_margin_left = 28.0
@@ -451,7 +491,32 @@ texture_margin_left = 12.0
 texture_margin_top = 12.0
 texture_margin_right = 12.0
 texture_margin_bottom = 12.0
-region_rect = Rect2(324, 324, 36, 36)
+region_rect = Rect2(448, 1184, 36, 36)
+
+[sub_resource type="StyleBoxTexture" id="bakery_plate_8_4_8_4_75"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+texture = ExtResource("1_waso1")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+region_rect = Rect2(24, 1304, 12, 12)
+modulate_color = Color(1, 1, 1, 0.75)
+
+[sub_resource type="StyleBoxTexture" id="bakery_plate_8_4_8_4"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+texture = ExtResource("1_waso1")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+region_rect = Rect2(24, 1304, 12, 12)
 
 [sub_resource type="StyleBoxTexture" id="obi_panel_28_24_28_24"]
 content_margin_left = 28.0
@@ -463,7 +528,7 @@ texture_margin_left = 12.0
 texture_margin_top = 12.0
 texture_margin_right = 12.0
 texture_margin_bottom = 12.0
-region_rect = Rect2(324, 324, 36, 36)
+region_rect = Rect2(448, 1184, 36, 36)
 
 [sub_resource type="StyleBoxTexture" id="bakery_highlight_16_16_16_16"]
 content_margin_left = 16.0
@@ -475,7 +540,7 @@ texture_margin_left = 16.0
 texture_margin_top = 16.0
 texture_margin_right = 16.0
 texture_margin_bottom = 16.0
-region_rect = Rect2(164, 324, 36, 36)
+region_rect = Rect2(288, 1184, 36, 36)
 
 [sub_resource type="StyleBoxTexture" id="bakery_panel_56_40_56_44"]
 content_margin_left = 56.0
@@ -487,7 +552,7 @@ texture_margin_left = 12.0
 texture_margin_top = 12.0
 texture_margin_right = 12.0
 texture_margin_bottom = 12.0
-region_rect = Rect2(324, 324, 36, 36)
+region_rect = Rect2(448, 1184, 36, 36)
 
 [sub_resource type="StyleBoxTexture" id="bakery_page_28_24_28_24"]
 content_margin_left = 28.0
@@ -499,7 +564,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(464, 372, 32, 24)
+region_rect = Rect2(112, 1272, 32, 24)
 
 [sub_resource type="StyleBoxTexture" id="bakery_page_slot_20_16_20_16"]
 content_margin_left = 20.0
@@ -511,7 +576,7 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(348, 404, 20, 20)
+region_rect = Rect2(0, 1304, 20, 20)
 
 [sub_resource type="StyleBoxTexture" id="bakery_plate_8_8_8_8_75"]
 content_margin_left = 8.0
@@ -523,8 +588,20 @@ texture_margin_left = 4.0
 texture_margin_top = 4.0
 texture_margin_right = 4.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(372, 404, 12, 12)
+region_rect = Rect2(24, 1304, 12, 12)
 modulate_color = Color(1, 1, 1, 0.75)
+
+[sub_resource type="StyleBoxTexture" id="bakery_ring_4_4_4_4"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+texture = ExtResource("1_waso1")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+region_rect = Rect2(452, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_slot_12_12_12_12"]
 content_margin_left = 12.0
@@ -536,7 +613,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(320, 372, 28, 28)
+region_rect = Rect2(484, 1232, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_slot_selected_12_12_12_12"]
 content_margin_left = 12.0
@@ -548,7 +625,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(352, 372, 28, 28)
+region_rect = Rect2(0, 1272, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="obi_slot_selected_12_12_12_12"]
 content_margin_left = 12.0
@@ -560,7 +637,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(352, 372, 28, 28)
+region_rect = Rect2(0, 1272, 28, 28)
 
 [sub_resource type="StyleBoxTexture" id="bakery_panel_20_16_20_16"]
 content_margin_left = 20.0
@@ -572,7 +649,7 @@ texture_margin_left = 12.0
 texture_margin_top = 12.0
 texture_margin_right = 12.0
 texture_margin_bottom = 12.0
-region_rect = Rect2(324, 324, 36, 36)
+region_rect = Rect2(448, 1184, 36, 36)
 
 [sub_resource type="StyleBoxTexture" id="obi_panel_20_16_20_16"]
 content_margin_left = 20.0
@@ -584,7 +661,19 @@ texture_margin_left = 12.0
 texture_margin_top = 12.0
 texture_margin_right = 12.0
 texture_margin_bottom = 12.0
-region_rect = Rect2(324, 324, 36, 36)
+region_rect = Rect2(448, 1184, 36, 36)
+
+[sub_resource type="StyleBoxTexture" id="obi_panel_12_16_12_16"]
+content_margin_left = 12.0
+content_margin_top = 16.0
+content_margin_right = 12.0
+content_margin_bottom = 16.0
+texture = ExtResource("2_k46et")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 12.0
+texture_margin_bottom = 12.0
+region_rect = Rect2(448, 1184, 36, 36)
 
 [sub_resource type="StyleBoxTexture" id="bakery_fill_gold_4_4_4_4"]
 content_margin_left = 4.0
@@ -596,15 +685,15 @@ texture_margin_left = 4.0
 texture_margin_top = 8.0
 texture_margin_right = 4.0
 texture_margin_bottom = 8.0
-region_rect = Rect2(204, 404, 20, 20)
+region_rect = Rect2(352, 1272, 20, 20)
 
 [sub_resource type="PlaceholderTexture2D" id="no_icon"]
 
 [sub_resource type="AtlasTexture" id="updown"]
 atlas = ExtResource("1_waso1")
-region = Rect2(76, 324, 36, 44)
+region = Rect2(200, 1184, 36, 44)
 
-[sub_resource type="StyleBoxTexture" id="bakery_tab_28_20_28_16_50_50"]
+[sub_resource type="StyleBoxTexture" id="bakery_tab_28_20_28_16_50"]
 content_margin_left = 28.0
 content_margin_top = 20.0
 content_margin_right = 28.0
@@ -614,7 +703,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(48, 404, 32, 24)
+region_rect = Rect2(196, 1272, 32, 24)
 modulate_color = Color(1, 1, 1, 0.5)
 
 [sub_resource type="StyleBoxTexture" id="bakery_tab_hover_28_20_28_16"]
@@ -627,7 +716,7 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(84, 404, 32, 24)
+region_rect = Rect2(232, 1272, 32, 24)
 
 [sub_resource type="StyleBoxTexture" id="bakery_tab_selected_28_20_28_16"]
 content_margin_left = 28.0
@@ -639,9 +728,39 @@ texture_margin_left = 8.0
 texture_margin_top = 8.0
 texture_margin_right = 8.0
 texture_margin_bottom = 4.0
-region_rect = Rect2(120, 404, 32, 24)
+region_rect = Rect2(268, 1272, 32, 24)
 
-[sub_resource type="StyleBoxTexture" id="bakery_stick_0_0_0_0_60_85"]
+[sub_resource type="StyleBoxTexture" id="bakery_tab_28_20_28_16"]
+content_margin_left = 28.0
+content_margin_top = 20.0
+content_margin_right = 28.0
+content_margin_bottom = 16.0
+texture = ExtResource("1_waso1")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 4.0
+region_rect = Rect2(196, 1272, 32, 24)
+
+[sub_resource type="StyleBoxTexture" id="bakery_stick_0_0_0_0_60"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+texture = ExtResource("1_waso1")
+region_rect = Rect2(0, 0, 260, 260)
+modulate_color = Color(1, 1, 1, 0.6)
+
+[sub_resource type="StyleBoxTexture" id="bakery_stick_tip_0_0_0_0_80"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+texture = ExtResource("1_waso1")
+region_rect = Rect2(396, 900, 108, 108)
+modulate_color = Color(1, 1, 1, 0.8)
+
+[sub_resource type="StyleBoxTexture" id="bakery_stick_0_0_0_0_85"]
 content_margin_left = 0.0
 content_margin_top = 0.0
 content_margin_right = 0.0
@@ -650,14 +769,13 @@ texture = ExtResource("1_waso1")
 region_rect = Rect2(0, 0, 260, 260)
 modulate_color = Color(1, 1, 1, 0.85)
 
-[sub_resource type="StyleBoxTexture" id="bakery_stick_tip_0_0_0_0_80"]
+[sub_resource type="StyleBoxTexture" id="bakery_stick_tip_0_0_0_0"]
 content_margin_left = 0.0
 content_margin_top = 0.0
 content_margin_right = 0.0
 content_margin_bottom = 0.0
 texture = ExtResource("1_waso1")
-region_rect = Rect2(264, 0, 108, 108)
-modulate_color = Color(1, 1, 1, 0.8)
+region_rect = Rect2(396, 900, 108, 108)
 
 [resource]
 default_font = ExtResource("4_k46et")
@@ -1343,6 +1461,17 @@ CheckButton/styles/hover = SubResource("empty")
 CheckButton/styles/hover_pressed = SubResource("empty")
 CheckButton/styles/normal = SubResource("empty")
 CheckButton/styles/pressed = SubResource("empty")
+FightBall/icons/gloss = SubResource("obi_ball_gloss")
+FightBall/icons/health = SubResource("obi_ball_health")
+FightBall/icons/health_light = SubResource("obi_ball_health_light")
+FightBall/icons/lost = SubResource("obi_ball_lost")
+FightBall/icons/mana = SubResource("obi_ball_mana")
+FightBall/icons/mana_light = SubResource("obi_ball_mana_light")
+FightBall/icons/mark = SubResource("obi_ball_mark")
+FightBall/icons/rim = SubResource("obi_ball_rim")
+FightPile/colors/card_number = Color(0.08627451, 0.15294118, 0.34901962, 1)
+FightPile/icons/deck = SubResource("obi_pile_deck")
+FightPile/icons/discard = SubResource("obi_pile_discard")
 HScrollBar/styles/grabber = SubResource("bakery_scroll_grabber_8_12_8_12")
 HScrollBar/styles/grabber_highlight = SubResource("bakery_scroll_grabber_hover_8_12_8_12")
 HScrollBar/styles/grabber_pressed = SubResource("bakery_scroll_grabber_hover_8_12_8_12")
@@ -1400,6 +1529,10 @@ OptionButton/styles/hover_pressed = SubResource("bakery_button_pressed_16_12_16_
 OptionButton/styles/normal = SubResource("bakery_button_16_8_16_8")
 OptionButton/styles/pressed = SubResource("bakery_button_pressed_16_12_16_4")
 Panel/styles/panel = SubResource("bakery_panel_28_24_28_24")
+PanelBadge/base_type = &"PanelContainer"
+PanelBadge/styles/panel = SubResource("bakery_plate_8_4_8_4_75")
+PanelBadgeSolid/base_type = &"PanelContainer"
+PanelBadgeSolid/styles/panel = SubResource("bakery_plate_8_4_8_4")
 PanelContainer/styles/panel = SubResource("bakery_panel_28_24_28_24")
 PanelFamiliar/base_type = &"PanelContainer"
 PanelFamiliar/styles/panel = SubResource("obi_panel_28_24_28_24")
@@ -1413,6 +1546,8 @@ PanelPageSlot/base_type = &"PanelContainer"
 PanelPageSlot/styles/panel = SubResource("bakery_page_slot_20_16_20_16")
 PanelPlate/base_type = &"PanelContainer"
 PanelPlate/styles/panel = SubResource("bakery_plate_8_8_8_8_75")
+PanelRing/base_type = &"PanelContainer"
+PanelRing/styles/panel = SubResource("bakery_ring_4_4_4_4")
 PanelSlot/base_type = &"PanelContainer"
 PanelSlot/styles/panel = SubResource("bakery_slot_12_12_12_12")
 PanelSlotFamiliar/base_type = &"PanelContainer"
@@ -1425,6 +1560,8 @@ PanelSmall/base_type = &"PanelContainer"
 PanelSmall/styles/panel = SubResource("bakery_panel_20_16_20_16")
 PanelSmallFamiliar/base_type = &"PanelContainer"
 PanelSmallFamiliar/styles/panel = SubResource("obi_panel_20_16_20_16")
+PanelTightFamiliar/base_type = &"PanelContainer"
+PanelTightFamiliar/styles/panel = SubResource("obi_panel_12_16_12_16")
 PopupMenu/colors/font_color = Color(0.9607843, 0.8509804, 0.65882355, 1)
 PopupMenu/colors/font_hover_color = Color(1, 1, 1, 1)
 PopupMenu/constants/v_separation = 12
@@ -1470,22 +1607,22 @@ TabBar/colors/font_hovered_color = Color(1, 1, 1, 1)
 TabBar/colors/font_selected_color = Color(0.9607843, 0.8509804, 0.65882355, 1)
 TabBar/colors/font_unselected_color = Color(1, 1, 1, 1)
 TabBar/font_sizes/font_size = 32
-TabBar/styles/tab_disabled = SubResource("bakery_tab_28_20_28_16_50_50")
+TabBar/styles/tab_disabled = SubResource("bakery_tab_28_20_28_16_50")
 TabBar/styles/tab_focus = SubResource("bakery_focus_4_4_4_4")
 TabBar/styles/tab_hovered = SubResource("bakery_tab_hover_28_20_28_16")
 TabBar/styles/tab_selected = SubResource("bakery_tab_selected_28_20_28_16")
-TabBar/styles/tab_unselected = SubResource("bakery_tab_28_20_28_16_50_50")
+TabBar/styles/tab_unselected = SubResource("bakery_tab_28_20_28_16")
 TabContainer/colors/font_disabled_color = Color(0.81960785, 0.5686275, 0.3529412, 1)
 TabContainer/colors/font_hovered_color = Color(1, 1, 1, 1)
 TabContainer/colors/font_selected_color = Color(0.9607843, 0.8509804, 0.65882355, 1)
 TabContainer/colors/font_unselected_color = Color(1, 1, 1, 1)
 TabContainer/font_sizes/font_size = 32
 TabContainer/styles/panel = SubResource("bakery_panel_20_16_20_16")
-TabContainer/styles/tab_disabled = SubResource("bakery_tab_28_20_28_16_50_50")
+TabContainer/styles/tab_disabled = SubResource("bakery_tab_28_20_28_16_50")
 TabContainer/styles/tab_focus = SubResource("bakery_focus_4_4_4_4")
 TabContainer/styles/tab_hovered = SubResource("bakery_tab_hover_28_20_28_16")
 TabContainer/styles/tab_selected = SubResource("bakery_tab_selected_28_20_28_16")
-TabContainer/styles/tab_unselected = SubResource("bakery_tab_28_20_28_16_50_50")
+TabContainer/styles/tab_unselected = SubResource("bakery_tab_28_20_28_16")
 TextBanner/base_type = &"Label"
 TextBanner/font_sizes/font_size = 74
 TextBanner/fonts/font = ExtResource("1_c04ig")
@@ -1569,7 +1706,7 @@ VSlider/icons/grabber_highlight = SubResource("slider_grabber_hover")
 VSlider/styles/grabber_area = SubResource("bakery_fill_gold_10_10_10_10")
 VSlider/styles/grabber_area_highlight = SubResource("bakery_fill_gold_10_10_10_10")
 VSlider/styles/slider = SubResource("bakery_bar_10_10_10_10")
-VirtualJoystick/styles/normal_joystick = SubResource("bakery_stick_0_0_0_0_60_85")
+VirtualJoystick/styles/normal_joystick = SubResource("bakery_stick_0_0_0_0_60")
 VirtualJoystick/styles/normal_tip = SubResource("bakery_stick_tip_0_0_0_0_80")
-VirtualJoystick/styles/pressed_joystick = SubResource("bakery_stick_0_0_0_0_60_85")
-VirtualJoystick/styles/pressed_tip = SubResource("bakery_stick_tip_0_0_0_0_80")
+VirtualJoystick/styles/pressed_joystick = SubResource("bakery_stick_0_0_0_0_85")
+VirtualJoystick/styles/pressed_tip = SubResource("bakery_stick_tip_0_0_0_0")

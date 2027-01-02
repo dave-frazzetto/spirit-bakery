@@ -1,0 +1,342 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="Texture2D" path="res://data/ui/ui_set/oni_atlas.tres" id="1_oapuf"]
+[ext_resource type="FontFile" path="res://assets/fonts/alegreya/alegreya_bold.ttf" id="2_a160x"]
+
+[sub_resource type="StyleBoxTexture" id="oni_bar_4_4_4_4"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+region_rect = Rect2(304, 1272, 20, 20)
+
+[sub_resource type="StyleBoxTexture" id="oni_fill_plain_4_4_4_4"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 4.0
+texture_margin_top = 8.0
+texture_margin_right = 4.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(448, 1272, 20, 20)
+
+[sub_resource type="StyleBoxTexture" id="oni_button_disabled_16_8_16_8"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(132, 1232, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="oni_focus_16_8_16_8"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+region_rect = Rect2(420, 1232, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="oni_button_hover_16_8_16_8"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(260, 1232, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="oni_button_pressed_16_12_16_4"]
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 4.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(292, 1232, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="oni_button_16_8_16_8"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(100, 1232, 28, 28)
+
+[sub_resource type="AtlasTexture" id="oni_ball_gloss"]
+atlas = ExtResource("1_oapuf")
+region = Rect2(264, 0, 208, 208)
+
+[sub_resource type="AtlasTexture" id="oni_ball_health"]
+atlas = ExtResource("1_oapuf")
+region = Rect2(0, 264, 208, 208)
+
+[sub_resource type="AtlasTexture" id="oni_ball_health_light"]
+atlas = ExtResource("1_oapuf")
+region = Rect2(212, 264, 208, 208)
+
+[sub_resource type="AtlasTexture" id="oni_ball_lost"]
+atlas = ExtResource("1_oapuf")
+region = Rect2(0, 476, 208, 208)
+
+[sub_resource type="AtlasTexture" id="oni_ball_mana"]
+atlas = ExtResource("1_oapuf")
+region = Rect2(212, 476, 208, 208)
+
+[sub_resource type="AtlasTexture" id="oni_ball_mana_light"]
+atlas = ExtResource("1_oapuf")
+region = Rect2(0, 688, 208, 208)
+
+[sub_resource type="AtlasTexture" id="oni_ball_mark"]
+atlas = ExtResource("1_oapuf")
+region = Rect2(212, 688, 208, 208)
+
+[sub_resource type="AtlasTexture" id="oni_ball_rim"]
+atlas = ExtResource("1_oapuf")
+region = Rect2(0, 900, 208, 208)
+
+[sub_resource type="AtlasTexture" id="oni_pile_deck"]
+atlas = ExtResource("1_oapuf")
+region = Rect2(212, 900, 96, 124)
+
+[sub_resource type="AtlasTexture" id="oni_pile_discard"]
+atlas = ExtResource("1_oapuf")
+region = Rect2(312, 900, 80, 108)
+
+[sub_resource type="StyleBoxTexture" id="oni_panel_28_24_28_24"]
+content_margin_left = 28.0
+content_margin_top = 24.0
+content_margin_right = 28.0
+content_margin_bottom = 24.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 12.0
+texture_margin_bottom = 12.0
+region_rect = Rect2(448, 1184, 36, 36)
+
+[sub_resource type="StyleBoxTexture" id="oni_slot_12_12_12_12"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(484, 1232, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="oni_slot_selected_12_12_12_12"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+region_rect = Rect2(0, 1272, 28, 28)
+
+[sub_resource type="StyleBoxTexture" id="oni_panel_20_16_20_16"]
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 16.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 12.0
+texture_margin_bottom = 12.0
+region_rect = Rect2(448, 1184, 36, 36)
+
+[sub_resource type="StyleBoxTexture" id="oni_panel_12_16_12_16"]
+content_margin_left = 12.0
+content_margin_top = 16.0
+content_margin_right = 12.0
+content_margin_bottom = 16.0
+texture = ExtResource("1_oapuf")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 12.0
+texture_margin_bottom = 12.0
+region_rect = Rect2(448, 1184, 36, 36)
+
+[resource]
+BarFamiliar/base_type = &"ProgressBar"
+BarFamiliar/styles/background = SubResource("oni_bar_4_4_4_4")
+BarFamiliar/styles/fill = SubResource("oni_fill_plain_4_4_4_4")
+ButtonBannerFamiliar/base_type = &"ButtonBanner"
+ButtonBannerFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonBannerFamiliar/colors/font_disabled_color = Color(0.5411765, 0.32156864, 0.8, 1)
+ButtonBannerFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonBannerFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonBannerFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonBannerFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonBannerFamiliar/constants/h_separation = 12
+ButtonBannerFamiliar/font_sizes/font_size = 74
+ButtonBannerFamiliar/fonts/font = ExtResource("2_a160x")
+ButtonBannerFamiliar/styles/disabled = SubResource("oni_button_disabled_16_8_16_8")
+ButtonBannerFamiliar/styles/focus = SubResource("oni_focus_16_8_16_8")
+ButtonBannerFamiliar/styles/hover = SubResource("oni_button_hover_16_8_16_8")
+ButtonBannerFamiliar/styles/hover_pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonBannerFamiliar/styles/normal = SubResource("oni_button_16_8_16_8")
+ButtonBannerFamiliar/styles/pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonBodyFamiliar/base_type = &"ButtonBody"
+ButtonBodyFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonBodyFamiliar/colors/font_disabled_color = Color(0.5411765, 0.32156864, 0.8, 1)
+ButtonBodyFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonBodyFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonBodyFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonBodyFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonBodyFamiliar/constants/h_separation = 12
+ButtonBodyFamiliar/font_sizes/font_size = 28
+ButtonBodyFamiliar/fonts/font = ExtResource("2_a160x")
+ButtonBodyFamiliar/styles/disabled = SubResource("oni_button_disabled_16_8_16_8")
+ButtonBodyFamiliar/styles/focus = SubResource("oni_focus_16_8_16_8")
+ButtonBodyFamiliar/styles/hover = SubResource("oni_button_hover_16_8_16_8")
+ButtonBodyFamiliar/styles/hover_pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonBodyFamiliar/styles/normal = SubResource("oni_button_16_8_16_8")
+ButtonBodyFamiliar/styles/pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonButtonFamiliar/base_type = &"ButtonButton"
+ButtonButtonFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonButtonFamiliar/colors/font_disabled_color = Color(0.5411765, 0.32156864, 0.8, 1)
+ButtonButtonFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonButtonFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonButtonFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonButtonFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonButtonFamiliar/constants/h_separation = 12
+ButtonButtonFamiliar/font_sizes/font_size = 32
+ButtonButtonFamiliar/fonts/font = ExtResource("2_a160x")
+ButtonButtonFamiliar/styles/disabled = SubResource("oni_button_disabled_16_8_16_8")
+ButtonButtonFamiliar/styles/focus = SubResource("oni_focus_16_8_16_8")
+ButtonButtonFamiliar/styles/hover = SubResource("oni_button_hover_16_8_16_8")
+ButtonButtonFamiliar/styles/hover_pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonButtonFamiliar/styles/normal = SubResource("oni_button_16_8_16_8")
+ButtonButtonFamiliar/styles/pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonFamiliar/base_type = &"Button"
+ButtonFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonFamiliar/colors/font_disabled_color = Color(0.5411765, 0.32156864, 0.8, 1)
+ButtonFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonFamiliar/constants/h_separation = 12
+ButtonFamiliar/font_sizes/font_size = 32
+ButtonFamiliar/fonts/font = ExtResource("2_a160x")
+ButtonFamiliar/styles/disabled = SubResource("oni_button_disabled_16_8_16_8")
+ButtonFamiliar/styles/focus = SubResource("oni_focus_16_8_16_8")
+ButtonFamiliar/styles/hover = SubResource("oni_button_hover_16_8_16_8")
+ButtonFamiliar/styles/hover_pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonFamiliar/styles/normal = SubResource("oni_button_16_8_16_8")
+ButtonFamiliar/styles/pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonHeadingFamiliar/base_type = &"ButtonHeading"
+ButtonHeadingFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonHeadingFamiliar/colors/font_disabled_color = Color(0.5411765, 0.32156864, 0.8, 1)
+ButtonHeadingFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonHeadingFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonHeadingFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonHeadingFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonHeadingFamiliar/constants/h_separation = 12
+ButtonHeadingFamiliar/font_sizes/font_size = 39
+ButtonHeadingFamiliar/fonts/font = ExtResource("2_a160x")
+ButtonHeadingFamiliar/styles/disabled = SubResource("oni_button_disabled_16_8_16_8")
+ButtonHeadingFamiliar/styles/focus = SubResource("oni_focus_16_8_16_8")
+ButtonHeadingFamiliar/styles/hover = SubResource("oni_button_hover_16_8_16_8")
+ButtonHeadingFamiliar/styles/hover_pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonHeadingFamiliar/styles/normal = SubResource("oni_button_16_8_16_8")
+ButtonHeadingFamiliar/styles/pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonHugeFamiliar/base_type = &"ButtonHuge"
+ButtonHugeFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonHugeFamiliar/colors/font_disabled_color = Color(0.5411765, 0.32156864, 0.8, 1)
+ButtonHugeFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonHugeFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonHugeFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonHugeFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonHugeFamiliar/constants/h_separation = 12
+ButtonHugeFamiliar/font_sizes/font_size = 138
+ButtonHugeFamiliar/fonts/font = ExtResource("2_a160x")
+ButtonHugeFamiliar/styles/disabled = SubResource("oni_button_disabled_16_8_16_8")
+ButtonHugeFamiliar/styles/focus = SubResource("oni_focus_16_8_16_8")
+ButtonHugeFamiliar/styles/hover = SubResource("oni_button_hover_16_8_16_8")
+ButtonHugeFamiliar/styles/hover_pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonHugeFamiliar/styles/normal = SubResource("oni_button_16_8_16_8")
+ButtonHugeFamiliar/styles/pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonSmallFamiliar/base_type = &"ButtonSmall"
+ButtonSmallFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonSmallFamiliar/colors/font_disabled_color = Color(0.5411765, 0.32156864, 0.8, 1)
+ButtonSmallFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonSmallFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonSmallFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonSmallFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonSmallFamiliar/constants/h_separation = 12
+ButtonSmallFamiliar/font_sizes/font_size = 25
+ButtonSmallFamiliar/fonts/font = ExtResource("2_a160x")
+ButtonSmallFamiliar/styles/disabled = SubResource("oni_button_disabled_16_8_16_8")
+ButtonSmallFamiliar/styles/focus = SubResource("oni_focus_16_8_16_8")
+ButtonSmallFamiliar/styles/hover = SubResource("oni_button_hover_16_8_16_8")
+ButtonSmallFamiliar/styles/hover_pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonSmallFamiliar/styles/normal = SubResource("oni_button_16_8_16_8")
+ButtonSmallFamiliar/styles/pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonTitleFamiliar/base_type = &"ButtonTitle"
+ButtonTitleFamiliar/colors/font_color = Color(1, 1, 1, 1)
+ButtonTitleFamiliar/colors/font_disabled_color = Color(0.5411765, 0.32156864, 0.8, 1)
+ButtonTitleFamiliar/colors/font_focus_color = Color(1, 1, 1, 1)
+ButtonTitleFamiliar/colors/font_hover_color = Color(1, 1, 1, 1)
+ButtonTitleFamiliar/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+ButtonTitleFamiliar/colors/font_pressed_color = Color(1, 1, 1, 1)
+ButtonTitleFamiliar/constants/h_separation = 12
+ButtonTitleFamiliar/font_sizes/font_size = 51
+ButtonTitleFamiliar/fonts/font = ExtResource("2_a160x")
+ButtonTitleFamiliar/styles/disabled = SubResource("oni_button_disabled_16_8_16_8")
+ButtonTitleFamiliar/styles/focus = SubResource("oni_focus_16_8_16_8")
+ButtonTitleFamiliar/styles/hover = SubResource("oni_button_hover_16_8_16_8")
+ButtonTitleFamiliar/styles/hover_pressed = SubResource("oni_button_pressed_16_12_16_4")
+ButtonTitleFamiliar/styles/normal = SubResource("oni_button_16_8_16_8")
+ButtonTitleFamiliar/styles/pressed = SubResource("oni_button_pressed_16_12_16_4")
+FightBall/icons/gloss = SubResource("oni_ball_gloss")
+FightBall/icons/health = SubResource("oni_ball_health")
+FightBall/icons/health_light = SubResource("oni_ball_health_light")
+FightBall/icons/lost = SubResource("oni_ball_lost")
+FightBall/icons/mana = SubResource("oni_ball_mana")
+FightBall/icons/mana_light = SubResource("oni_ball_mana_light")
+FightBall/icons/mark = SubResource("oni_ball_mark")
+FightBall/icons/rim = SubResource("oni_ball_rim")
+FightPile/colors/card_number = Color(0.16862746, 0.105882354, 0.3019608, 1)
+FightPile/icons/deck = SubResource("oni_pile_deck")
+FightPile/icons/discard = SubResource("oni_pile_discard")
+PanelFamiliar/base_type = &"PanelContainer"
+PanelFamiliar/styles/panel = SubResource("oni_panel_28_24_28_24")
+PanelSlotFamiliar/base_type = &"PanelContainer"
+PanelSlotFamiliar/styles/panel = SubResource("oni_slot_12_12_12_12")
+PanelSlotSelectedFamiliar/base_type = &"PanelContainer"
+PanelSlotSelectedFamiliar/styles/panel = SubResource("oni_slot_selected_12_12_12_12")
+PanelSmallFamiliar/base_type = &"PanelContainer"
+PanelSmallFamiliar/styles/panel = SubResource("oni_panel_20_16_20_16")
+PanelTightFamiliar/base_type = &"PanelContainer"
+PanelTightFamiliar/styles/panel = SubResource("oni_panel_12_16_12_16")

@@ -3,14 +3,14 @@ extends PanelContainer
 ## The witch's Moonlight reserve meter (ADR moonlight-is-a-reserve-meter-with-locked-room-reset-on-every-break, its break
 ## rule amended by ADR moonlight-break-frees-the-locked-room-and-keeps-the-free-moonlight, PRD new-moonlight-meter), standing upright beside the sequence column: a moon icon, the FREE Moonlight as the big number,
 ## "/ N" the most the meter can hold now (the cap minus locked), a lock with the LOCKED amount (only when something is
-## locked) and a bar with a notch per unit and three zones, bottom to top: free (glowing yellow), empty (the dark
+## locked) and a bar with a cell per unit ([MeterCells]) and three zones, bottom to top: free (glowing yellow), empty (the dark
 ## track), locked (matte silver, a lock glyph): what is locked hangs from the top as a lower ceiling (ADR
 ## moonlight-locks-from-the-top-of-a-meter-of-6-and-spenders-cost-1-3-6-by-card-cost). It shows only what the scene tells it ([method show_meter]: the event
 ## playback, never the live engine). Changes made in one frame (a payment is a free drop plus a locked rise) are read
 ## together at the end of the frame: a payment drops the yellow and brings the silver ceiling down with a clunk
 ## ([signal moonlight_locked]); a break that frees the locked room draws the silver back up, the yellow stays where it is; the end of the turn drains the whole bar; a gain pulses the top.
 ## [method shake_room] wobbles "/ N" (a gain lost at a full meter). While a card is held over the column the scene shows
-## its play ([method show_play_preview]): the slice it would lock hatched in silver under the ceiling, the yellow it would pay in red and "→ free / room" after the
+## its play ([method show_play_preview]): the slice it would lock striped in silver under the ceiling, the yellow it would pay in red and "→ free / room" after the
 ## payment, or a line at the height it needs and "needs N", or for a card that spends nothing the ghost of the level
 ## after the play and "→ N"; a play that would break the sequence also fades the silver zone with a red edge and the
 ## lock reads "N → 0" (the locked room frees, the free Moonlight stays). Tweens are fire and
@@ -19,43 +19,39 @@ extends PanelContainer
 ## A payment was shown (the silver ceiling came down): the scene plays the clunk.
 signal moonlight_locked(amount: int)
 
-## Free Moonlight: fill of the bar, and while the meter is full.
-@export var fill_color: Color = Color(1.0, 0.86, 0.4)
-@export var full_color: Color = Color(1.0, 0.95, 0.7)
-## Locked Moonlight: matte metallic silver, flat (no glow), clearly apart from the empty track.
-@export var locked_color: Color = Color(0.66, 0.68, 0.72)
-## The thin darker edge under the locked zone, and the lock glyph's outline.
-@export var locked_edge_color: Color = Color(0.36, 0.37, 0.42)
-## The lock glyph on the silver zone (drawn when the zone is at least [member lock_min_height] tall).
-@export var lock_glyph_color: Color = Color(0.4, 0.41, 0.46)
-@export_range(4.0, 60.0) var lock_min_height: float = 18.0
-## The empty part of the bar.
-@export var track_color: Color = Color(0.08, 0.07, 0.13, 0.9)
-@export var track_border_color: Color = Color(0.55, 0.5, 0.7)
-## Notches, one per unit of the cap: on the empty track, and over a filled zone.
-@export var notch_color: Color = Color(0.45, 0.43, 0.58, 0.9)
-@export var notch_filled_color: Color = Color(0.2, 0.14, 0.06, 0.45)
-@export_range(1.0, 6.0) var notch_width: float = 2.0
-## How far (pixels) a notch reaches beyond the bar on each side.
-@export_range(0.0, 20.0) var notch_overhang: float = 4.0
+const MOON: Texture2D = preload("res://data/ui/ui_set/icons/moon.tres")
+
+## Free Moonlight: fill of a cell with its light and dark edge, and the fill while the meter is full.
+@export var fill_color: Color = Color8(255, 210, 63)
+@export var fill_light: Color = Color8(255, 242, 166)
+@export var fill_dark: Color = Color8(224, 154, 31)
+@export var full_color: Color = Color8(255, 242, 166)
+## Locked Moonlight: matte silver, clearly apart from the empty cells.
+@export var locked_color: Color = Color8(180, 179, 189)
+## The dark edge of a locked cell, and the lock glyph's outline.
+@export var locked_edge_color: Color = Color8(119, 115, 138)
+## The lock glyph on the silver zone (drawn in its top cell when that is at least [member lock_min_height] tall).
+@export var lock_glyph_color: Color = Color8(58, 53, 71)
+@export_range(4.0, 60.0) var lock_min_height: float = 28.0
+## An empty cell.
+@export var track_color: Color = Color8(20, 16, 31)
 ## Number colour with free Moonlight, and at 0.
-@export var value_color: Color = Color(1.0, 0.9, 0.55)
-@export var empty_color: Color = Color(0.5, 0.52, 0.62)
+@export var value_color: Color = Color8(255, 242, 166)
+@export var empty_color: Color = Color8(180, 179, 189)
 ## The locked amount beside the lock.
-@export var locked_text_color: Color = Color(0.8, 0.82, 0.86)
+@export var locked_text_color: Color = Color8(232, 230, 245)
 @export_group("Preview")
 ## The ghost level of a play that would raise the meter, and the band a play would drain.
-@export var ghost_color: Color = Color(1.0, 0.92, 0.6, 0.45)
-@export var drain_color: Color = Color(0.85, 0.3, 0.35, 0.6)
-## The hatching over the slice a held spender would lock.
-@export var hatch_color: Color = Color(0.85, 0.87, 0.92, 0.95)
-@export_range(3.0, 20.0) var hatch_spacing: float = 7.0
+@export var ghost_color: Color = Color8(255, 242, 166, 115)
+@export var drain_color: Color = Color8(224, 64, 58)
+## The stripes over the slice a held spender would lock.
+@export var hatch_color: Color = Color8(232, 230, 245)
 ## The line at the height a held spender needs, and its "needs N".
-@export var need_color: Color = Color(1.0, 0.45, 0.45)
+@export var need_color: Color = Color8(255, 138, 102)
 ## Opacity of the LOCKED zone while the held card would break the sequence (its room is about to free).
 @export_range(0.0, 1.0) var break_fade: float = 0.3
 ## The predicted numbers' colour.
-@export var prediction_color: Color = Color(0.7, 1.0, 0.75)
+@export var prediction_color: Color = Color8(225, 247, 106)
 ## The big padlock while the Moonlight cannot be spent ([method set_spend_lock]), and its outline and veil.
 @export var spend_lock_color: Color = Color8(224, 64, 58)
 @export var spend_lock_outline: Color = Color8(20, 16, 31)
@@ -65,10 +61,9 @@ signal moonlight_locked(amount: int)
 @export_range(0.05, 2.0) var pulse_seconds: float = 0.3
 ## Scale of the number on a gain (1.0 = none).
 @export_range(1.0, 2.0) var pulse_scale: float = 1.25
-## The newly locked slice flashes this colour and settles to silver, and the fill dips by [member clunk_dip] pixels.
+## The newly locked slice flashes this colour and settles to silver.
 @export var clunk_color: Color = Color(1.0, 1.0, 1.0, 0.9)
 @export_range(0.05, 2.0) var clunk_seconds: float = 0.4
-@export_range(0.0, 12.0) var clunk_dip: float = 3.0
 ## The end of the turn drains the whole bar to empty in this time.
 @export_range(0.05, 2.0) var drain_seconds: float = 0.35
 ## A break frees the locked room: the silver draws back up in this time.
@@ -140,6 +135,9 @@ var _shown_mouse_filter: Control.MouseFilter = Control.MOUSE_FILTER_PASS
 func _ready() -> void:
 	_shown_mouse_filter = mouse_filter
 	_bar.draw.connect(_draw_bar)
+	_icon.glyph = MOON
+	_icon.plain_color = Color.WHITE
+	_icon.unlit_color = locked_edge_color
 	_value_label.resized.connect(func() -> void: _value_label.pivot_offset = _value_label.size * 0.5)
 	_cap_label.resized.connect(func() -> void: _cap_label.pivot_offset = _cap_label.size * 0.5)
 	_refresh()
@@ -203,7 +201,7 @@ func show_prediction(value: int) -> void:
 	_refresh()
 
 
-## The held card's play ([PlayOutcomePreview]): what it would lock (hatched, "→ free / room"), what it needs and cannot
+## The held card's play ([PlayOutcomePreview]): what it would lock (striped, "→ free / room"), what it needs and cannot
 ## pay (a line, "needs N"), or the level after the play; a break also shows the locked room about to free. Null clears it.
 func show_play_preview(preview: PlayOutcomePreview) -> void:
 	if preview == null:
@@ -424,100 +422,53 @@ func _tooltip() -> String:
 			% cap_text)
 
 
-## The bar's y for a meter level [param value] (0 at the bottom).
-func _level_y(value: float, h: float) -> float:
-	return h - clampf(value / float(_scale_max()), 0.0, 1.0) * h
-
-
-## The bar's y of the locked zone's lower edge with [param locked] Moonlight locked (0 = nothing locked, at the top).
-func _locked_edge_y(locked: float, h: float) -> float:
-	return clampf(locked / float(_scale_max()), 0.0, 1.0) * h
-
-
 func _draw_bar() -> void:
-	var w: float = _bar.size.x
-	var h: float = _bar.size.y
-	if w <= 0.0 or h <= 0.0:
+	if _bar.size.x <= 0.0 or _bar.size.y <= 0.0:
 		return
-	var track := Rect2(Vector2.ZERO, _bar.size)
-	_bar.draw_rect(track, track_color)
-	var dip: float = clunk_dip * _clunk
+	var units: int = _scale_max()
+	var cells := MeterCells.new(_bar, _bar.size, units)
+	cells.fill(0, units, track_color)
 	var frees: bool = _predicted >= 0 and _preview_frees > 0
 	var fade: float = break_fade if frees else 1.0
 	var full: bool = _cap > 0 and _value + _locked >= _cap
 	# The locked zone hangs from the top (a lower ceiling); during a break's unlock it draws back up from what was locked.
 	var shown_locked: float = lerpf(float(_locked), float(_unlock_from), _unlock) if _unlock > 0.0 else float(_locked)
-	var ceiling: float = _locked_edge_y(shown_locked, h)
-	var top: float = _level_y(_value, h)
 	if _drain > 0.0:
 		# A reset: the free zone sinks to the bottom and the locked one draws back up.
-		var d_top: float = _level_y(_drain_value * _drain, h)
-		_bar.draw_rect(Rect2(0.0, d_top, w, h - d_top), fill_color)
-		_bar.draw_rect(Rect2(0.0, 0.0, w, _locked_edge_y(_drain_locked * _drain, h)), locked_color)
-	if _value > 0:
-		_bar.draw_rect(Rect2(0.0, top + dip, w, h - top - dip), full_color if full else fill_color)
-	if _unlock > 0.0 and _locked <= 0:
-		_bar.draw_rect(Rect2(0.0, 0.0, w, ceiling), Color(locked_color, _unlock))
+		cells.fill(0, _drain_value * _drain, fill_color)
+		cells.fill(units - _drain_locked * _drain, units, locked_color)
+	cells.fill(0, _value, full_color if full else fill_color, fill_light, fill_dark)
+	if shown_locked > 0.0:
+		cells.fill(units - shown_locked, units, Color(locked_color, fade), Color(hatch_color, fade), Color(locked_edge_color, fade))
 	if _locked > 0:
-		_bar.draw_rect(Rect2(0.0, 0.0, w, ceiling), Color(locked_color, fade))
 		if frees:
-			_bar.draw_rect(Rect2(1.5, 1.5, w - 3.0, ceiling - 3.0), Color(drain_color, 1.0), false, 3.0)
+			cells.frame(units - _locked, units, drain_color)
 		if _clunk > 0.0 and _clunk_to > _clunk_from:
-			var slice_top: float = _locked_edge_y(_clunk_from, h)
-			_bar.draw_rect(Rect2(0.0, slice_top, w, _locked_edge_y(_clunk_to, h) - slice_top), Color(clunk_color, clunk_color.a * _clunk))
-		_bar.draw_line(Vector2(0.0, ceiling), Vector2(w, ceiling), Color(locked_edge_color, fade), 2.0)
-		if ceiling >= lock_min_height:
-			var glyph: float = minf(w * 0.7, ceiling - 4.0)
-			var centre := Vector2(w * 0.5, ceiling * 0.5)
-			LockGlyph.draw_lock(_bar, Rect2(centre - Vector2(glyph, glyph) * 0.5, Vector2(glyph, glyph)),
-					Color(lock_glyph_color, fade), Color(locked_edge_color, fade))
+			cells.fill(units - _clunk_to, units - _clunk_from, Color(clunk_color, clunk_color.a * _clunk))
+		var top: Rect2 = cells.cells(units - _locked, units).back()
+		if top.size.y >= lock_min_height:
+			LockGlyph.draw_lock(_bar, top, Color(lock_glyph_color, fade), Color(locked_color, 0.0))
 	if _predicted >= 0:
-		_draw_preview(w, h, top)
+		_draw_preview(cells)
 	if _pulse > 0.0 and _value > 0:
-		var band: float = minf(18.0, h - top)
-		_bar.draw_rect(Rect2(0.0, top, w, band), Color(pulse_color, pulse_color.a * _pulse))
-	var units: int = _scale_max()
-	if units <= 40:
-		for unit: int in range(1, units):
-			var y: float = _level_y(unit, h)
-			var filled: bool = unit < _value or unit > units - _locked
-			_bar.draw_line(Vector2(-notch_overhang, y), Vector2(w + notch_overhang, y), notch_filled_color if filled else notch_color, notch_width)
-	_bar.draw_rect(track, track_border_color, false, 2.0)
+		cells.fill(_value - 1, _value, Color(pulse_color, pulse_color.a * _pulse))
 	if is_spend_locked():
-		LockGlyph.draw_spend_lock(_bar, track, spend_lock_color, spend_lock_outline)
+		LockGlyph.draw_spend_lock(_bar, Rect2(Vector2.ZERO, cells.size), spend_lock_color, spend_lock_outline)
 
 
-## The held card's play on the bar: the hatched slice it would lock under the ceiling and the free Moonlight it would
+## The held card's play on the bar: the striped slice it would lock under the ceiling and the free Moonlight it would
 ## pay, the line at the height it needs, or the ghost.
-func _draw_preview(w: float, h: float, top: float) -> void:
+func _draw_preview(cells: MeterCells) -> void:
 	if _preview_lock > 0:
-		var paid_bottom: float = _level_y(_value - _preview_lock, h)
-		_bar.draw_rect(Rect2(0.0, top, w, paid_bottom - top), drain_color)
+		cells.fill(_value - _preview_lock, _value, drain_color)
 		# After a break the locked room is free again: the new lock starts from what stays locked.
-		var slice_top: float = _locked_edge_y(_locked - _preview_frees, h)
-		_draw_hatch(Rect2(0.0, slice_top, w, _locked_edge_y(_preview_lock, h)))
+		var ceiling: int = cells.units - (_locked - _preview_frees)
+		cells.stripe(ceiling - _preview_lock, ceiling, hatch_color)
 	elif _preview_need > 0:
-		var need_y: float = _level_y(_preview_need, h)
-		_bar.draw_line(Vector2(-notch_overhang * 2.0, need_y), Vector2(w + notch_overhang * 2.0, need_y), need_color, 5.0)
+		cells.line(_preview_need, need_color)
 	elif _predicted != _value:
-		var ghost_top: float = _level_y(_predicted, h)
-		if ghost_top < top:
-			_bar.draw_rect(Rect2(0.0, ghost_top, w, top - ghost_top), ghost_color)
+		if _predicted > _value:
+			cells.fill(_value, _predicted, ghost_color)
 		else:
-			_bar.draw_rect(Rect2(0.0, top, w, ghost_top - top), drain_color)
-		_bar.draw_line(Vector2(-notch_overhang, ghost_top), Vector2(w + notch_overhang, ghost_top), prediction_color, 3.0)
-
-
-## Silver diagonal hatching inside [param rect]: lines x = c + y, clipped to the rectangle.
-func _draw_hatch(rect: Rect2) -> void:
-	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
-		return
-	_bar.draw_rect(rect, Color(locked_color, 0.6))
-	var c: float = rect.position.x - rect.end.y
-	while c <= rect.end.x - rect.position.y:
-		var y_start: float = maxf(rect.position.y, rect.position.x - c)
-		var y_end: float = minf(rect.end.y, rect.end.x - c)
-		if y_end > y_start:
-			_bar.draw_line(Vector2(c + y_start, y_start), Vector2(c + y_end, y_end), hatch_color, 2.0, true)
-		c += hatch_spacing
-	_bar.draw_rect(rect, hatch_color, false, 1.5)
+			cells.fill(_predicted, _value, drain_color)
+		cells.line(_predicted, prediction_color)
