@@ -23,6 +23,12 @@ func test_the_theme_is_baked_from_the_set() -> void:
 			assert_eq(THEME.get_color(item, type), fresh.get_color(item, type), "%s/%s: run tools/ui_set/bake.sh" % [type, item])
 
 
+## A see-through kind never fades the solid kind drawn from the same piece.
+func test_a_faded_box_leaves_the_solid_one_solid() -> void:
+	assert_lt((THEME.get_stylebox(&"panel", &"PanelBadge") as StyleBoxTexture).modulate_color.a, 1.0)
+	assert_eq((THEME.get_stylebox(&"panel", &"PanelBadgeSolid") as StyleBoxTexture).modulate_color.a, 1.0)
+
+
 ## The pictures of every set of colours hold what the pieces look like now.
 func test_the_atlases_are_packed_from_the_pieces() -> void:
 	var baker := UiSetBaker.new()

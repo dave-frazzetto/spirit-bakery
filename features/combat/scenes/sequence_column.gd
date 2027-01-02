@@ -3,8 +3,8 @@ extends PanelContainer
 ## The far-left sequence column (SDD 7.8): a scrollable vertical stack of overlapping entry views, newest
 ## at the bottom. It is also a drop zone: playing a card means dropping it here, and while a card is held over it its frame
 ## takes the colour of what would happen. It has no text of its own: the icon on top (three cards, 1, 2 and ...) explains it
-## in its tooltip, with what the next card needs to link to the last (played-back) player entry and what the held card would
-## do. Its [SequenceJuice] overlay glows, burns and fires fireworks as the shown sequence grows, and at the top tier the
+## in its tooltip, with what the next card needs to link to the last (played-back) player entry and, readable on touch only,
+## what the selected card would do (with a mouse the tag over the card says it). Its [SequenceJuice] overlay glows, burns and fires fireworks as the shown sequence grows, and at the top tier the
 ## cards shake.
 
 const ENTRY_SCENE: PackedScene = preload("res://features/combat/scenes/sequence_entry_view.tscn")

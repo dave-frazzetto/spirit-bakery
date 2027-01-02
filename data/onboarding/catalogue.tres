@@ -211,7 +211,7 @@ owner_paths = Array[String](["res://core/data_types/keyword_glossary.gd", "res:/
 [sub_resource type="Resource" id="o_sequence_icon_tooltip"]
 script = ExtResource("3")
 id = &"sequence_icon_tooltip"
-summary = "The icon on top of the sequence column (three cards: 1, 2, ...): its tooltip (long press on touch) says what links, that every card then plays again, where to drop a card, what fits next and what the held card would do."
+summary = "The icon on top of the sequence column (three cards: 1, 2, ...): its tooltip (long press on touch) says what links, that every card then plays again, where to drop a card, what fits next and, on touch, what the selected card would do. With a mouse the tag over the card says that."
 teaches = Array[StringName]([&"sequences"])
 owner_paths = Array[String](["res://features/combat/scenes/sequence_column.gd", "res://features/combat/scenes/sequence_column.tscn"])
 

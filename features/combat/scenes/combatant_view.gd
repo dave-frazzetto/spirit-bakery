@@ -405,6 +405,8 @@ func set_badge_only(enabled: bool) -> void:
 	if enabled:
 		custom_minimum_size = Vector2(badge_width, 0.0)
 		size = Vector2(badge_width, _vbox.get_combined_minimum_size().y)
+		# No body to lie on: the preview hangs under the health bar, which comes right after the empty body holder.
+		_outcome_badge.position.y = _vbox.get_theme_constant(&"separation") * 2 + _health_bar.get_combined_minimum_size().y
 	_layout_hover_area()
 
 

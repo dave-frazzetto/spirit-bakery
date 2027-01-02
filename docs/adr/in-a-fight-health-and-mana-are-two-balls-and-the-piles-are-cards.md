@@ -34,8 +34,10 @@ pixel-art UI set (ADR `the-ui-is-one-pixel-art-set-baked-into-the-project-theme`
 - **Piles** are `FightPile` buttons: card backs in the familiar's colours, and one plain card in the colour of the familiar's
   cards (`FamiliarColours.card_ramp`). Their names are in the tooltips.
 - **End Turn** is a brown square above the discard card, see-through while mana is left and always pressable.
-- **The sequence column has no text.** One icon (1, 2, ...) on top holds the explanation, what fits next and what a held card would
-  do in its tooltip. While a card is held over the column its frame takes the colour of the verdict, and the card carries the word.
+- **The sequence column has no text.** One icon (1, 2, ...) on top holds the explanation and what fits next in its tooltip, on
+  touch also what the selected card would do. While a card is hovered or held over the column its frame takes the colour of the
+  verdict, and the tag over the card carries the word, with a second line for missing Moonlight or a won fight: with a mouse the
+  pointer is on the card, so the icon cannot be read then.
 - Turn, Speed, pause and End Turn are brown; the column, the meters, the rims and the piles wear the familiar's colours.
 
 ## Consequences

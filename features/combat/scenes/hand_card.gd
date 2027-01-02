@@ -296,7 +296,7 @@ func is_sacrifice_button_visible() -> bool:
 	return _sacrifice_button.visible
 
 
-## The hover link preview above the card ("EXTENDS", "BREAKS", ...) in [param color].
+## The hover link preview above the card ("EXTENDS", "BREAKS", ..., with the reason on a second line) in [param color].
 func show_link_hint(text: String, color: Color) -> void:
 	_link_hint.text = text
 	_link_hint.add_theme_color_override(&"font_color", color)

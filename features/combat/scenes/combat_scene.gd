@@ -1202,7 +1202,8 @@ func _refresh_aim_marker(over: bool = false) -> void:
 
 ## The play preview of hand card [param hand_index]: the sequence column hint (extends / breaks /
 ## unaffordable) and the outcome badges on the battlefield. Shared by dragging a card over the sequence column
-## and hovering it in the hand; returns the short verdict and its colour for the hovered card's own hint.
+## and hovering it in the hand; returns the short verdict and its colour for the tag over the card. A second line there
+## says what the player cannot see elsewhere while the pointer is on the card: the Moonlight a break lacks, a won fight.
 ## [param target] (a living enemy) previews the play aimed at it ("AIM <name>: ..."); null keeps the current aim.
 func _show_play_preview(hand_index: int, target: Combatant = null) -> Array:
 	var card: CardData = _engine.hand[hand_index]
@@ -1223,11 +1224,15 @@ func _show_play_preview(hand_index: int, target: Combatant = null) -> Array:
 				why += " (locked Moonlight frees)"
 			_sequence_column.set_hint("%s\n%sBREAKS: %s" % [_card_tag(card), aim, why], break_color)
 			verdict = ["BREAKS", break_color]
+			if _engine.moon_phase_short(card):
+				verdict[0] = "BREAKS\nneeds %d Moonlight" % _moon_phase_need()
 		CombatEngine.PlayPreview.UNAFFORDABLE:
 			_sequence_column.set_hint("Cost %d: UNAFFORDABLE (mana %d)" % [_engine.live_cost(card), _engine.mana], blocked_color)
 			verdict = ["UNAFFORDABLE", blocked_color]
 	var outcome: PlayOutcomePreview = _engine.preview_play_outcome(hand_index, target)
 	_show_outcome_preview(outcome)
+	if outcome != null and outcome.fight_won and not verdict.is_empty():
+		verdict[0] += "\nWINS THE FIGHT"
 	return verdict
 
 

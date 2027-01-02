@@ -245,6 +245,7 @@ func _panels(theme: Theme) -> void:
 	_kind(theme, "PanelLarge", &"PanelContainer", _box("panel", LARGE_SPACE))
 	_kind(theme, "PanelPlate", &"PanelContainer", _faded(_box("plate", FULL_SPACE * 2.0), PLATE_ALPHA))
 	_kind(theme, "PanelBadge", &"PanelContainer", _faded(_box("plate", BADGE_SPACE), PLATE_ALPHA))
+	_kind(theme, "PanelBadgeSolid", &"PanelContainer", _box("plate", BADGE_SPACE))
 	_kind(theme, "PanelRing", &"PanelContainer", _box("ring", FULL_SPACE))
 	_kind(theme, "PanelHighlight", &"PanelContainer", _box("highlight", FULL_SPACE * 4.0))
 	theme.set_stylebox(&"panel", &"TooltipPanel", _box("panel", SMALL_SPACE))
@@ -451,9 +452,11 @@ func _box(piece: String, space: Vector4, colours: String = BAKERY) -> StyleBoxTe
 	return _named(box, "%s_%s_%d_%d_%d_%d" % [colours, piece, space.x, space.y, space.z, space.w])
 
 
+## A see-through copy of [param box], which stays as it is: other kinds may use it.
 func _faded(box: StyleBoxTexture, alpha: float) -> StyleBoxTexture:
-	box.modulate_color = Color(1, 1, 1, alpha)
-	return _named(box, "%s_%d" % [box.resource_scene_unique_id, roundi(alpha * 100)])
+	var copy := box.duplicate() as StyleBoxTexture
+	copy.modulate_color = Color(1, 1, 1, alpha)
+	return _named(copy, "%s_%d" % [box.resource_scene_unique_id, roundi(alpha * 100)])
 
 
 ## Two boxes with the same values are one, under a fixed name: baking twice writes the same file.

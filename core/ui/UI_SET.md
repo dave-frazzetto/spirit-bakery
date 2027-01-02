@@ -23,6 +23,7 @@ project theme, so a plain `Button` or `PanelContainer` already wears it. ADR `th
 | `PanelSlot`, `PanelSlotSelected` | a place for one item, and the chosen one |
 | `PanelPlate` | see-through dark plate behind text that lies on the game |
 | `PanelBadge` | the small see-through plate behind a number, an icon or a tag in a fight |
+| `PanelBadgeSolid` | the same, not see-through: a number that must read over anything (what a play would do) |
 | `PanelRing` | a white frame with nothing inside, tinted by who draws it (the sequence column's verdict) |
 | `PanelHighlight` | a golden frame with nothing inside, round what a tour shows |
 

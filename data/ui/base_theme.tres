@@ -506,6 +506,18 @@ texture_margin_bottom = 4.0
 region_rect = Rect2(24, 1304, 12, 12)
 modulate_color = Color(1, 1, 1, 0.75)
 
+[sub_resource type="StyleBoxTexture" id="bakery_plate_8_4_8_4"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+texture = ExtResource("1_waso1")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+region_rect = Rect2(24, 1304, 12, 12)
+
 [sub_resource type="StyleBoxTexture" id="obi_panel_28_24_28_24"]
 content_margin_left = 28.0
 content_margin_top = 24.0
@@ -681,7 +693,7 @@ region_rect = Rect2(352, 1272, 20, 20)
 atlas = ExtResource("1_waso1")
 region = Rect2(200, 1184, 36, 44)
 
-[sub_resource type="StyleBoxTexture" id="bakery_tab_20_10_20_8_50_50"]
+[sub_resource type="StyleBoxTexture" id="bakery_tab_20_10_20_8_50"]
 content_margin_left = 20.0
 content_margin_top = 10.0
 content_margin_right = 20.0
@@ -718,14 +730,26 @@ texture_margin_right = 8.0
 texture_margin_bottom = 4.0
 region_rect = Rect2(268, 1272, 32, 24)
 
-[sub_resource type="StyleBoxTexture" id="bakery_stick_0_0_0_0_60_85"]
+[sub_resource type="StyleBoxTexture" id="bakery_tab_20_10_20_8"]
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 8.0
+texture = ExtResource("1_waso1")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 4.0
+region_rect = Rect2(196, 1272, 32, 24)
+
+[sub_resource type="StyleBoxTexture" id="bakery_stick_0_0_0_0_60"]
 content_margin_left = 0.0
 content_margin_top = 0.0
 content_margin_right = 0.0
 content_margin_bottom = 0.0
 texture = ExtResource("1_waso1")
 region_rect = Rect2(0, 0, 260, 260)
-modulate_color = Color(1, 1, 1, 0.85)
+modulate_color = Color(1, 1, 1, 0.6)
 
 [sub_resource type="StyleBoxTexture" id="bakery_stick_tip_0_0_0_0_80"]
 content_margin_left = 0.0
@@ -735,6 +759,23 @@ content_margin_bottom = 0.0
 texture = ExtResource("1_waso1")
 region_rect = Rect2(396, 900, 108, 108)
 modulate_color = Color(1, 1, 1, 0.8)
+
+[sub_resource type="StyleBoxTexture" id="bakery_stick_0_0_0_0_85"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+texture = ExtResource("1_waso1")
+region_rect = Rect2(0, 0, 260, 260)
+modulate_color = Color(1, 1, 1, 0.85)
+
+[sub_resource type="StyleBoxTexture" id="bakery_stick_tip_0_0_0_0"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
+texture = ExtResource("1_waso1")
+region_rect = Rect2(396, 900, 108, 108)
 
 [resource]
 default_font = ExtResource("4_k46et")
@@ -1490,6 +1531,8 @@ OptionButton/styles/pressed = SubResource("bakery_button_pressed_16_12_16_4")
 Panel/styles/panel = SubResource("bakery_panel_28_24_28_24")
 PanelBadge/base_type = &"PanelContainer"
 PanelBadge/styles/panel = SubResource("bakery_plate_8_4_8_4_75")
+PanelBadgeSolid/base_type = &"PanelContainer"
+PanelBadgeSolid/styles/panel = SubResource("bakery_plate_8_4_8_4")
 PanelContainer/styles/panel = SubResource("bakery_panel_28_24_28_24")
 PanelFamiliar/base_type = &"PanelContainer"
 PanelFamiliar/styles/panel = SubResource("obi_panel_28_24_28_24")
@@ -1564,22 +1607,22 @@ TabBar/colors/font_hovered_color = Color(1, 1, 1, 1)
 TabBar/colors/font_selected_color = Color(0.9607843, 0.8509804, 0.65882355, 1)
 TabBar/colors/font_unselected_color = Color(1, 1, 1, 1)
 TabBar/font_sizes/font_size = 32
-TabBar/styles/tab_disabled = SubResource("bakery_tab_20_10_20_8_50_50")
+TabBar/styles/tab_disabled = SubResource("bakery_tab_20_10_20_8_50")
 TabBar/styles/tab_focus = SubResource("bakery_focus_4_4_4_4")
 TabBar/styles/tab_hovered = SubResource("bakery_tab_hover_20_10_20_8")
 TabBar/styles/tab_selected = SubResource("bakery_tab_selected_20_10_20_8")
-TabBar/styles/tab_unselected = SubResource("bakery_tab_20_10_20_8_50_50")
+TabBar/styles/tab_unselected = SubResource("bakery_tab_20_10_20_8")
 TabContainer/colors/font_disabled_color = Color(0.81960785, 0.5686275, 0.3529412, 1)
 TabContainer/colors/font_hovered_color = Color(1, 1, 1, 1)
 TabContainer/colors/font_selected_color = Color(0.9607843, 0.8509804, 0.65882355, 1)
 TabContainer/colors/font_unselected_color = Color(1, 1, 1, 1)
 TabContainer/font_sizes/font_size = 32
 TabContainer/styles/panel = SubResource("bakery_panel_20_16_20_16")
-TabContainer/styles/tab_disabled = SubResource("bakery_tab_20_10_20_8_50_50")
+TabContainer/styles/tab_disabled = SubResource("bakery_tab_20_10_20_8_50")
 TabContainer/styles/tab_focus = SubResource("bakery_focus_4_4_4_4")
 TabContainer/styles/tab_hovered = SubResource("bakery_tab_hover_20_10_20_8")
 TabContainer/styles/tab_selected = SubResource("bakery_tab_selected_20_10_20_8")
-TabContainer/styles/tab_unselected = SubResource("bakery_tab_20_10_20_8_50_50")
+TabContainer/styles/tab_unselected = SubResource("bakery_tab_20_10_20_8")
 TextBanner/base_type = &"Label"
 TextBanner/font_sizes/font_size = 74
 TextBanner/fonts/font = ExtResource("1_c04ig")
@@ -1663,7 +1706,7 @@ VSlider/icons/grabber_highlight = SubResource("slider_grabber_hover")
 VSlider/styles/grabber_area = SubResource("bakery_fill_gold_10_10_10_10")
 VSlider/styles/grabber_area_highlight = SubResource("bakery_fill_gold_10_10_10_10")
 VSlider/styles/slider = SubResource("bakery_bar_10_10_10_10")
-VirtualJoystick/styles/normal_joystick = SubResource("bakery_stick_0_0_0_0_60_85")
+VirtualJoystick/styles/normal_joystick = SubResource("bakery_stick_0_0_0_0_60")
 VirtualJoystick/styles/normal_tip = SubResource("bakery_stick_tip_0_0_0_0_80")
-VirtualJoystick/styles/pressed_joystick = SubResource("bakery_stick_0_0_0_0_60_85")
-VirtualJoystick/styles/pressed_tip = SubResource("bakery_stick_tip_0_0_0_0_80")
+VirtualJoystick/styles/pressed_joystick = SubResource("bakery_stick_0_0_0_0_85")
+VirtualJoystick/styles/pressed_tip = SubResource("bakery_stick_tip_0_0_0_0")
